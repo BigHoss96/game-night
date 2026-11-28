@@ -467,7 +467,7 @@ function handStrip(body, req) {
   const p = S.g.players.find((x) => x.id === askedId(req));
   if (!p) return;
   const wrap = el("div", "ph");
-  wrap.appendChild(el("div", "ph-head mono", `${p.name}'s hand \u00b7 ${p.hand.length}`));
+  wrap.appendChild(el("div", "ph-head mono", `${/^you$/i.test(p.name) ? "Your" : p.name + "'s"} hand (${p.hand.length})`));
   if (!p.hand.length) {
     wrap.appendChild(el("div", "empty", "Empty."));
   } else {
@@ -743,7 +743,7 @@ function promptBlind(req) {
   const chosen = new Set();
   openSheet((body) => {
     header(body, req.prompt || "Pick at random",
-      `${req.ownerName}'s hand, face down and shuffled. Tap ${req.count === 1 ? "a card" : req.count + " cards"}.`);
+      `${/^you$/i.test(req.ownerName) ? "Your" : req.ownerName + "'s"} hand, face down and shuffled. Tap ${req.count === 1 ? "a card" : req.count + " cards"}.`);
     const grid = el("div", "pick-grid");
     for (let i = 0; i < req.total; i++) {
       const b = el("button", "pick");
@@ -1277,6 +1277,8 @@ function draw() {
   const actor = seatOf(g);
   const me = actor.isBot && humanSeat() ? humanSeat() : actor;
 
+  // the sky reddens with each catastrophe
+  document.documentElement.style.setProperty("--doom", Math.min(1, g.catastrophes / Math.max(1, v.eras)).toFixed(3));
   // doom meter
   const doom = $("#doom");
   if (doom.children.length !== v.eras) {
@@ -1288,7 +1290,7 @@ function draw() {
     n.classList.toggle("live", i === g.catastrophes && g.phase === "turn");
   });
 
-  $("#barEra").textContent = `Era ${g.currentEra + 1}/${v.eras}`;
+  $("#barEra").textContent = `Era ${g.currentEra + 1} of ${v.eras}`;
   $("#barTurn").textContent = g.phase === "age" ? "Round complete" : actor.isBot ? `${actor.name} is playing…` : humanSeat() && g.players.filter((p) => !p.isBot).length === 1 ? "Your turn" : `${actor.name}'s turn`;
 
   renderOpps(g, me);
@@ -1345,25 +1347,30 @@ async function botStep() {
   }
 }
 
+const SEAT_COLOURS = ["#ff8a3d", "#36b6ff", "#b46cff", "#2fc785", "#ff5fa2", "#f2c12e"];
 function renderOpps(g, me) {
   const host = $("#opps");
   host.innerHTML = "";
   for (const p of g.players) {
     if (p.id === me.id && g.phase === "turn") continue;
     const b = el("button", "opp" + (p.id === g.firstSeat ? " first" : ""));
-    b.appendChild(el("div", "opp-name", p.name));
+    b.setAttribute("aria-label", `${p.name}: gene pool ${p.genePool}, ${p.hand.length} cards, ${faceScore(p)} points`);
+    const av = el("span", "opp-av", (p.name || "?").trim().charAt(0).toUpperCase());
+    av.style.setProperty("--c", SEAT_COLOURS[g.players.indexOf(p) % SEAT_COLOURS.length]);
+    b.appendChild(av);
+    const txt = el("div");
+    txt.appendChild(el("div", "opp-name", p.name));
     const row = el("div", "opp-row");
-    row.appendChild(el("span", "mono", `GP ${p.genePool}`));
-    row.appendChild(el("span", "mono", `${p.hand.length}✋`));
-    row.appendChild(el("span", "mono", `${faceScore(p)}pt`));
-    b.appendChild(row);
+    row.innerHTML = `<span><b>${faceScore(p)}</b> pts</span><span><b>${p.hand.length}</b> cards</span>`;
+    txt.appendChild(row);
     const dots = el("div", "opp-dots");
     for (const c of p.traitPile.slice(-14)) {
       const d = el("i");
       d.style.setProperty("--c", hueOf(c));
       dots.appendChild(d);
     }
-    b.appendChild(dots);
+    txt.appendChild(dots);
+    b.appendChild(txt);
     b.addEventListener("click", () => openOpponent(p));
     host.appendChild(b);
   }
@@ -1511,7 +1518,7 @@ function renderGenePool(g, me) {
       });
     }
   }
-  box.querySelector("b").textContent = `GP ${me.genePool}`;
+  box.querySelector("b").textContent = `Pool ${me.genePool}`;
   const [minus, plus] = box.querySelectorAll("[data-gp]");
   minus.disabled = me.genePool <= RULES.genePoolMin || g.phase !== "turn";
   plus.disabled = me.genePool >= RULES.genePoolMax || g.phase !== "turn";
@@ -1520,7 +1527,7 @@ function renderGenePool(g, me) {
 const COL_ORDER = ["Blue", "Green", "Colorless", "Purple", "Red"];
 
 function renderPile(g, me) {
-  $("#pileN").textContent = `${me.traitPile.length} · ${faceScore(me)} pts`;
+  $("#pileN").textContent = `${faceScore(me)} pts`;
   renderGenePool(g, me);
   const host = $("#pile");
   host.innerHTML = "";
@@ -1552,7 +1559,10 @@ function renderPile(g, me) {
 
   for (const gr of groups) {
     const col = el("div", "col" + (gr.dom ? " dom" : ""));
-    col.appendChild(el("div", "col-label mono", `${gr.name} ${gr.cards.length}`));
+    const lab = el("div", "col-label", `${gr.name} ${gr.cards.length}`);
+    const key = gr.name.toLowerCase();
+    if (!gr.dom && ["blue", "green", "colorless", "purple", "red"].includes(key)) lab.style.setProperty("--c", `var(--${key})`);
+    col.appendChild(lab);
     const stack = el("div", "stack");
     for (const c of gr.cards) {
       const b = el("button", "chip" + (isDominant(c) ? " dom" : ""));
@@ -1571,7 +1581,7 @@ function renderPile(g, me) {
 function renderHand(g, me) {
   const host = $("#hand");
   host.innerHTML = "";
-  $("#handTitle").textContent = g.phase === "turn" ? `${me.name}'s hand` : "Round complete";
+  $("#handTitle").textContent = g.phase !== "turn" ? "Round complete" : /^you$/i.test(me.name) ? "Your hand" : `${me.name}'s hand`;
 
   const stab = $("#stab");
   if (g.phase === "turn") {
@@ -1592,10 +1602,15 @@ function renderHand(g, me) {
   }
 
   const legal = new Set(playableCards(g, me, EFFECTS).map((c) => c.uid));
-  for (const c of me.hand) {
+  const mid = (me.hand.length - 1) / 2;
+  for (const [i, c] of me.hand.entries()) {
     const ok = legal.has(c.uid) && g.playsLeft > 0;
     const b = el("button", "hc" + (ok ? "" : " no"));
     b.style.setProperty("--c", hueOf(c));
+    // a gentle fan: tilt and drop toward the edges of the hand
+    const t = me.hand.length > 6 ? 0 : i - mid;
+    b.style.setProperty("--t", t.toFixed(2));
+    b.style.setProperty("--d", (t * t * 0.9).toFixed(2));
     b.appendChild(el("span", "hc-sp"));
     artInto(b, c, "hc-fb");
     b.addEventListener("click", () => openCard(c, {
