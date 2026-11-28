@@ -17,7 +17,10 @@
 (function (root) {
   'use strict';
   const gs = root.gsap, F = root.Flip;
-  if (gs && F) gs.registerPlugin(F);
+  // Flip needs document.body to register, and this script runs in <head>, so
+  // register on first use instead.
+  let flipReady = false;
+  const flipOk = () => { if (!flipReady && gs && F && document.body) { gs.registerPlugin(F); flipReady = true; } return flipReady; };
   const reduce = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
   const on = () => Boolean(gs) && !reduce();
   const $1 = (x) => (typeof x === 'string' ? document.querySelector(x) : x);
@@ -49,8 +52,8 @@
   }
   const M = {
     on,
-    snap(sel) { return on() && F ? F.getState(sel) : null; },
-    flip(state, opts) { if (state && on() && F) return F.from(state, Object.assign({ duration: 0.4, ease: 'power2.out' }, opts || {})); },
+    snap(sel) { return on() && flipOk() ? F.getState(sel) : null; },
+    flip(state, opts) { if (state && on() && flipOk()) return F.from(state, Object.assign({ duration: 0.4, ease: 'power2.out' }, opts || {})); },
 
     fly(from, to, opts) {
       opts = opts || {};

@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#13275e">
+<meta name="theme-color" content="#0f1230">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;800&family=Barlow:wght@500;700&display=swap" rel="stylesheet">
 <title>Phase 10</title>
 <style>
 :root{--tk-bg:#13275e;--tk-panel:#f7f8ff;--tk-ink:#141a33;--tk-mute:#6b7396;--tk-line:#dfe3f3;--tk-accent:#ffb020;--tk-accent-ink:#141a33;
@@ -62,6 +63,61 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 .pick{display:block;width:100%;text-align:left;padding:12px;border-radius:12px;background:rgba(0,0,0,.06);margin-bottom:6px;font-weight:800}
 .scores{width:100%;border-collapse:collapse;font-size:15px}.scores td,.scores th{padding:6px 4px;border-bottom:1px solid var(--tk-line);text-align:left}.scores td:last-child,.scores th:last-child{text-align:right}
 .phases li{margin:2px 0}
+
+/* ==========================================================================
+   PHASE 10 — facelift. A scoreboard at night: the race is the ten phases,
+   so the ten phases sit across the top as a ladder with everyone's marker on
+   it. Condensed scoreboard numerals (Barlow Condensed), highlighter yellow
+   for "you", the four card colours kept loud.
+   ========================================================================== */
+:root{--tk-bg:#0f1230;--tk-panel:#f4f6ff;--tk-ink:#0f1230;--tk-mute:#5d6488;--tk-line:#d9ddf2;--tk-accent:#ffe14d;--tk-accent-ink:#0f1230;
+  --hl:#ffe14d;--night:#0f1230;--deck:#1a1f4d;--font:'Barlow',system-ui,sans-serif;--num:'Barlow Condensed','Arial Narrow',sans-serif}
+html,body{font-family:var(--font);background:#0f1230}
+body{background:linear-gradient(rgba(255,255,255,.035) 1px,transparent 1px) 0 0/100% 28px,radial-gradient(120% 70% at 50% 0%,#232a6e,#0f1230 70%) fixed}
+.tk-logo{font-family:var(--num);font-weight:800;font-size:70px!important;letter-spacing:.01em!important;color:#fff!important;text-shadow:none!important}
+.tk-logo::after{content:'';display:block;width:120px;height:8px;margin:6px auto 0;background:linear-gradient(90deg,var(--R) 25%,var(--B) 0 50%,var(--G) 0 75%,var(--Y) 0);border-radius:4px}
+.tk-tag{color:#b9bfe8!important}
+.tk-panel{border-radius:8px;box-shadow:none;border-top:6px solid var(--hl)}
+.tk-panel h3{font-family:var(--num);font-weight:800;font-size:24px;letter-spacing:.01em}
+.tk-f{text-transform:none!important;letter-spacing:0!important;font-size:14px!important;color:var(--tk-ink)!important;font-weight:700!important}
+.tk-seg{border-radius:6px;background:#e3e6f7}.tk-seg button{border-radius:4px;font-family:var(--num);font-size:18px;font-weight:600}
+.tk-seg button.on{background:var(--night);color:var(--hl)}
+.tk-big{border-radius:6px;font-family:var(--num);font-weight:800;font-size:24px;letter-spacing:.02em;box-shadow:0 4px 0 #b39a14}
+.tk-sheet{border-radius:10px 10px 0 0;border-top:6px solid var(--hl)}
+.tk-sheet h2{font-family:var(--num);font-weight:800;font-size:28px}
+.tk-banner{font-family:var(--num);color:var(--hl);text-shadow:0 5px 0 #0f1230,0 12px 30px rgba(0,0,0,.6)}
+.top{font-family:var(--num);font-size:22px;font-weight:800}
+.top .r{font-family:var(--font);font-weight:500}
+/* the ladder */
+.ladder{display:grid;grid-template-columns:repeat(10,1fr);gap:3px;margin:6px 0 4px;position:relative}
+.rung{position:relative;height:46px;border-radius:5px;background:rgba(255,255,255,.07);display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding-top:2px}
+.rung b{font-family:var(--num);font-weight:800;font-size:15px;color:#8d93c4;line-height:1}
+.rung.mine{background:rgba(255,225,77,.16)}.rung.mine b{color:var(--hl)}
+.rung.done{background:rgba(255,255,255,.12)}
+.marks{display:flex;flex-wrap:wrap;justify-content:center;gap:2px;margin-top:3px;max-width:100%}
+.mk{width:15px;height:15px;border-radius:50%;font-family:var(--num);font-weight:800;font-size:10px;line-height:13px;text-align:center;color:#0f1230;background:#c9cef0;border:1.5px solid #0f1230}
+.mk.me{background:var(--hl)}
+.mk.turn{box-shadow:0 0 0 2px #fff}
+.myphase{border-radius:6px;background:var(--hl);font-family:var(--num);font-size:19px;font-weight:800;letter-spacing:.01em;padding:6px 12px}
+.myphase small{font-family:var(--font);font-size:13px}
+.opp{background:rgba(255,255,255,.06);border-radius:8px;border:2px solid transparent;border-left:4px solid #3a4180}
+.opp.on{border-color:transparent;border-left-color:var(--hl);background:rgba(255,225,77,.12)}
+.opp .nm{font-family:var(--num);font-size:16px}
+.opp .ph{color:var(--hl);font-family:var(--num);font-size:15px}
+.lrow{border-radius:8px;background:rgba(255,255,255,.05);border-left:4px solid var(--hl)}
+.lrow .who{font-family:var(--num);font-size:15px;color:#fff;letter-spacing:.01em}
+.grp{border-radius:6px}
+.btn{border-radius:6px;font-family:var(--num);font-weight:800;font-size:19px;letter-spacing:.01em;color:var(--night);padding:9px 16px}
+.btn.go{background:var(--hl)}
+.status{font-weight:700}
+.handwrap{background:#0b0d24;border-radius:0;border-top:3px solid var(--hl)}
+.handlbl{font-family:var(--num);font-size:15px;color:#b9bfe8}
+.card{border-radius:calc(var(--cw) * .1)}
+.card .f{font-family:var(--num);font-weight:800;font-size:calc(var(--cw) * .62);border-radius:calc(var(--cw) * .07)}
+.card .k{font-family:var(--num)}
+.card.back .f{background:repeating-linear-gradient(-45deg,#262c6e 0 5px,#1a1f4d 5px 10px);color:var(--hl);font-family:var(--num)}
+.hand .card.sel{box-shadow:0 0 0 3px var(--hl),0 8px 14px rgba(0,0,0,.5)}
+
 html.gn-desktop{--cw:62px}html.gn-desktop .hand{--cw:62px}html.gn-desktop #game{max-width:1000px}html.gn-desktop .grp{--cw:38px}html.gn-desktop .card.big{--cw:84px}
 </style>
 </head>
@@ -113,7 +169,9 @@ function start() {
 
 // ---------- render ----------
 const nameOf = i => G.players[i].bot || pnp() ? G.players[i].name : 'You';
+let seenP = { round: -1, laid: 0, viewer: -1 };
 function render(msg) {
+  const mkState = window.GNMotion ? GNMotion.snap('[data-mk]') : null;
   const g = G, me = viewer, p = g.players[me];
   const myTurn = g.turn === me && !p.bot && g.step !== 'roundover';
   const hand = p.hand.slice().sort((a, b) => key(a) - key(b));
@@ -136,13 +194,21 @@ function render(msg) {
     `<div class="grp ${canHitSel && P10.canHit(gr, selCards[0]) ? 'can' : ''}" data-owner="${owner}" data-gi="${gi}">${gr.cards.slice().sort((a, b) => key(a) - key(b)).map(c => cardHtml(c)).join('')}<span class="gl">${gr.t === 'run' ? `${gr.lo}–${gr.hi}` : gr.t === 'set' ? `${gr.cards.length}× ${gr.v}` : `${gr.cards.length} ${({ R: 'red', B: 'blue', G: 'green', Y: 'yellow' })[gr.c]}`}</span></div>`).join('')}</div></div>` : '').join('');
   $('#game').innerHTML = `
     <div class="top"><span>Phase 10</span><span class="r">Round ${g.round}</span><button id="menu" aria-label="Menu">⋯</button></div>
-    <div class="myphase"><span>${pnp() ? esc(p.name) + ': ' : ''}Phase ${Math.min(p.phase, 10)} — ${P10.phaseName(Math.min(p.phase, 10))}</span><small>${p.laid ? 'laid ✓' : solve && showHand ? (solve.need === 0 ? 'ready to lay!' : `${solve.need} card${solve.need > 1 ? 's' : ''} away`) : ''}</small></div>
-    <div class="opps">${g.players.map((q, i) => i === me ? '' : `<div class="opp ${g.turn === i && g.step !== 'roundover' ? 'on' : ''}" data-seat="${i}"><div class="nm">${esc(q.name)}</div><div class="ph">Phase ${Math.min(q.phase, 10)}${q.laid ? ' ✓' : ''}</div><div class="ct">${q.hand.length} cards · ${q.score} pts</div>${q.skipped ? '<span class="sk">SKIPPED</span>' : ''}</div>`).join('')}</div>
+    ${ladderHtml(g, me)}
+    <div class="myphase"><span>${pnp() ? esc(p.name) + ': ' : ''}Phase ${Math.min(p.phase, 10)}: ${P10.phaseName(Math.min(p.phase, 10))}</span><small>${p.laid ? 'laid ✓' : solve && showHand ? (solve.need === 0 ? 'ready to lay!' : `${solve.need} card${solve.need > 1 ? 's' : ''} away`) : ''}</small></div>
+    <div class="opps">${g.players.map((q, i) => i === me ? '' : `<div class="opp ${g.turn === i && g.step !== 'roundover' ? 'on' : ''}" data-seat="${i}"><div class="nm">${esc(q.name)}</div><div class="ph">Phase ${Math.min(q.phase, 10)}${q.laid ? ' ✓' : ''}</div><div class="ct">${q.hand.length} cards, ${q.score} pts</div>${q.skipped ? '<span class="sk">SKIPPED</span>' : ''}</div>`).join('')}</div>
     <div class="board">${groupsHtml || '<div style="text-align:center;color:#c9d4ff;font-size:13px;margin-top:8px">No phases laid down yet this round</div>'}</div>
     <div class="mid"><div class="pile ${myTurn && g.step === 'draw' ? 'glow' : ''}" id="deck">${cardHtml(null, 'big')}<span class="lbl">${g.deck.length} left</span></div><div class="pile ${myTurn && g.step === 'draw' && P10.canTakeDiscard(g) ? 'glow' : ''}" id="dpile">${t ? cardHtml(t, 'big') : '<div class="card big" style="opacity:.2"></div>'}<span class="lbl">discard</span></div></div>
     <div class="status">${msg || statusText()}</div>
     <div class="acts">${acts.join('')}</div>
-    <div class="handwrap"><div class="handlbl">${esc(nameOf(me))} · ${p.hand.length} cards · ${p.score} pts</div><div class="hand" id="hand">${showHand ? hand.map(c => cardHtml(c, sel.indexOf(c.id) >= 0 ? 'sel' : '')).join('') : hand.map(() => cardHtml(null)).join('')}</div></div>`;
+    <div class="handwrap"><div class="handlbl">${esc(nameOf(me))}: ${p.hand.length} cards, ${p.score} points</div><div class="hand" id="hand">${showHand ? hand.map(c => cardHtml(c, sel.indexOf(c.id) >= 0 ? 'sel' : '')).join('') : hand.map(() => cardHtml(null)).join('')}</div></div>`;
+  if (window.GNMotion) {
+    GNMotion.flip(mkState, { duration: 0.6, ease: 'back.out(1.6)' });
+    const laid = g.players.filter(q => q.laid).length;
+    if (seenP.round === g.round && laid > seenP.laid) GNMotion.enter('.lrow:last-child .grp', { y: -20, stagger: 0.08 });
+    if (seenP.round !== g.round && seenP.viewer === me) GNMotion.deal(document.querySelectorAll('#hand .card'), document.querySelector('#deck .card'), { stagger: 0.05 });
+    seenP = { round: g.round, laid, viewer: me };
+  }
   $('#menu').onclick = menu;
   document.querySelectorAll('#hand .card[data-id]').forEach(el => el.onclick = () => { if (busy || !myTurn || g.step !== 'play') return; const id = +el.dataset.id; const k = sel.indexOf(id); if (k >= 0) sel.splice(k, 1); else sel.push(id); render(); });
   document.querySelectorAll('.grp').forEach(el => el.onclick = () => { if (!canHitSel) { if (myTurn && p.laid && g.step === 'play') render('Select one card, then tap the group it fits'); return; } const owner = +el.dataset.owner, gi = +el.dataset.gi; if (!P10.canHit(g.players[owner].laid[gi], selCards[0])) { TK.toast("That card doesn't fit there"); return; } P10.hit(g, me, owner, gi, selCards[0].id); sel = []; after(); });
@@ -151,6 +217,14 @@ function render(msg) {
   if ($('#lay')) $('#lay').onclick = () => { try { P10.lay(g, me, sel.slice()); sel = []; TK.banner(`PHASE ${p.phase}!`); after(); } catch (e) { TK.toast(e.message); } };
   if ($('#suggest')) $('#suggest').onclick = () => { sel = solve.lay.flat().map(c => c.id); render(); };
   if ($('#disc')) $('#disc').onclick = () => humanDiscard();
+}
+// The ten phases as a ladder, everyone's marker on the phase they're working on.
+function ladderHtml(g, me) {
+  const at = n => g.players.map((q, i) => ({ q, i })).filter(x => Math.min(x.q.phase, 10) === n);
+  return `<div class="ladder" aria-label="Phase ladder">${Array.from({ length: 10 }, (_, k) => {
+    const n = k + 1, here = at(n);
+    return `<div class="rung ${Math.min(g.players[me].phase, 10) === n ? 'mine' : ''} ${g.players[me].phase > n ? 'done' : ''}"><b>${n}</b><div class="marks">${here.map(x => `<span class="mk ${x.i === me ? 'me' : ''} ${x.i === g.turn ? 'turn' : ''}" data-mk="${x.i}" title="${esc(x.q.name)}">${esc((x.i === me && !pnp() ? 'You' : x.q.name).trim()[0].toUpperCase())}</span>`).join('')}</div></div>`;
+  }).join('')}</div>`;
 }
 const key = c => P10.isS(c) ? 200 : P10.isW(c) ? 100 : c.v * 4 + 'RBGY'.indexOf(c.c);
 function statusText() {
@@ -226,6 +300,7 @@ function roundOver() {
   const g = G, w = g.roundWinner;
   save(); render();
   TK.banner(g.over ? (g.players[g.winner].bot || pnp() ? `${g.players[g.winner].name} WINS` : 'YOU WIN!') : `${g.players[w].name.toUpperCase()} IS OUT`);
+  if (window.GNMotion) GNMotion.burst(innerWidth / 2, innerHeight * 0.4, ['#e23b2e', '#2e6fd8', '#2fa35a', '#e9a810', '#ffe14d'], g.over ? 110 : 50);
   const rows = g.players.map(p => `<tr><td>${esc(p.name)}</td><td>${p.madePhase ? `✓ phase ${p.phase - 1}` : `phase ${p.phase}`}</td><td>+${p.roundPts}</td><td>${p.score}</td></tr>`).join('');
   setTimeout(() => TK.sheet(`<h2>${g.over ? `${esc(g.players[g.winner].name)} wins!` : `Round ${g.round}: ${esc(g.players[w].name)} went out`}</h2>
     <table class="scores"><tr><th></th><th>${g.over ? 'Phase' : 'This round'}</th><th>Pts</th><th>Total</th></tr>${rows}</table>
