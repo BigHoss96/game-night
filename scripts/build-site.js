@@ -57,6 +57,9 @@ const NOINDEX = '<meta name="robots" content="noindex">\n';
 const LAYOUT_JS = read('shared/layout.js');
 const BOTNAMES_JS = read('shared/botnames.js');
 const layoutTags = g => `<script>window.GN_FIT=${JSON.stringify(g.fit || null)};\n${LAYOUT_JS}</script>\n<script>${BOTNAMES_JS}</script>\n`;
+// GSAP + Flip (standard no-charge licence, https://gsap.com/standard-license) and the shared
+// GNMotion helpers, for every game but Doomlings (which bundles its own copy).
+const MOTION_TAGS = `<script>${read('shared/vendor/gsap.min.js')}\n${read('shared/vendor/Flip.min.js')}\n${read('shared/motion.js')}</script>\n`;
 const desktopCss = g => { const f = `games/${g.id}/desktop.css`; return fs.existsSync(path.join(root, f)) ? `<style>\n${read(f)}</style>\n` : ''; };
 
 fs.rmSync(out, { recursive: true, force: true });
@@ -75,7 +78,7 @@ for (const g of GAMES) {
   const dir = path.join(out, g.id);
   fs.mkdirSync(dir, { recursive: true });
   let html = g.build();
-  const head = (g.testing ? NOINDEX : '') + layoutTags(g) + reportTags(g.id, '../') + `<link rel="manifest" href="manifest.webmanifest">\n<link rel="icon" href="../icons/${g.id}-192.png">\n<link rel="apple-touch-icon" href="../icons/${g.id}-180.png">\n`;
+  const head = (g.testing ? NOINDEX : '') + layoutTags(g) + (g.id === 'doomlings' ? '' : MOTION_TAGS) + reportTags(g.id, '../') + `<link rel="manifest" href="manifest.webmanifest">\n<link rel="icon" href="../icons/${g.id}-192.png">\n<link rel="apple-touch-icon" href="../icons/${g.id}-180.png">\n`;
   html = html.replace(/<\/title>/i, m => m + '\n' + head);
   html = html.replace(/<\/head>/i, m => desktopCss(g) + m);   // after the game's own styles so desktop rules win
   // "Continue" on the home page links to <game>/index.html#continue: press the game's own resume button

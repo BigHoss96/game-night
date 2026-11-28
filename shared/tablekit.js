@@ -39,7 +39,7 @@ html.gn-desktop .tk-scrim{align-items:center}html.gn-desktop .tk-sheet{border-ra
 .tk-rank{display:flex;justify-content:space-between;padding:10px 4px;border-bottom:1px solid var(--tk-line);font-size:18px;font-weight:800}
 .tk-rank:first-of-type{color:#2f9a5a}
 `;
-function css() { if (document.getElementById('tk-css')) return; const s = document.createElement('style'); s.id = 'tk-css'; s.textContent = CSS; document.head.appendChild(s); }
+function css() { if (document.getElementById('tk-css')) return; const s = document.createElement('style'); s.id = 'tk-css'; s.textContent = CSS; document.head.insertBefore(s, document.head.firstChild); }   // first, so each game's own styles can restyle the kit
 const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const store = {
   get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
