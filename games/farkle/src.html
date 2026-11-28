@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#3b1d12">
+<meta name="theme-color" content="#2a170e">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Rye&family=Alegreya:wght@500;700;800&display=swap" rel="stylesheet">
 <title>Farkle</title>
 <style>
 :root{--bg:#3b1d12;--bg2:#52291a;--card:#fff9ee;--ink:#2a1a12;--mute:#8a7563;--line:#eadfcb;--gold:#f5b83d;--red:#d8432f;--green:#2f9a5a}
@@ -75,6 +76,45 @@ input[type=text]{width:100%;font:inherit;font-size:16px;padding:11px;border:1px 
 table.pts{width:100%;border-collapse:collapse;font-size:15px}table.pts td{padding:6px 4px;border-bottom:1px solid var(--line)}table.pts td:last-child{text-align:right;font-weight:800}
 .rules p,.rules li{line-height:1.5;font-size:15px}
 .toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:10px;font-weight:800;z-index:60}
+
+/* ==========================================================================
+   FARKLE — facelift. A saloon table: dark wood planks, a green baize dice
+   tray framed in wood, brass plates for the numbers that matter (your turn
+   total and the banked scores), old-west lettering (Rye) for the shouts and
+   a sturdy book serif (Alegreya) for everything you read.
+   ========================================================================== */
+:root{--bg:#2a170e;--bg2:#3a2214;--card:#f6ecd6;--ink:#24150c;--mute:#7c6650;--line:#dccaa8;--gold:#e7b54a;--brass:linear-gradient(180deg,#f3d27a,#c8962f 55%,#9a6d1c);--baize:#1f5b3a;--font:'Alegreya',Georgia,serif}
+html,body{font-family:var(--font)}
+body{background:
+  repeating-linear-gradient(90deg,rgba(0,0,0,.28) 0 2px,transparent 2px 92px),
+  repeating-linear-gradient(90deg,#3a2214 0 46px,#33200f 46px 92px) fixed}
+.logo{font-family:'Rye',serif;font-weight:400;font-size:58px;color:var(--gold);text-shadow:0 4px 0 #120a05,0 10px 22px rgba(0,0,0,.55);letter-spacing:.03em}
+.tag{color:#e6d2b0;font-style:italic;font-size:18px}
+.panel{background:var(--card);border-radius:4px;border:3px solid #5a381f;box-shadow:0 0 0 3px #9a6d1c,0 12px 26px rgba(0,0,0,.5)}
+.panel h3{font-family:'Rye',serif;font-weight:400;font-size:22px}
+label.f{text-transform:none;letter-spacing:0;font-size:15px;color:var(--ink);font-weight:800}
+.seg{background:#eadcbf;border-radius:3px}.seg button{border-radius:2px;font-weight:700}
+.seg button.on{background:var(--ink);color:var(--gold)}
+.big{border-radius:6px;font-family:'Rye',serif;font-weight:400;font-size:20px;letter-spacing:.03em;background:#a8321f;box-shadow:0 4px 0 #5e170c}
+.big.bank{background:var(--brass);color:#2a170e;box-shadow:0 4px 0 #6b4a12;text-shadow:0 1px 0 rgba(255,255,255,.4)}
+.top b{font-family:'Rye',serif;font-weight:400;font-size:24px}
+.pl{background:rgba(0,0,0,.3);border-radius:4px;border:2px solid #5a381f}
+.pl.on{border-color:var(--gold);box-shadow:0 0 0 1px #9a6d1c}
+.pl .s{font-family:'Rye',serif;font-weight:400;color:var(--gold)}
+.pl .bar i{background:var(--brass)}
+#tray{background:var(--baize);border:10px solid #5a381f;border-radius:8px;box-shadow:inset 0 0 0 2px #9a6d1c,inset 0 10px 30px rgba(0,0,0,.45),0 10px 20px rgba(0,0,0,.4);
+  background-image:radial-gradient(rgba(255,255,255,.05) 1px,transparent 1px);background-size:4px 4px}
+.turn{margin-top:10px;align-items:center}
+.turn .lbl{text-transform:none;letter-spacing:0;font-size:16px;color:#e6d2b0}
+.turn .pts{font-family:'Rye',serif;font-weight:400;font-size:30px;color:#2a170e;background:var(--brass);padding:0 14px;border-radius:4px;box-shadow:0 3px 0 #6b4a12}
+.sel{font-style:italic}
+.chart div{background:rgba(0,0,0,.25);border-radius:3px}
+.chart div.hit{background:var(--brass)}
+.chart .cap{text-transform:none;letter-spacing:0;font-size:13px;font-style:italic}
+.final{background:var(--brass);border-radius:3px;font-family:'Rye',serif;font-weight:400}
+.banner{font-family:'Rye',serif;font-weight:400}
+.sheet{background:var(--card);border-radius:6px 6px 0 0;border-top:4px solid #9a6d1c}
+.sheet h2{font-family:'Rye',serif;font-weight:400}
 </style>
 </head>
 <body>
@@ -203,7 +243,10 @@ function render() {
   $('#fin').innerHTML = G.finalRound && !G.over ? `<div class="final">Final round! ${esc(G.players[G.finalRound.by].name)} hit ${fmt(G.opts.target)}. Beat ${fmt(Math.max(...G.players.map(q => q.score)))}.</div>` : '';
   $('#who').textContent = p.bot || people() > 1 ? `${p.name}'s turn` : 'Your turn';
   const ss = selScore();
-  $('#tp').textContent = fmt(G.turnPts + ss);
+  const tp = $('#tp'), tNew = G.turnPts + ss, tOld = +(tp.dataset.v || 0);
+  tp.dataset.v = tNew;
+  if (window.GNMotion && GNMotion.on() && tNew > tOld) { const o = { v: tOld }; gsap.to(o, { v: tNew, duration: 0.45, ease: 'power1.out', onUpdate: () => { tp.textContent = fmt(Math.round(o.v / 50) * 50); }, onComplete: () => { tp.textContent = fmt(tNew); } }); GNMotion.pop(tp, 1.15); }
+  else tp.textContent = fmt(tNew);
   const selEl = $('#sel');
   if (sel.length && !ss) { selEl.textContent = "Those dice don't all score"; selEl.className = 'sel bad'; }
   else if (ss) { selEl.textContent = `${FK.describe(sel.map(i => G.dice[i]))} = ${fmt(ss)}`; selEl.className = 'sel'; }
@@ -285,7 +328,12 @@ async function banked(ev) {
   busy = true;
   for (let i = 0; i < 6; i++) tray.setState(i, G.dice && G.state && G.state[i] === 'locked' ? 'locked' : 'free');
   if (Dice3D.sound) Dice3D.clack(0.6);
+  const chip = document.querySelector(`#players .pl:nth-child(${ev.player + 1}) .s`), was = p.score - ev.pts;
   render();
+  if (window.GNMotion && GNMotion.on()) {
+    const c2 = document.querySelector(`#players .pl:nth-child(${ev.player + 1}) .s`);
+    if (c2) { GNMotion.fly('#tp', c2, { node: c2, keepTarget: true, land: false, duration: 0.5 }); const o = { v: was }; gsap.to(o, { v: p.score, duration: 0.7, delay: 0.3, ease: 'power1.out', onUpdate: () => { c2.textContent = fmt(Math.round(o.v / 50) * 50); }, onComplete: () => { c2.textContent = fmt(p.score); GNMotion.pop(c2, 1.3); } }); }
+  }
   $('#status').textContent = `${p.bot ? p.name : you(p)} banked ${fmt(ev.pts)}${ev.final ? ` and hit ${fmt(G.opts.target)}! Final round.` : ''}`;
   if (ev.final) banner('FINAL ROUND');
   await sleep(ev.final ? 1500 : 900);
@@ -333,7 +381,9 @@ function finish() {
   const ranks = G.players.map(p => ({ name: p.name, bot: p.bot, s: p.score })).sort((a, b) => b.s - a.s);
   const w = G.players[G.winner];
   const youWon = !w.bot && people() === 1;
-  banner(youWon ? 'YOU WIN!' : `${w.name.toUpperCase()} WINS`); if (youWon) confetti();
+  banner(youWon ? 'YOU WIN!' : `${w.name.toUpperCase()} WINS`);
+  if (window.GNMotion && GNMotion.on()) GNMotion.burst(innerWidth / 2, innerHeight * 0.38, ['#e7b54a', '#f3d27a', '#a8321f', '#f6ecd6', '#1f5b3a'], youWon ? 120 : 50);
+  else if (youWon) confetti();
   setTimeout(() => sheet(`<h2>${youWon ? 'You win!' : esc(w.name) + ' wins'}</h2>${ranks.map((r, i) => `<div class="rank"><span>${i + 1}. ${esc(r.name)}</span><span>${fmt(r.s)}</span></div>`).join('')}
     <button class="big" id="again">Play again</button><button class="ghost" id="home">Main menu</button>`, s => {
     s.querySelector('#again').onclick = () => { s.remove(); G = FK.newGame(G.players.map(p => ({ name: p.name, bot: p.bot, skill: p.skill })), G.opts); /* same table, same bot names */ store.set(SAVE, G); startGame(); };
