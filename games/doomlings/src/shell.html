@@ -171,7 +171,8 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .col-label{display:inline-block;margin-bottom:6px;white-space:nowrap;font-family:var(--display);font-size:12px;
   color:#fff;background:var(--c,var(--mat-2));border:2px solid var(--ink);border-radius:7px;padding:0 6px;
   text-shadow:0 1px 0 var(--ink);max-width:100%;overflow:hidden;text-overflow:ellipsis}
-.col.dom .col-label{background:var(--gold);color:var(--ink);text-shadow:none}
+.col.dom{width:auto;min-width:64px}
+.col.dom .col-label{background:var(--gold);color:var(--ink);text-shadow:none;max-width:none}
 .stack{display:flex;flex-direction:column}
 .chip{position:relative;width:64px;height:90px;border-radius:6px;overflow:hidden;flex:0 0 auto;display:block;
   border:2px solid var(--ink);background:var(--mat);box-shadow:0 3px 0 rgba(10,6,40,.55)}
@@ -488,6 +489,18 @@ button.sc-row{width:100%;text-align:left}
 .piles{margin-top:18px;padding-top:12px;border-top:2px dashed var(--stock-line);display:grid;gap:12px}
 .piles-p b{font-family:var(--display);font-weight:400;font-size:16px;color:var(--ink)}
 .piles-p .mono{color:var(--text-2);margin-left:6px}
+
+/* ---------- motion (GSAP) ---------- */
+.fx-layer{position:fixed;inset:0;pointer-events:none;z-index:90}
+.fx-ghost{will-change:transform}
+.fx-card{border-radius:10px;overflow:hidden;border:3px solid var(--ink);box-shadow:0 8px 0 rgba(10,6,40,.6);background:var(--stock);
+  color:var(--ink);font:700 12px/1.2 var(--body);text-align:center}
+.fx-card img{width:100%;display:block}
+.gs .hc{transition:none}                       /* GSAP owns the hand's movement */
+.gs .rv-card img{animation:none}
+.gs .reveal{animation:none}
+.reveal::after{content:"";position:absolute;inset:0;pointer-events:none;background:#ff3b1f;opacity:var(--flash,0);mix-blend-mode:screen}
+.opp.on{outline:3px solid var(--gold);outline-offset:2px}
 
 @media (min-height:800px){ .hc{width:92px} .age img{width:72px} }
 @media (prefers-reduced-motion:reduce){

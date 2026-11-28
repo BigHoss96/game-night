@@ -328,6 +328,7 @@ function showReveal(card, { kind, instruction, button = "Continue", cat = false 
   $("#rvGo").textContent = button;
   $("#reveal").className = "reveal" + (cat ? " cat" : "");
   $("#reveal").hidden = false;
+  Motion.reveal($("#reveal"), cat);
 
   return new Promise((res) => { revealResolve = res; });
 }
@@ -1205,7 +1206,8 @@ function beat() {
   appendLine({ line });
 
   const t = $("#swTotal");
-  t.textContent = String(W.total);
+  Motion.countTo(t, W.total - line.amount, W.total);
+  if (!Motion.on()) t.textContent = String(W.total);
   t.classList.add("bump");
   setTimeout(() => t.classList.remove("bump"), 200);
 
@@ -1293,12 +1295,14 @@ function draw() {
   $("#barEra").textContent = `Era ${g.currentEra + 1} of ${v.eras}`;
   $("#barTurn").textContent = g.phase === "age" ? "Round complete" : actor.isBot ? `${actor.name} is playing…` : humanSeat() && g.players.filter((p) => !p.isBot).length === 1 ? "Your turn" : `${actor.name}'s turn`;
 
+  const snap = Motion.snap(g, me);
   renderOpps(g, me);
   renderAge(g);
   renderDecks(g);
   renderPile(g, me);
   renderHand(g, me);
   renderCta(g, me);
+  Motion.after(snap, g, me);
   if (actor.isBot || (g.phase === "age" && actor.isBot)) {
     const cta = $("#cta"); cta.disabled = true; cta.onclick = null; cta.className = "cta bot-thinking";
     cta.innerHTML = `${actor.name} is ${g.phase === "age" ? "flipping the next age" : "playing"}…<span class="cta-sub">${{ easy: "Easy", normal: "Normal", hard: "Hard" }[S.level]} bot</span>`;
@@ -1353,7 +1357,8 @@ function renderOpps(g, me) {
   host.innerHTML = "";
   for (const p of g.players) {
     if (p.id === me.id && g.phase === "turn") continue;
-    const b = el("button", "opp" + (p.id === g.firstSeat ? " first" : ""));
+    const b = el("button", "opp" + (p.id === g.firstSeat ? " first" : "") + (p.id === g.players[g.activeSeat].id && g.phase === "turn" ? " on" : ""));
+    b.dataset.opp = p.id;
     b.setAttribute("aria-label", `${p.name}: gene pool ${p.genePool}, ${p.hand.length} cards, ${faceScore(p)} points`);
     const av = el("span", "opp-av", (p.name || "?").trim().charAt(0).toUpperCase());
     av.style.setProperty("--c", SEAT_COLOURS[g.players.indexOf(p) % SEAT_COLOURS.length]);
@@ -1566,6 +1571,7 @@ function renderPile(g, me) {
     const stack = el("div", "stack");
     for (const c of gr.cards) {
       const b = el("button", "chip" + (isDominant(c) ? " dom" : ""));
+      b.dataset.flipId = String(c.uid);
       b.style.setProperty("--c", hueOf(c));
       b.appendChild(el("span", "chip-sp"));
       b.appendChild(el("span", "chip-v", String(faceValue(c))));
@@ -1606,6 +1612,7 @@ function renderHand(g, me) {
   for (const [i, c] of me.hand.entries()) {
     const ok = legal.has(c.uid) && g.playsLeft > 0;
     const b = el("button", "hc" + (ok ? "" : " no"));
+    b.dataset.flipId = String(c.uid);
     b.style.setProperty("--c", hueOf(c));
     // a gentle fan: tilt and drop toward the edges of the hand
     const t = me.hand.length > 6 ? 0 : i - mid;

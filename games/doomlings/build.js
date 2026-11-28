@@ -54,12 +54,18 @@ function cards() {
 }
 
 /* ---- bundle ------------------------------------------------------------- */
-const MODULES = ['engine/ages.js', 'engine/core.js', 'engine/effects.js', 'engine/overlush.js', 'engine/bots.js', 'mobile/ui.js'];
+const MODULES = ['engine/ages.js', 'engine/core.js', 'engine/effects.js', 'engine/overlush.js', 'engine/bots.js', 'mobile/motion.js', 'mobile/ui.js'];
+// GSAP (standard no-charge licence, https://gsap.com/standard-license) is inlined so the game works offline.
+const VENDOR = ['vendor/gsap.min.js', 'vendor/Flip.min.js'];
 
 function build() {
   const bundle = [
     '<script>',
     `window.__DOOMLINGS_CARDS__ = ${JSON.stringify(cards())};`,
+    '</script>',
+    '<script>',
+    // only in a real browser (the test harness's stand-in DOM can't host GSAP)
+    ...VENDOR.map((m) => `if (typeof document !== "undefined" && typeof document.createElementNS === "function") {\n${read('src/' + m)}\n}`),
     '</script>',
     '<script>',
     ...MODULES.map((m) => `/* ---- ${m} ---- */\n${read('src/' + m)}`),
