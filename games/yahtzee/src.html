@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#14213d">
+<meta name="theme-color" content="#7d1418">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Bowlby+One&family=Caveat:wght@600;700&family=Work+Sans:wght@500;600;700&display=swap" rel="stylesheet">
 <title>Yahtzee</title>
 <style>
 :root{--bg:#14213d;--bg2:#1c2c52;--card:#fffdf7;--ink:#1a1f2e;--mute:#7b8194;--line:#e4e0d4;--gold:#f2b632;--red:#e2463b;--green:#2e9e5b;--blue:#3a6fd8}
@@ -75,6 +76,52 @@ table.sc{width:100%;border-collapse:separate;border-spacing:0;background:var(--c
 .rank:first-of-type{color:var(--green)}
 .rules p,.rules li{line-height:1.5;font-size:15px}
 .toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:10px;font-weight:800;z-index:60;border:1px solid rgba(255,255,255,.2)}
+
+/* ==========================================================================
+   YAHTZEE — facelift. Two real objects: the red dice cup the table is made
+   of (deep red leatherette with a stitched edge), and the printed score pad,
+   which is ruled paper with every score written in in pencil (Caveat). The
+   logo face is Bowlby One; everything else is Work Sans.
+   ========================================================================== */
+:root{--bg:#7d1418;--bg2:#5e0d11;--card:#ffffff;--ink:#1b2340;--mute:#6f7390;--line:#c9d5ee;--pencil:#2c3e8f;--font:'Work Sans',system-ui,sans-serif}
+html,body{font-family:var(--font);background:var(--bg)}
+body{background:radial-gradient(120% 70% at 50% 10%,#a8242a,#7d1418 50%,#4c0a0d) fixed}
+body::before{content:'';position:fixed;inset:8px;border:2px dashed rgba(255,220,200,.25);border-radius:22px;pointer-events:none;z-index:0}
+.wrap{position:relative;z-index:1}
+.logo{font-family:'Bowlby One',var(--font);font-weight:400;font-style:normal;font-size:58px;letter-spacing:.01em;color:#fff;text-shadow:0 5px 0 #2b0507,0 10px 24px rgba(0,0,0,.45);transform:rotate(-4deg)}
+.tag{color:#ffd9d2}
+.panel{border-radius:6px;background:var(--card);box-shadow:0 10px 24px rgba(0,0,0,.35);overflow:hidden;
+  background-image:linear-gradient(#0000 31px,var(--line) 32px);background-size:100% 32px;background-position:0 10px}
+.panel h3{margin:-14px -14px 14px;padding:9px 14px;background:#c8242b;color:#fff;font-family:'Bowlby One',var(--font);font-weight:400;font-size:17px;letter-spacing:.02em}
+label.f{text-transform:none;letter-spacing:0;font-size:14px;color:var(--ink);font-weight:700}
+.seg{background:#eef2fb;border-radius:4px}.seg button{border-radius:3px;font-weight:600}
+.seg button.on{background:var(--ink);color:#fff}
+.big{border-radius:12px;background:#ffd23a;color:#2b0507;box-shadow:0 5px 0 #a8860f;font-family:'Bowlby One',var(--font);font-weight:400;font-size:21px;letter-spacing:.02em}
+.big:active{box-shadow:0 2px 0 #a8860f}
+.big.go{background:#fff;color:var(--ink);box-shadow:0 5px 0 #b9c3dd}
+.ghost{border-radius:12px}
+.top b{font-family:'Bowlby One',var(--font);font-weight:400;font-style:normal;font-size:24px}
+.deck{background:linear-gradient(var(--bg) 85%,#0000);box-shadow:none}
+.pl{background:rgba(0,0,0,.28);border-radius:999px;padding:4px 12px}
+.pl.on{border-color:#ffd23a;background:rgba(0,0,0,.45)}
+.pl .n{color:#ffd9d2}
+.pl .s{font-family:'Caveat',cursive;font-size:24px;font-weight:700}
+.status{color:#ffe9e4;font-weight:600}
+.pips i{background:rgba(255,255,255,.2)}.pips i.on{background:#ffd23a}
+table.sc{border-radius:4px;box-shadow:0 8px 18px rgba(0,0,0,.35);background:#fff}
+.sc th{background:#c8242b;font-family:'Bowlby One',var(--font);font-weight:400;font-size:12px;letter-spacing:.02em}
+.sc th:first-child{text-transform:none;letter-spacing:0}
+.sc td{border-bottom:1px solid var(--line);font-family:'Caveat',cursive;font-size:25px;color:var(--pencil);font-weight:700}
+.sc td:first-child{font-family:var(--font);color:var(--ink);font-weight:700;border-right:2px solid #f2a7aa}
+.sc td.cat small{font-family:var(--font)}
+.sc tr.sub td{background:#f6f8fd;font-family:var(--font);font-size:12px;color:var(--mute)}
+.sc td.opt{font-family:var(--font);font-size:16px;color:#9a7206;background:#fff7d6}
+.sc td.opt.zero{color:#b9b4a6;background:#fbfaf5}
+.sc td.sel{background:#ffd23a!important}
+.sc td.flash{animation:write .7s steps(8,end) both}
+@keyframes write{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
+.banner{font-family:'Bowlby One',var(--font);font-style:normal;color:#ffd23a;text-shadow:0 5px 0 #2b0507,0 12px 30px rgba(0,0,0,.6)}
+.sheet{border-radius:8px 8px 0 0;border-top:8px solid #c8242b}
 </style>
 </head>
 <body>
@@ -265,8 +312,11 @@ function commit(k) {
 function afterScore(pi, k, gained) {
   tray.lineup(null, ['free', 'free', 'free', 'free', 'free']); tray.setFrozen(true);
   G.held = [false, false, false, false, false];
+  const chip = () => document.querySelector(`#players .pl:nth-child(${pi + 1}) .s`);
+  const was = chip() ? +chip().textContent : 0;
   save(); render();
   const td = document.querySelector(`[data-k="${k}"][data-p="${pi}"]`); if (td) td.classList.add('flash');
+  if (window.GNMotion && chip()) { GNMotion.count(chip(), was, +chip().textContent, 0.7); GNMotion.pop(chip(), 1.4); GNMotion.pop('#players .pl.on', 1.06); }
   if (G.over) { finish(); return; }
   if (cur().bot) botTurn();
 }
@@ -301,6 +351,12 @@ async function botTurn() {
 
 function celebrate(text) {
   const b = $('#banner'); b.textContent = text; b.classList.remove('show'); void b.offsetWidth; b.classList.add('show');
+  if (window.GNMotion && GNMotion.on()) {
+    GNMotion.burst(innerWidth / 2, innerHeight * 0.35, ['#ffd23a', '#c8242b', '#ffffff', '#2c3e8f', '#2e9e5b'], 120);
+    GNMotion.shake('#tray', 12);
+    if (Dice3D.sound) [0, 90, 180].forEach((t, i) => setTimeout(() => Dice3D.clack(1 - i * .2), t));
+    return;
+  }
   const colors = ['#f2b632', '#e2463b', '#2e9e5b', '#3a6fd8', '#ffffff'];
   for (let i = 0; i < 70; i++) {
     const c = document.createElement('div'); c.className = 'confetti'; c.style.left = Math.random() * 100 + 'vw'; c.style.background = colors[i % 5];
