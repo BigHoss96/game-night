@@ -81,7 +81,7 @@ function renderSetup() {
         <div class="opt"><label>Speed</label>${seg('speed', [['slow', 'Slow'], ['normal', 'Normal'], ['fast', 'Fast']], prefs.speed)}</div>
       </div>
     </div>
-    <button class="big" id="startBtn" style="background:linear-gradient(180deg,#5aa0ff,#2f6cf0);box-shadow:0 10px 30px rgba(47,108,240,.35)">${save && !save.over ? 'New game' : 'Deal me in'}</button>
+    <button class="big" id="startBtn">${save && !save.over ? 'New game' : 'Deal me in'}</button>
     <button class="ghost" id="rulesBtn">How to play</button>
     ${(location.protocol.startsWith('http') && !window.Capacitor) ? '<a class="ghost" href="../index.html" style="display:block;text-align:center;text-decoration:none">← All games</a>' : ''}
     ${window.GNReport ? '<button class="ghost" onclick="GNReport.open()">⚑ Report a bug</button>' : ''}`;
@@ -585,6 +585,7 @@ function toast(h, kind = '') {
   setTimeout(() => { t.classList.add('out'); setTimeout(() => t.remove(), 300); }, kind === 'big' || kind === 'tap' ? 1500 : 1800);
 }
 function burst() {
+  if (window.GNMotion && GNMotion.on()) { GNMotion.burst(innerWidth / 2, innerHeight * 0.4, ['#ff7a1a', '#2fb4ff', '#ffcf3a', '#ffffff'], 110); return; }
   const colors = ['#ff5d5d', '#ffc94d', '#3ddc97', '#7fd3ff', '#5aa0ff', '#b18cff'];
   for (let i = 0; i < 60; i++) {
     const s = document.createElement('div'); s.className = 'spark';

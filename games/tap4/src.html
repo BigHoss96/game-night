@@ -8,7 +8,7 @@
 <title>Tap 4</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700;12..96,800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Archivo:wght@400;600;700;800&display=swap" rel="stylesheet">
 <style>
 
 
@@ -291,6 +291,42 @@ input{font:inherit;color:inherit}
 .handoff p{color:#b9c2ee;margin-bottom:22px}
 .toast.tap{font-size:34px;letter-spacing:.06em;background:linear-gradient(160deg,#8fd0ff,#3c6bff);color:#fff;border:0;padding:14px 26px}
 
+
+/* ==========================================================================
+   TAP 4 — facelift. A pinball cabinet: black backbox, hot orange and electric
+   blue neon, a playfield with lane stripes. Wide, loud lettering (Archivo
+   Black / Archivo) because the whole game is a race to slap the stack.
+   ========================================================================== */
+:root{--bg:#0b0b10;--bg2:#15151d;--surface:#17171f;--line:rgba(255,255,255,.1);--text:#f4f1ea;--dim:#9a98aa;--neon:#ff7a1a;--elec:#2fb4ff;--gold:#ffcf3a}
+html,body{font-family:'Archivo',system-ui,sans-serif}
+body{background:radial-gradient(90% 50% at 50% 0%,#2a1606,#0b0b10 60%) fixed}
+.logo{font-family:'Archivo Black',system-ui;font-weight:400;font-size:64px;letter-spacing:-.02em;color:#fff;text-shadow:0 0 18px rgba(255,122,26,.6),0 4px 0 #000}
+.logo .seven{background:#000;border:3px solid var(--elec);color:var(--elec);box-shadow:0 0 18px rgba(47,180,255,.7),inset 0 0 12px rgba(47,180,255,.5);text-shadow:0 0 10px var(--elec)}
+.sub{color:var(--dim)}
+.h{font-family:'Archivo Black',system-ui;font-weight:400;text-transform:none;letter-spacing:0;color:var(--neon);font-size:15px}
+.panel,.seat{background:var(--surface);border:1.5px solid rgba(255,122,26,.35);border-radius:6px}
+.seg{background:#000;border-radius:4px}.seg button{border-radius:3px;font-weight:700}
+.seg button.on{background:var(--neon);color:#000}
+.toggle.on{background:var(--neon)}
+.big{font-family:'Archivo Black',system-ui;font-weight:400;font-size:22px;border-radius:6px;background:var(--neon);color:#000;box-shadow:0 0 24px rgba(255,122,26,.55),0 5px 0 #8a3d00}
+.ghost{border-radius:6px}
+.sheet-card{background:#111118;border-top:3px solid var(--neon);border-radius:10px 10px 0 0}
+.sheet h2{font-family:'Archivo Black',system-ui;font-weight:400}
+.toast.big,.toast.tap{font-family:'Archivo Black',system-ui;font-weight:400;background:var(--neon);color:#000;box-shadow:0 0 30px rgba(255,122,26,.6)}
+#table{background:#0b0b10}
+.top .rd{font-family:'Archivo Black',system-ui;font-weight:400;color:#fff}
+.felt{background:
+    repeating-linear-gradient(100deg,transparent 0 46px,rgba(47,180,255,.07) 46px 50px),
+    radial-gradient(ellipse at 50% 45%,#1f2433 0%,#141824 60%,#0b0d14 100%);
+  box-shadow:inset 0 0 0 4px var(--neon),inset 0 0 22px rgba(255,122,26,.45),inset 0 0 0 9px #000,0 0 34px rgba(255,122,26,.25)}
+.pod,.tray{background:rgba(0,0,0,.5);border-color:rgba(47,180,255,.25);border-radius:8px}
+.pod .tot,.tray .tot{font-family:'Archivo Black',system-ui;font-weight:400;color:var(--gold)}
+.cur{border-color:var(--elec)!important;box-shadow:0 0 0 2px rgba(47,180,255,.3),0 0 22px rgba(47,180,255,.45)!important}
+.cbtn{font-family:'Archivo Black',system-ui;font-weight:400;border-radius:8px}
+.cbtn.go{background:var(--elec);color:#00121e;box-shadow:0 0 24px rgba(47,180,255,.5)}
+.cbtn.red{background:var(--neon);color:#000;box-shadow:0 0 24px rgba(255,122,26,.5)}
+.cbtn.pku{background:#000;border-color:rgba(255,255,255,.22)}
+.handoff{background:radial-gradient(120% 80% at 50% 30%,#2a1606,#0b0b10)}
 </style>
 </head>
 <body>
