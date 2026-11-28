@@ -3,10 +3,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Mahj"><meta name="theme-color" content="#0f3f22">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Mahj"><meta name="theme-color" content="#2b1a10">
 <title>Mahj</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;800;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;800;900&family=DM+Serif+Display&display=swap" rel="stylesheet">
 <style>
 :root{--felt:#15563a;--felt2:#0d3a26;--hw:48px;--pw:30px;--ui:'Nunito',ui-rounded,-apple-system,system-ui,"Segoe UI",Roboto,sans-serif}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -190,6 +190,42 @@ html,body{background-color:var(--tblbase)}
 .cardpick{display:block;width:100%;text-align:left;border:2px solid #e2dccb;background:#fff;border-radius:12px;padding:10px 12px;margin-top:8px;font:700 15px var(--ui);color:#222}
 .cardpick.on{border-color:#14532d;background:#eef7f0}
 .cardpick b{font-weight:900}
+
+/* ==========================================================================
+   MAHJ — facelift. A mid-century mahjong parlour: the table is jade felt in
+   a walnut frame with a brass rail, the card and sheets are cream card stock
+   printed in the NMJL's red, green and blue, and headings are set in a
+   high-contrast serif (DM Serif Display) like a parlour's printed card.
+   ========================================================================== */
+:root{--felt:#1f6b52;--felt2:#14503c;--walnut:#4a2c1a;--brass:#d6a948;--stock:#fbf6ea}
+html,body{background:#2b1a10}
+#app{background:
+  radial-gradient(ellipse at 50% 40%,rgba(255,255,255,.06),transparent 60%),
+  radial-gradient(rgba(0,0,0,.08) 1px,transparent 1px) 0 0/3px 3px,
+  radial-gradient(ellipse at 50% 40%,var(--felt),var(--felt2) 80%);
+  box-shadow:inset 0 0 0 10px var(--walnut),inset 0 0 0 12px var(--brass),inset 0 0 40px rgba(0,0,0,.45);padding-left:max(18px,env(safe-area-inset-left));padding-right:max(18px,env(safe-area-inset-right))}
+header{padding-top:16px}
+header .title{font-family:'DM Serif Display',serif;font-weight:400;font-size:28px;letter-spacing:.01em;color:#f7e7bf;text-shadow:0 2px 0 rgba(0,0,0,.35)}
+header button{background:rgba(251,246,234,.12);border:1px solid rgba(214,169,72,.5);border-radius:999px}
+.opp{background:rgba(20,40,30,.45);border-radius:12px;border:1px solid rgba(214,169,72,.22)}
+.opp.active{border-color:var(--brass);box-shadow:0 0 0 1px var(--brass) inset,0 0 16px rgba(214,169,72,.25)}
+.wind{background:var(--brass);color:#2b1a10}
+#pool{background:rgba(0,0,0,.22);border-radius:14px;box-shadow:inset 0 2px 10px rgba(0,0,0,.35)}
+#status{background:rgba(43,26,16,.72);border:1px solid rgba(214,169,72,.35);border-radius:14px}
+#msg{font-family:'DM Serif Display',serif;font-weight:400;font-size:19px;color:#f7e7bf}
+#btns button,.wide{border-radius:999px;background:var(--stock);color:#2b1a10}
+#btns button.primary,.wide.primary{background:var(--brass);color:#2b1a10}
+#btns button.mahj{background:#b5221a;color:#fff;font-family:'DM Serif Display',serif;font-weight:400;font-size:21px;letter-spacing:.02em}
+.pill,#target .tab{background:var(--brass)}
+#hand{background:linear-gradient(180deg,#6b3f22,#4a2c1a);border-radius:12px;padding:16px 8px 10px;box-shadow:inset 0 -6px 0 var(--brass),0 8px 16px rgba(0,0,0,.4);margin:6px 0}
+#target{background:var(--stock);color:#2b1a10;border-radius:10px}
+#target .tlabel{color:#7a6a52}#target .tline{background:rgba(43,26,16,.06)}
+#target .sa{color:#1d7a35}#target .sb{color:#c62828}#target .sc{color:#1f5fbf}#target .sn{color:#2b1a10}
+#modalbody{background:var(--stock);border-top:4px solid var(--brass)}
+#modalbody h2{font-family:'DM Serif Display',serif;font-weight:400;font-size:26px}
+#modalbody h3{text-transform:none;letter-spacing:0;font-family:'DM Serif Display',serif;font-weight:400;font-size:19px;color:#1f6b52}
+.sheethead{background:var(--stock)}
+.donebtn{background:var(--brass);border-radius:999px}
 </style></head>
 <body>
 <div id="app">
@@ -593,6 +629,18 @@ function render(){
   sizeHand();
   renderTarget();
   renderStatus();
+  mahjMotion();
+}
+// motion: a newly discarded tile drops into the pool, a freshly drawn tile pops into your rack
+let seenPool=-1,seenFresh='';
+function mahjMotion(){
+  const M=window.GNMotion;const pool=document.querySelectorAll('#pool .tile');
+  const fresh=[...S.fresh].join(',');
+  if(M&&M.on()){
+    if(seenPool>=0&&pool.length>seenPool)M.stamp(pool[pool.length-1]);
+    if(fresh&&fresh!==seenFresh)document.querySelectorAll('#hand .tile.fresh').forEach(t=>window.gsap.from(t,{y:-40,opacity:0,duration:.4,ease:'back.out(2)',clearProps:'transform,opacity'}));
+  }
+  seenPool=pool.length;seenFresh=fresh;
 }
 function helperInfo(){
   const rows=rankHands().filter(r=>r.d<INF).sort((a,b)=>a.d-b.d||b.h.v-a.h.v);
@@ -780,6 +828,7 @@ function settle(winner,from,inst,extra){
   const val=inst.h.v*(jokerless?2:1);const pay=[0,0,0,0];
   for(let s=0;s<4;s++){if(s===winner)continue;const amt=from===null?2*val:(s===from?2*val:val);pay[s]-=amt;pay[winner]+=amt;}
   pay.forEach((p,s)=>scores[s]+=p);save('mahj-scores',scores);
+  if(window.GNMotion)GNMotion.burst(innerWidth/2,innerHeight*.4,['#d6a948','#b5221a','#1d7a35','#1f5fbf','#fbf6ea'],winner===0?120:50);
   const {c,j}=countsOf(tiles);
   const how=from===null?'self-drawn: everyone pays double':`on ${from===0?'your':NAMES[from]+'’s'} discard: ${from===0?'you pay':NAMES[from]+' pays'} double`;
   render();
