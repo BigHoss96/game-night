@@ -1,6 +1,65 @@
 /* Desktop layout (html.gn-desktop is set by shared/layout.js). Lives outside index.html so it
-   survives re-copying the Doomlings phone build. The phone UI runs in a centered column: the
-   transform makes <body> the frame for all the full-screen (position:fixed) screens and sheets. */
-html.gn-desktop{background:#0a090e}
-html.gn-desktop body{width:min(560px,100vw);margin:0 auto;transform:translateZ(0);
-  box-shadow:0 0 0 1px rgba(255,255,255,.07),0 30px 90px rgba(0,0,0,.7)}
+   survives rebuilding the phone page. The sky fills the whole window; the table is laid out
+   like a real one: your mat and trait pile in the middle, opponents down the right, your hand
+   along the bottom with the turn button beside it. Sheets become centred dialogs. */
+html.gn-desktop body{font-size:16px}
+
+/* ---------- the table ---------- */
+html.gn-desktop #scTable.on{display:grid;grid-template-columns:minmax(0,1fr) 300px;grid-template-rows:auto minmax(0,1fr) auto;
+  grid-template-areas:"bar bar" "board opps" "hand act";column-gap:28px;padding:0 max(28px,calc((100vw - 1280px) / 2))}
+html.gn-desktop .bar{grid-area:bar;padding:18px 0 10px}
+html.gn-desktop .bar-turn{font-size:28px}
+html.gn-desktop .doom i{width:20px;height:20px}
+
+html.gn-desktop .opps{grid-area:opps;flex-direction:column;gap:12px;overflow:visible;padding:8px 0 0}
+html.gn-desktop .opp{width:100%;border-radius:18px;padding:10px 14px 10px 10px;align-items:flex-start}
+html.gn-desktop .opp-av{width:44px;height:44px;font-size:22px}
+html.gn-desktop .opp-name{font-size:19px;max-width:none}
+html.gn-desktop .opp-row{font-size:13.5px;gap:12px}
+html.gn-desktop .opp-dots{max-width:none}
+html.gn-desktop .opp-dots i{width:10px;height:10px}
+
+html.gn-desktop .board{grid-area:board;padding:4px 0 10px}
+html.gn-desktop .age{gap:22px;padding:6px 4px 14px}
+html.gn-desktop .age img{width:104px}
+html.gn-desktop .age-name{font-size:28px}
+html.gn-desktop .age-text{font-size:15px;max-width:60ch}
+html.gn-desktop .decks{gap:28px;margin-bottom:18px}
+html.gn-desktop .deck-mini,html.gn-desktop .deck-top{width:38px;height:54px}
+html.gn-desktop .deck-name{font-size:18px}
+html.gn-desktop .pile-head b{font-size:24px}
+html.gn-desktop .cols{gap:16px}
+html.gn-desktop .col{width:92px}
+html.gn-desktop .chip{width:92px;height:129px}
+html.gn-desktop .chip+.chip{margin-top:-96px}
+html.gn-desktop .col-label{font-size:14px}
+
+html.gn-desktop .hand-wrap{grid-area:hand}
+html.gn-desktop .hand-head{padding:0 4px}
+html.gn-desktop .hand-head b{font-size:21px}
+html.gn-desktop .hand{padding:30px 10px 30px}
+html.gn-desktop .hc{width:128px;border-width:3px}
+html.gn-desktop .hc+.hc{margin-left:-22px}
+html.gn-desktop .hc:hover{transform:translateY(-18px) rotate(0);z-index:3}
+
+html.gn-desktop .act{grid-area:act;align-self:end;padding:0 0 26px}
+html.gn-desktop .cta{font-size:22px;padding:16px 14px}
+
+/* ---------- setup, scoring and scores: one comfortable column ---------- */
+html.gn-desktop #scSetup .setup,html.gn-desktop #scScore .setup,
+html.gn-desktop .sw-head,html.gn-desktop .sw-log{
+  padding-left:max(24px,calc((100vw - 620px) / 2));padding-right:max(24px,calc((100vw - 620px) / 2))}
+html.gn-desktop #scSetup .act,html.gn-desktop #scScore .act,html.gn-desktop #scWalk .act{
+  width:min(620px,calc(100% - 48px));margin:0 auto;padding-left:0;padding-right:0;padding-bottom:28px}
+
+/* ---------- sheets become dialogs ---------- */
+html.gn-desktop .sheet-bg{align-items:center;justify-content:center;padding:28px}
+html.gn-desktop .sheet{max-width:640px;max-height:88vh;border-radius:24px;border-bottom:3px solid var(--ink);
+  box-shadow:0 8px 0 var(--ink);animation:pop .18s cubic-bezier(.2,.9,.3,1.2)}
+html.gn-desktop .grip{display:none}
+html.gn-desktop .sheet-body{padding-top:20px}
+@keyframes pop{from{transform:scale(.96)}to{transform:none}}
+
+/* ---------- full-screen moments get a bigger card ---------- */
+html.gn-desktop .rv-card{width:240px}
+html.gn-desktop .pass-card{width:190px}

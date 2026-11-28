@@ -42,7 +42,7 @@ const GAMES = [
   { id: 'mahj', name: 'Mahj', fit: { w: 1100, h: 680, max: 1.6 }, color: '#0f3f22', bg: '#0d3a26', build: () => read('games/mahj/index.html') },
   { id: 'tally', name: 'Tally', color: '#f4efe6', bg: '#f4efe6', build: () => read('games/tally/index.html') },
   // testing: true → listed only on testing.html (not the home page), kept out of search engines
-  { id: 'doomlings', name: 'Doomlings', color: '#131219', bg: '#131219', build: () => read('games/doomlings/index.html') },
+  { id: 'doomlings', name: 'Doomlings', color: '#1b1650', bg: '#1b1650', build: () => read('games/doomlings/index.html') },
   { id: 'yahtzee', name: 'Yahtzee', color: '#14213d', bg: '#14213d', build: () => read('games/yahtzee/src.html').replace('/*DICE3D*/', () => read('shared/dice3d.js')).replace('/*ENGINE*/', () => read('games/yahtzee/engine.js')) },
   { id: 'farkle', name: 'Farkle', color: '#3b1d12', bg: '#3b1d12', build: () => read('games/farkle/src.html').replace('/*DICE3D*/', () => read('shared/dice3d.js')).replace('/*ENGINE*/', () => read('games/farkle/engine.js')) },
   { id: 'uno', name: 'Uno', color: '#7a1010', bg: '#7a1010', build: () => read('games/uno/src.html').replace('/*TABLEKIT*/', () => read('shared/tablekit.js')).replace('/*ENGINE*/', () => read('games/uno/engine.js')) },
