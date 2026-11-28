@@ -177,6 +177,104 @@ const peaceCheck = vm.runInContext(`(function (cards, ageName) {
 console.log('Doomlings: Age of Peace ignores actions and offers no stop-the-action reactions');
 
 // ---------------------------------------------------------------------------
+// Regression (#42): Galactic Drift — after you play a colorless trait you may
+// play one more trait, and it has to be colorless. It's optional.
+// ---------------------------------------------------------------------------
+const driftCheck = vm.runInContext(`(function (cards, ageName) {
+  resetUids();
+  const g = dealGame(cards, { names: ['A', 'B'], seed: 9 });
+  const plain = (colour) => g.traitDeck.filter((c) => c.color === colour && !EFFECTS[norm(c.name)] && !isDominant(c) && !/requirement/i.test(c.subtype || ''));
+  const age = g.ageDeck.find((c) => c.name.toLowerCase() === ageName) ||
+    { ...cards.find((c) => c.name.toLowerCase() === ageName), uid: 'forced-age' };
+  g.eras[0].push(age);
+  g.phase = 'turn'; g.activeSeat = 0; g.playsLeft = 1; resetTurnState(g);
+  const a = g.players[0];
+  const [c1, c2] = plain('Colorless'), [b1] = plain('Blue');
+  a.hand = [c1, c2, b1];
+  let r = playTrait(g, c1.uid, EFFECTS); while (!r.done) r = answer(g, undefined);
+  const out = { left: g.playsLeft, blueOk: canPlayCard(g, a, b1, EFFECTS), colourlessOk: canPlayCard(g, a, c2, EFFECTS), canStop: canEndTurn(g) || isStabilized(g, a) === false };
+  r = playTrait(g, c2.uid, EFFECTS); while (!r.done) r = answer(g, undefined);
+  out.after = g.playsLeft;
+  return out;
+})`, ctx);
+{
+  const d = driftCheck(cards, 'galactic drift');
+  assert.strictEqual(d.left, 1, 'Galactic Drift: playing a colorless trait should grant another play');
+  assert.strictEqual(d.blueOk, false, 'Galactic Drift: the bonus play must be colorless');
+  assert.strictEqual(d.colourlessOk, true, 'Galactic Drift: a second colorless trait should be playable');
+  assert.strictEqual(d.after, 0, 'Galactic Drift: only one bonus play per turn');
+  const n = driftCheck(cards, 'flourish');
+  assert.strictEqual(n.left, 0, 'control: no bonus play outside Galactic Drift');
+}
+console.log('Doomlings: Galactic Drift gives one more colorless play');
+
+// ---------------------------------------------------------------------------
+// Regression (#43): World's End. The 3rd catastrophe's white text is ignored,
+// trait World's End effects go first, then the catastrophe's gold text, and
+// its scoring shows up as its own "World's End" line.
+// ---------------------------------------------------------------------------
+const weCheck = vm.runInContext(`(function (cards) {
+  resetUids();
+  const g = dealGame(cards, { names: ['A', 'B'], seed: 11 });
+  const find = (name) => {
+    for (const pile of [g.traitDeck, g.discard, g.ageDeck, ...g.players.map((p) => p.hand)]) {
+      const i = pile.findIndex((c) => c.name === name);
+      if (i >= 0) return pile.splice(i, 1)[0];
+    }
+    return { ...cards.find((c) => c.name === name), uid: 'x-' + name };
+  };
+  const [a, b] = g.players;
+  const out = {};
+  // (1) Four Horsemen as the final catastrophe: its white text ("discard 1 trait
+  //     from your trait pile") must not run.
+  a.traitPile = [find('BARK')]; b.traitPile = [find('TINY')];
+  g.eras = [[find('ICE AGE')], [find('RETROVIRUS')], [find('THE FOUR HORSEMEN')]];
+  g.catastrophes = 3; g.phase = 'worldsEnd';
+  const drive = (gen, pickColour) => { let r = gen.next(); let k = 0; while (!r.done && k++ < 50) {
+    const q = r.value; let ans;
+    if (q.kind === 'colour') ans = pickColour(q); else if (q.kind === 'trait') ans = (q.options.find((o) => !o.disabled) || null);
+    else if (q.kind === 'cards') ans = []; else ans = null;
+    r = gen.next(ans); } return r.value; };
+  drive(resolveAgeReveal(g, EFFECTS), () => null);
+  out.whiteIgnored = a.traitPile.length === 1 && b.traitPile.length === 1;
+  // (2) Faith (a trait World's End) turns green into blue BEFORE Mass Extinction's
+  //     gold text ("discard 1 green trait") — so nothing green is left to discard.
+  resetUids();
+  const g2 = dealGame(cards, { names: ['A', 'B'], seed: 12 });
+  const f2 = (name) => ({ ...cards.find((c) => c.name === name), uid: 'y-' + name });
+  g2.players[0].traitPile = [f2('FAITH'), f2('BARK')];
+  g2.players[1].traitPile = [];
+  g2.eras = [[f2('ICE AGE')], [f2('RETROVIRUS')], [f2('MASS EXTINCTION')]];
+  g2.catastrophes = 3; g2.phase = 'worldsEnd';
+  const greenBefore = g2.players[0].traitPile.filter((c) => hasColour(c, 'Green')).length;
+  drive(resolveWorldsEnd(g2, EFFECTS), (q) => /change which/i.test(q.prompt) ? 'Green' : /change green/i.test(q.prompt) ? 'Blue' : (q.options || [])[0]);
+  out.greenBefore = greenBefore;
+  out.pileAfter = g2.players[0].traitPile.map((c) => c.name);
+  // (3) catastrophe World's End scoring is labelled as World's End
+  resetUids();
+  const g3 = dealGame(cards, { names: ['A', 'B'], seed: 13 });
+  g3.players[0].traitPile = [f2('TINY')].filter((c) => hasColour(c, 'Red')).concat(cards.filter((c) => c.card_type === 'Trait' && c.color === 'Red' && !EFFECTS[norm(c.name)]).slice(0, 2).map((c, i) => ({ ...c, uid: 'r' + i })));
+  g3.players[1].traitPile = [];
+  g3.eras = [[f2('RETROVIRUS')], [f2('SUPER VOLCANO')], [f2('ICE AGE')]];
+  g3.catastrophes = 3; g3.phase = 'worldsEnd';
+  drive(resolveWorldsEnd(g3, EFFECTS), (q) => (q.options || [])[0]);
+  const sc = drive(scoreGame(g3, EFFECTS), (q) => (q.options || [])[0]);
+  const rowA = g3.scores.find((s) => s.name === 'A');
+  out.weLines = rowA.bonusLines.filter((l) => l.kind === 'we').map((l) => l.amount);
+  out.sections = scoreBreakdown(g3, rowA).sections.map((x) => x.title);
+  return out;
+})`, ctx);
+{
+  const w = weCheck(cards);
+  assert.ok(w.whiteIgnored, "World's End: the final catastrophe's white text ran");
+  assert.ok(w.greenBefore >= 1, 'test setup: Bark should be green');
+  assert.ok(w.pileAfter.includes('BARK'), "World's End: trait effects (Faith) must resolve before the catastrophe's gold text");
+  assert.deepStrictEqual(Array.from(w.weLines), [-2], "World's End: Ice Age should score -1 per red trait as a World's End line");
+  assert.ok(w.sections.includes("World's End"), "World's End lines should get their own section");
+}
+console.log("Doomlings: World's End ignores white text, runs traits first, scores as its own section");
+
+// ---------------------------------------------------------------------------
 // Regression (#41): reactions are for other people's plays. A plays a trait;
 // whatever A holds must not pop up a "respond?" for A's own card (Leaves is the
 // exception: it is played *with* your own green trait).

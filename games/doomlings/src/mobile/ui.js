@@ -1017,7 +1017,7 @@ function canManualDiscard(g, p) {
 }
 /** "Can't play" is for when nothing in hand is legal (or the hand is empty). */
 function canDeclareStuck(g, p) {
-  if (g.phase !== "turn" || g.pending || g.playsLeft <= 0 || g.stabilizeWaived) return false;
+  if (g.phase !== "turn" || g.pending || g.playsLeft <= 0 || g.stabilizeWaived || driftOnly(g, p)) return false;
   return !playableCards(g, p, EFFECTS).length;
 }
 
@@ -1041,7 +1041,9 @@ async function doFlip() {
 
   if (flipped) {
     draw();                                   // board behind the splash is current
-    await showReveal(flipped, {
+    // On the final catastrophe only the gold World's End text counts.
+    const gold = isFinal && ((flipped.effect || "").split(/World'?s End:\s*/i)[1] || "");
+    await showReveal(gold ? { ...flipped, effect: `World's End: ${gold}` } : flipped, {
       cat: wasCat,
       kind: isFinal
         ? `Final catastrophe \u2014 ${g.catastrophes} of ${g.eras.length}`
@@ -1049,7 +1051,7 @@ async function doFlip() {
           ? `Catastrophe ${g.catastrophes} of ${g.eras.length}`
           : "New age",
       instruction: isFinal
-        ? "Apply the Gene Pool and World's End effects, then score."
+        ? "Ignore the white text. World's End traits go first, then this card's World's End."
         : wasCat
           ? "Everyone applies this now, in turn order. The era ends \u2014 no turns this round."
           : optionalEffect(flipped)
@@ -1111,7 +1113,23 @@ async function doCantPlay() {
 
 async function runWorldsEnd() {
   const g = S.g;
+  const n0 = g.log.length;
   await driveGenerator(resolveWorldsEnd(g, EFFECTS));
+  // Show what World's End did before the scores roll — otherwise a discarded
+  // trait or a stolen card just silently changes the totals.
+  const ender = g.endingCatastrophe;
+  if (ender) {
+    const gold = (ender.effect || "").split(/World'?s End:\s*/i)[1] || "";
+    const happened = g.log.slice(0, Math.max(0, g.log.length - n0)).reverse()
+      .map((e) => e.text).filter((t) => t && !/world ends/i.test(t)).slice(-6);
+    draw();
+    await showReveal({ ...ender, effect: gold ? `World's End: ${gold}` : "" }, {
+      cat: true,
+      kind: "World's End",
+      instruction: happened.length ? happened.join("\n") : "Nothing changed at World's End.",
+      button: "Score the game",
+    });
+  }
   await driveGenerator(scoreGame(g, EFFECTS));
   startWalkthrough();
 }
@@ -1159,7 +1177,8 @@ function nextPlayerWalk() {
   if (W.pi >= W.order.length) { renderScores(); return; }
 
   const s = W.order[W.pi];
-  W.lines = [...(s.faceLines || []), ...(s.bonusLines || [])];
+  // face values, then Drop of Life bonuses, then World's End
+  W.lines = [...(s.faceLines || []), ...(s.bonusLines || []).filter((l) => l.kind !== "we"), ...(s.bonusLines || []).filter((l) => l.kind === "we")];
   if (s.adjust) W.lines.push({ kind: "bonus", name: "Adjustments", amount: s.adjust });
   W.li = 0;
   W.total = 0;
@@ -1180,13 +1199,14 @@ function nextPlayerWalk() {
 }
 
 const faceHeading = (s) =>
-  s.faceLines && s.faceLines.length ? "Face values" : "Drop of Life bonuses";
+  s.faceLines && s.faceLines.length ? "Face values"
+    : (s.bonusLines || []).some((l) => l.kind === "bonus") ? "Drop of Life bonuses" : "World's End";
 
 /** One scoring line lands, the card lights, the total ticks. */
 function beat() {
   if (W.li >= W.lines.length) {
     const s = W.order[W.pi];
-    appendLine({ head: true, text: `${s.name} finishes on ${s.total}.` });
+    appendLine({ head: true, text: `${/^you$/i.test(s.name) ? "You finish" : s.name + " finishes"} on ${s.total}.` });
     W.timer = setTimeout(nextPlayerWalk, BEAT * 1.4 / W.speed);
     return;
   }
@@ -1196,6 +1216,9 @@ function beat() {
   // A heading when we cross from face values into bonuses.
   if (prev && prev.kind === "face" && line.kind === "bonus") {
     appendLine({ head: true, text: "Drop of Life bonuses" });
+  }
+  if (prev && prev.kind !== "we" && line.kind === "we") {
+    appendLine({ head: true, text: "World's End" });
   }
 
   W.li++;
@@ -1238,9 +1261,10 @@ function appendLine({ line, head, text }) {
     const row = el("div", "sw-line" + (line.amount < 0 ? " neg" : ""));
     const nm = el("div", "nm", line.name);
     nm.appendChild(el("div", "why",
-      line.kind === "bonus"
-        ? (line.from ? `from ${line.from}'s card` : "drop of life")
-        : "face value"));
+      line.kind === "we" ? "World's End catastrophe"
+        : line.kind === "bonus"
+          ? (line.from ? `from ${line.from}'s card` : "drop of life")
+          : "face value"));
     row.appendChild(nm);
     row.appendChild(el("div", "amt", `${line.amount > 0 ? "+" : ""}${line.amount}`));
     list.appendChild(row);
@@ -1328,7 +1352,7 @@ async function botStep() {
   try {
     if (g.phase === "age") { await doFlip(); return; }
     if (g.phase !== "turn") return;
-    if (g.playsLeft > 0 && !g.stabilizeWaived) {
+    if (g.playsLeft > 0 && !g.stabilizeWaived && !(driftOnly(g, p) && !playableCards(g, p, EFFECTS).length)) {
       const uid = (S.botFails || 0) < 3 ? botChoosePlay(g, EFFECTS, S.level) : null;
       const card = uid && p.hand.find((c) => c.uid === uid);
       if (card) {
@@ -1655,7 +1679,7 @@ function renderCta(g, me) {
   }
 
   const short = targetHand(g, me) - me.hand.length;
-  if (g.playsLeft > 0 && !g.stabilizeWaived) {
+  if (g.playsLeft > 0 && !g.stabilizeWaived && !driftOnly(g, me)) {
     const any = playableCards(g, me, EFFECTS).length;
     cta.disabled = true;
     cta.innerHTML = any
@@ -1759,7 +1783,8 @@ function scoreDetail(g, s) {
       const nm = el("div", "nm", line.name);
       nm.appendChild(el("div", "why",
         line.kind === "adjust" ? "added by ages and catastrophes"
-          : line.kind === "bonus" ? (line.from ? (line.from === "World's End" ? "World's End" : `from ${line.from}'s card`) : "drop of life")
+          : line.kind === "we" ? "World's End catastrophe"
+          : line.kind === "bonus" ? (line.from ? `from ${line.from}'s card` : "drop of life")
           : "face value"));
       r.appendChild(nm);
       r.appendChild(el("div", "amt", `${line.amount > 0 ? "+" : ""}${line.amount}`));

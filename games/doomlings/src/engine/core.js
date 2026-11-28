@@ -513,6 +513,8 @@ function canPlayCard(g, player, card, registry) {
   if (!ageAllowsPlay(card, restrict)) return false;
   if (bannedColourFor(g, player, card)) return false;
 
+  if (driftOnly(g, player) && !hasColour(card, "Colorless")) return false;
+
   const h = registry[norm(card.name)];
   if (h && h.canPlay && !h.canPlay(g, player, card)) return false;
 
@@ -531,6 +533,7 @@ function playBlockReason(g, player, card, registry) {
   if (ageWhy) return ageWhy;
   const ban = bannedColourFor(g, player, card);
   if (ban) return `Ramblin' River Markets: ${ban.toLowerCase()} is off-limits for you this age.`;
+  if (driftOnly(g, player) && !hasColour(card, "Colorless")) return "Galactic Drift: this extra play must be a colorless trait.";
   if (isDominant(card) && player.dominants >= RULES.dominantLimit &&
       !(restrict.heroicFree && norm(card.name) === "heroic")) {
     return `You have already played ${RULES.dominantLimit} dominant traits.`;
@@ -540,6 +543,11 @@ function playBlockReason(g, player, card, registry) {
     return card.effect || "Its requirement is not met.";
   }
   return null;
+}
+/** Galactic Drift: after a colorless play you get one more play, but only for
+ *  another colorless trait. True while the plays left are only that bonus. */
+function driftOnly(g, player) {
+  return Boolean(g.drift && g.drift.pi === player.id && g.drift.n > 0 && g.playsLeft <= g.drift.n);
 }
 /** Ramblin' River Markets: colours a player may not play this age. */
 function bannedColourFor(g, player, card) {
@@ -571,9 +579,23 @@ function* playTraitInner(g, player, uid, registry, { ignoreAction = false, free 
   player.hand.splice(at, 1);
   player.traitPile.push(card);
   if (isDominant(card)) player.dominants++;
-  if (!free) g.playsLeft = Math.max(0, g.playsLeft - 1);
+  if (!free) {
+    // the colorless-only bonus is spent last, after any unrestricted plays
+    if (g.drift && g.drift.pi === player.id && g.playsLeft <= g.drift.n) g.drift.n--;
+    g.playsLeft = Math.max(0, g.playsLeft - 1);
+  }
   say(g, `${player.name} played ${card.name}.`);
   const onOwnTurn = g.phase === "turn" && g.activeSeat === player.id;
+  // Galactic Drift: "If you play at least 1 colorless trait, you may play another colorless trait."
+  if (onOwnTurn && !g.driftUsed && hasColour(card, "Colorless") && activeRestrict(topAge(g)).extraColourlessPlay) {
+    g.driftUsed = true;
+    if (activeRestrict(topAge(g)).maxPlays) say(g, `Lonely Age: ${player.name} can't play another trait this turn.`);
+    else {
+      g.playsLeft += 1;
+      g.drift = { pi: player.id, n: 1 };
+      say(g, `Galactic Drift: ${player.name} may play another colorless trait.`);
+    }
+  }
   if (onOwnTurn) (g.turnPlays ||= []).push(card.uid);
   // The Legend of Mokoko Village: the extra play only counts with actions ignored.
   if (onOwnTurn && g.ignoreActionsFor === player.id) ignoreAction = true;
@@ -888,7 +910,8 @@ const isStabilized = (g, p) => {
 function canEndTurn(g) {
   const p = seatOf(g);
   if (g.phase !== "turn" || g.pending) return false;
-  const played = g.playsLeft === 0 || g.stabilizeWaived;
+  // Galactic Drift's bonus play is a "may": you can stop without using it.
+  const played = g.playsLeft === 0 || g.stabilizeWaived || driftOnly(g, p);
   if (played && engineStabilizes(g, p) && p.hand.length <= targetHand(g, p)) return true;
   return played && isStabilized(g, p);
 }
@@ -952,6 +975,8 @@ function endTurn(g, registry, startNow = true) {
 /** Per-turn bookkeeping for Overlush cards, cleared between turns. */
 function resetTurnState(g) {
   g.turnPlays = [];
+  g.drift = null;
+  g.driftUsed = false;
   g.noStabilizeFor = null;
   g.noDrawFor = null;
   g.ignoreActionsFor = null;
@@ -1135,6 +1160,9 @@ function flipAge(g, registry) {
 function* resolveAgeReveal(g, registry) {
   const card = topAge(g);
   if (!card) return;
+  // The final catastrophe: "follow the gold text on the 3rd catastrophe.
+  // Ignore the white text." Its World's End runs in resolveWorldsEnd instead.
+  if (g.phase === "worldsEnd") return;
   const h = ageHandler(card);
   if (!h) return;
 
@@ -1210,14 +1238,8 @@ function* resolveWorldsEnd(g, registry) {
   }
   g.endingCatastrophe = ender;
 
-  // 3. The ending catastrophe's World's End text.
-  const ch = ageHandler(ender);
-  if (ch && ch.worldsEnd) {
-    yield* asSource(g, null, ender, ch.worldsEnd(makeCtx(g, seatOf(g), ender, registry)));
-    yield* flushLeaves(g, registry);
-  }
-
-  // 4. Trait World's End effects, in turn order.
+  // 3. Every trait's World's End effect, in turn order (rulebook: traits first,
+  //    then the gold text on the 3rd catastrophe).
   for (const p of playersFrom(g, g.firstSeat)) {
     for (const card of p.traitPile.slice()) {
       const h = registry[norm(card.name)];
@@ -1226,6 +1248,13 @@ function* resolveWorldsEnd(g, registry) {
         yield* flushLeaves(g, registry);
       }
     }
+  }
+
+  // 4. Then the ending catastrophe's World's End (gold) text.
+  const ch = ageHandler(ender);
+  if (ch && ch.worldsEnd) {
+    yield* asSource(g, null, ender, ch.worldsEnd(makeCtx(g, seatOf(g), ender, registry)));
+    yield* flushLeaves(g, registry);
   }
 }
 
@@ -1294,7 +1323,7 @@ function* scoreGame(g, registry) {
       if (row && d) {
         row.bonus += d;
         row.bonusLines.push({
-          kind: "bonus", name: g.endingCatastrophe.name, amount: d, from: "World's End",
+          kind: "we", name: g.endingCatastrophe.name, amount: d, from: "World's End",
         });
       }
     }
@@ -1320,7 +1349,8 @@ function scoreBreakdown(g, s) {
   const p = g.players.find((x) => x.id === s.id);
   const sections = [
     { title: "Face values", lines: (s.faceLines || []).slice() },
-    { title: "Drop of Life bonuses", lines: (s.bonusLines || []).slice() },
+    { title: "Drop of Life bonuses", lines: (s.bonusLines || []).filter((l) => l.kind !== "we") },
+    { title: "World's End", lines: (s.bonusLines || []).filter((l) => l.kind === "we") },
     { title: "Adjustments", lines: s.adjust ? [{ kind: "adjust", name: "Gene Pool adjustments", amount: s.adjust }] : [] },
   ].filter((x) => x.lines.length);
   const sum = (ls) => ls.reduce((a, l) => a + l.amount, 0);
