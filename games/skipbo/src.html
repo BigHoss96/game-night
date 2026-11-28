@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0b4a52">
+<meta name="theme-color" content="#e8662a">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
 <title>Skip-Bo</title>
 <style>
 :root{--tk-bg:#0b4a52;--tk-panel:#f5fbfb;--tk-ink:#10282b;--tk-mute:#5f7f83;--tk-line:#d5e6e8;--tk-accent:#f28c28;--tk-accent-ink:#fff;
@@ -61,6 +62,52 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 .btn{padding:9px 16px;border-radius:12px;font-weight:900;background:#fff;color:#0b4a52;box-shadow:0 3px 0 rgba(0,0,0,.35)}
 @media (max-width:380px){.opp{padding:5px}.opp .stk{--cw:30px}.opp .row{gap:3px}}
 @media (max-height:700px){.builds{margin-top:6px}.status{margin:6px}}
+
+/* ==========================================================================
+   SKIP-BO — facelift. A sunny orange table in a rounded, friendly face
+   (Fredoka) with navy ink. The four shared build piles are the game, so each
+   carries a 1-to-12 meter that fills in the card colours (blue 1–4, green
+   5–8, red 9–12) — you can read how close every pile is to clearing.
+   ========================================================================== */
+:root{--tk-bg:#e8662a;--tk-panel:#fffaf3;--tk-ink:#17264a;--tk-mute:#6f6a7d;--tk-line:#f0e0cf;--tk-accent:#17264a;--tk-accent-ink:#ffd23a;
+  --ink:#17264a;--sun:#ffd23a;--font:'Fredoka',system-ui,sans-serif}
+html,body{font-family:var(--font);background:#e8662a;color:#fff}
+body{background:radial-gradient(90% 60% at 50% 0%,#ff9a3d,#e8662a 55%,#c8461f) fixed}
+.tk-logo{font-family:var(--font);font-weight:700;font-size:66px!important;color:#fff!important;font-style:italic;letter-spacing:-.01em!important;
+  text-shadow:0 5px 0 var(--ink)!important;-webkit-text-stroke:2px var(--ink);paint-order:stroke fill}
+.tk-tag{color:#fff4e4!important;font-weight:500}
+.tk-panel{border-radius:28px;box-shadow:0 8px 0 rgba(23,38,74,.25)}
+.tk-panel h3{font-weight:700;font-size:22px}
+.tk-f{text-transform:none!important;letter-spacing:0!important;font-size:15px!important;color:var(--ink)!important;font-weight:600!important}
+.tk-seg{border-radius:999px;background:#f6ead9}.tk-seg button{border-radius:999px;font-weight:600}
+.tk-seg button.on{background:var(--ink);color:var(--sun)}
+.tk-sw.on{background:#e8662a}
+.tk-big{border-radius:999px;font-weight:700;font-size:22px;box-shadow:0 5px 0 #0a1430}
+.tk-ghost{border-radius:999px;background:rgba(23,38,74,.18)}
+.tk-sheet{border-radius:30px 30px 0 0}.tk-sheet h2{font-weight:700}
+.tk-banner{font-family:var(--font);color:var(--sun);-webkit-text-stroke:3px var(--ink);paint-order:stroke fill;text-shadow:0 6px 0 var(--ink)}
+.top{font-weight:700;font-size:19px}.top .r{color:#fff4e4;font-weight:500}
+.opp{background:rgba(255,255,255,.92);color:var(--ink);border-radius:20px;border:3px solid transparent;box-shadow:0 4px 0 rgba(23,38,74,.25)}
+.opp.on{border-color:var(--ink);background:#fff}
+.opp .nm small{color:#6f6a7d;font-weight:500}
+.opp .stk b,.mstock .cnt,.dp .cnt,.opp .dpo b{background:var(--ink);color:var(--sun)}
+.builds{gap:12px;margin:16px 0 6px}
+.bp{display:flex;gap:5px;align-items:flex-end}
+.meter{display:flex;flex-direction:column-reverse;gap:2px;height:calc(var(--cw) * 1.4);width:9px}
+.meter i{flex:1;border-radius:3px;background:rgba(23,38,74,.22)}
+.meter i.on{background:var(--mc)}
+.bp .nx{position:absolute;left:0;right:14px;bottom:-18px;color:#fff4e4;font-weight:600}
+.bp.can .card,.bp.can .empty{box-shadow:0 0 0 4px var(--sun),0 0 18px var(--sun)}
+.empty{border:3px dashed rgba(255,255,255,.55);color:rgba(255,255,255,.7);font-weight:700}
+.status{color:#fff;font-weight:600;margin-top:22px}
+.mine{background:var(--ink);border-radius:30px 30px 0 0}
+.mlbl,.lbl{color:#c7cee6;font-weight:500;text-transform:none;letter-spacing:0}
+.card{font-family:var(--font);font-weight:700;border-radius:calc(var(--cw) * .18);box-shadow:0 3px 0 rgba(23,38,74,.35)}
+.card.SB{background:linear-gradient(160deg,#ff9a3d,#e8662a);-webkit-text-stroke:1px var(--ink);paint-order:stroke fill}
+.card.back{background:repeating-radial-gradient(circle at 50% 50%,#e8662a 0 6px,#d9531e 6px 12px);border:3px solid #fff;color:#fff}
+.card.sel{box-shadow:0 0 0 4px var(--sun),0 8px 14px rgba(0,0,0,.45)}
+.btn{border-radius:999px;font-weight:700;color:var(--ink);background:var(--sun)}
+
 html.gn-desktop #game{max-width:980px}html.gn-desktop .builds{--cw:78px}html.gn-desktop .hand{--cw:72px}html.gn-desktop .mstock{--cw:72px}html.gn-desktop{--cw:60px}
 </style>
 </head>
@@ -101,6 +148,11 @@ function oppDpHtml(d) {
   return d.length ? `<div class="dpo">${cardHtml(d[d.length - 1])}${d.length > 1 ? `<b>${d.length}</b>` : ''}</div>` : '<div class="empty"></div>';
 }
 
+// 1 to 12, coloured like the cards: blue 1–4, green 5–8, red 9–12
+function meterHtml(n) {
+  return `<div class="meter" aria-label="${n} of 12">${Array.from({ length: 12 }, (_, i) => `<i class="${i < n ? 'on' : ''}" style="--mc:var(--c${i < 4 ? 1 : i < 8 ? 2 : 3})"></i>`).join('')}</div>`;
+}
+
 // ---------- setup ----------
 function setup() {
   G = null; $('#game').hidden = true; $('#setup').hidden = false;
@@ -127,6 +179,24 @@ function start() {
   render(); step();
 }
 
+// ---------- motion ----------
+let seenS = null;
+function sbMotion(g, me) {
+  const M = window.GNMotion, now = { build: g.build.map(b => b.length), stock: g.players[me].stock.length, me, hand: g.players[me].hand.length };
+  if (M && M.on() && seenS && seenS.me === me) {
+    now.build.forEach((n, k) => {
+      if (n > seenS.build[k]) M.pop(`.bp[data-b="${k}"] .meter i:nth-child(${n})`, 1.8);
+      if (n === 0 && seenS.build[k] >= 11) {          // a pile just cleared at 12
+        const el = document.querySelector(`.bp[data-b="${k}"]`);
+        if (el) { const r = el.getBoundingClientRect(); M.burst(r.left + r.width / 2, r.top + r.height / 2, ['#2e6fd8', '#2fa35a', '#e23b2e', '#ffd23a'], 40); }
+      }
+    });
+    if (now.stock < seenS.stock) M.pop('.mstock .cnt', 1.6);
+    if (now.hand > seenS.hand) M.deal(Array.from(document.querySelectorAll('#hand .card')).slice(seenS.hand), document.querySelector('.mstock .card'), { stagger: 0.07 });
+  }
+  seenS = now;
+}
+
 // ---------- render ----------
 const nameOf = i => G.players[i].bot || pnp() ? G.players[i].name : 'You';
 function render(msg) {
@@ -140,9 +210,9 @@ function render(msg) {
     <div class="opps">${g.players.map((q, i) => i === me ? '' : `<div class="opp ${g.turn === i ? 'on' : ''}" data-seat="${i}">
       <div class="nm"><span>${esc(q.name)}</span><small>${q.hand.length} in hand</small></div>
       <div class="row"><div class="stk">${cardHtml(SB.stockTop(q))}<b>${q.stock.length}</b></div>${q.discards.map(oppDpHtml).join('')}</div></div>`).join('')}</div>
-    <div class="builds">${g.build.map((b, k) => `<div class="bp ${pc && myTurn && SB.fits(g, pc, k) ? 'can' : ''}" data-b="${k}">${b.length ? cardHtml(top(b)) : '<div class="empty">1</div>'}<div class="nx">${b.length < 12 ? 'next ' + (b.length + 1) : ''}</div></div>`).join('')}</div>
+    <div class="builds">${g.build.map((b, k) => `<div class="bp ${pc && myTurn && SB.fits(g, pc, k) ? 'can' : ''}" data-b="${k}">${b.length ? cardHtml(top(b)) : '<div class="empty">1</div>'}${meterHtml(b.length)}<div class="nx">${b.length < 12 ? 'next ' + (b.length + 1) : ''}</div></div>`).join('')}</div>
     <div class="status">${msg || statusText()}</div>
-    <div class="mine"><div class="mlbl">${esc(nameOf(me))} · ${p.stock.length} left in stock</div>
+    <div class="mine"><div class="mlbl">${esc(nameOf(me))}: ${p.stock.length} left in your stockpile</div>
       <div class="area">
         <div class="mstock">${cardHtml(SB.stockTop(p), picked && picked.from === 'stock' ? 'sel' : '', 'data-src="stock"')}<span class="cnt">${p.stock.length}</span><div class="lbl">stock</div></div>
         <div><div class="dps">${p.discards.map((d, k) => dpHtml(d, k, pc && myTurn && picked.from === 'hand' ? 'can' : '', picked && picked.from === 'discard' && picked.k === k)).join('')}</div><div class="lbl">your discard piles</div></div>
@@ -150,6 +220,7 @@ function render(msg) {
       <div class="hand" id="hand">${showHand ? p.hand.map(c => cardHtml(c, picked && picked.from === 'hand' && picked.id === c.id ? 'sel' : '', `data-src="h${c.id}"`)).join('') : p.hand.map(() => cardHtml(null)).join('')}</div>
       ${myTurn && !p.hand.length ? '<div class="acts"><button class="btn" id="pass">Pass</button></div>' : ''}
     </div>`;
+  sbMotion(g, me);
   $('#menu').onclick = menu;
   if (!myTurn || busy) return;
   document.querySelectorAll('[data-src]').forEach(el => el.onclick = e => {
@@ -230,6 +301,7 @@ function gameOver() {
   const g = G, w = g.winner;
   store.del(SAVE); render();
   TK.banner(g.players[w].bot || pnp() ? `${g.players[w].name} WINS` : 'SKIP-BO!');
+  if (window.GNMotion) GNMotion.burst(innerWidth / 2, innerHeight * 0.4, ['#2e6fd8', '#2fa35a', '#e23b2e', '#ffd23a', '#fff'], 110);
   setTimeout(() => TK.sheet(`<h2>${esc(g.players[w].name)} ${g.players[w].bot || pnp() ? 'wins' : '— you win'}!</h2>
     ${g.players.map(p => p).sort((a, b) => a.stock.length - b.stock.length).map(p => `<div class="tk-rank"><span>${esc(p.name)}</span><span>${p.stock.length} left</span></div>`).join('')}
     <button class="tk-big" id="nx">Play again</button><button class="tk-ghost" id="home">Main menu</button>`, s => {
