@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#1f3d24">
 <title>Paydirt</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Alfa+Slab+One&family=Doto:wght@800;900&family=Saira+Semi+Condensed:wght@500;600;700;800&display=swap" rel="stylesheet">
 <style>
 :root{--ink:#1d1a14;--cream:#f3ead3;--paper:#fbf5e4;--field:#2f6b34;--field2:#2a6130;--red:#c8372d;--gold:#e0a526;--blue:#2c5aa0;--mute:#7a705c;--line:#d8ccad;
   --serif:Georgia,'Times New Roman',serif;--sans:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif}
@@ -143,6 +145,50 @@ select{width:100%;font:inherit;font-size:16px;padding:11px;border-radius:10px;bo
 .box{width:100%;border-collapse:collapse;font-size:14px}.box td,.box th{padding:6px 4px;border-bottom:1px solid var(--line);text-align:right}.box td:first-child,.box th:first-child{text-align:left}
 .rules p,.rules li{font-size:14px;line-height:1.5}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--cream);padding:10px 16px;border-radius:10px;font-weight:700;z-index:40}
+
+/* ---- facelift: Sunday under the lights, 1970s ---- */
+:root{--serif:'Alfa Slab One',Georgia,serif;--sans:'Saira Semi Condensed',system-ui,sans-serif;--orange:#d9662b;--brown:#5a3417}
+html,body{background:#0f1d12}
+body{background:
+  radial-gradient(ellipse 70% 40% at 15% -8%, rgba(255,246,210,.22), transparent 70%),
+  radial-gradient(ellipse 70% 40% at 85% -8%, rgba(255,246,210,.22), transparent 70%),
+  linear-gradient(#14261a, #0f1d12 60%) fixed}
+h1.logo,.top .t{font-family:'Alfa Slab One',serif;font-style:normal;font-weight:400;letter-spacing:.01em;color:#f6c23e;
+  text-shadow:2px 2px 0 var(--orange),4px 4px 0 var(--brown)}
+.top .t{font-size:24px;transform:skewX(-8deg);display:inline-block}
+h1.logo{font-size:58px;transform:skewX(-8deg)}
+.sub{text-transform:none;letter-spacing:.02em;font-size:15px;color:#e8dcb5}
+.card,.res,.panel{position:relative;overflow:hidden;border-radius:10px;padding-top:20px}
+.card::before,.res::before,.panel::before{content:'';position:absolute;left:0;right:0;top:0;height:9px;
+  background:linear-gradient(#e0a526 0 3px,var(--orange) 3px 6px,var(--brown) 6px 9px)}
+.card h3,.headline,.sheet h2,.hand h2{font-family:'Alfa Slab One',serif;font-weight:400}
+.headline{font-size:21px;letter-spacing:.005em}
+label.f{text-transform:none;letter-spacing:0;font-size:14px;color:var(--brown)}
+.call .n{font-family:'Alfa Slab One',serif;font-weight:400}
+.call{border-radius:8px}
+.big{border-radius:8px;font-family:'Alfa Slab One',serif;font-weight:400;letter-spacing:.03em}
+.next{border-radius:8px;font-family:'Alfa Slab One',serif;font-weight:400;letter-spacing:.02em;background:#f2b630;box-shadow:0 4px 0 #9b6a10}
+/* bulb scoreboard */
+.sb{background:#16110c;border:4px solid #3b2b1c;border-radius:6px;box-shadow:inset 0 0 0 2px #000,0 6px 0 #0a0805,0 0 0 1px #6b4c2e;
+  background-image:radial-gradient(rgba(255,255,255,.05) 1px, transparent 1.5px);background-size:5px 5px}
+.sb .sc,.sb .clk{font-family:'Doto',monospace;font-weight:900;color:#ffc93a;text-shadow:0 0 6px rgba(255,180,40,.85),0 0 16px rgba(255,140,20,.45)}
+.sb .sc{font-size:40px;line-height:1}
+.sb .clk{font-size:28px}
+.sb .mid{color:#ffc93a}.sb .q{font-family:var(--sans);color:#c7b38c;font-size:13px;font-weight:600}
+.sb .ab{font-family:'Alfa Slab One',serif;font-weight:400;letter-spacing:.02em;border-radius:3px}
+.sb .tos i{background:#ffc93a;box-shadow:0 0 4px rgba(255,180,40,.8)}
+/* turf */
+.field{height:84px;border:3px solid #f4f1e6;border-radius:4px;
+  background:
+    repeating-linear-gradient(90deg, transparent 0 calc(1.667% - 1px), rgba(255,255,255,.5) calc(1.667% - 1px) 1.667%) 0 6px/100% 7px no-repeat,
+    repeating-linear-gradient(90deg, transparent 0 calc(1.667% - 1px), rgba(255,255,255,.5) calc(1.667% - 1px) 1.667%) 0 calc(100% - 6px)/100% 7px no-repeat,
+    repeating-linear-gradient(90deg,#2f7236 0 8.333%,#286530 8.333% 16.666%)}
+.ez{font-family:'Alfa Slab One',serif;font-weight:400;font-size:12px;letter-spacing:.12em}
+.yn{font-family:'Alfa Slab One',serif;font-weight:400;font-size:10px}
+.ball{width:20px;height:12px;background:radial-gradient(ellipse at 40% 35%,#a5582a,#6a3212)}
+.sit{font-family:'Alfa Slab One',serif;font-weight:400;font-size:17px;letter-spacing:.01em;color:#f3e7c4}
+.log{background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.06)}
+.hand{background:#0f1d12 radial-gradient(ellipse 80% 50% at 50% 0, rgba(255,246,210,.18), transparent 70%)}
 </style>
 </head>
 <body>
@@ -389,9 +435,11 @@ function logHtml(g) {
 }
 function render() {
   const g = S.g;
+  const prevSc = [...document.querySelectorAll('.sb .sc')].map(e => +e.textContent);
   $('#app').innerHTML = `<div class="top"><span class="t">Paydirt!</span><button id="menu" aria-label="Menu">⋯</button></div>
     ${scoreboard(g)}${field(g)}${situation(g)}${resultHtml()}${S.anim ? panelHtml().replace('class="panel"', 'class="panel anim"') : panelHtml()}${logHtml(g)}`;
   if (S.anim) { const b = $('.ball'); if (b) { void b.offsetWidth; b.style.left = b.dataset.to + '%'; } }
+  pdMotion(prevSc, S.anim);
   S.anim = false; S.from = null;
   $('#menu').onclick = menuSheet;
   document.querySelectorAll('[data-c]').forEach(b => b.onclick = () => { if (S.step === 'off') { if (g.phase === 'pat' && b.dataset.c !== 'XP') S.twoPt = false; pickOff(b.dataset.c); } });
@@ -404,6 +452,21 @@ function render() {
   if ($('#newg')) $('#newg').onclick = () => { store.del(SAVE); setup(); };
   if ($('#tob')) $('#tob').onclick = () => { const side = S.step === 'def' ? 1 - g.poss : g.poss; if (PD.timeout(g, side)) { S.last = Object.assign({}, S.last, { notices: (S.last.notices || []).concat([`Timeout ${PD.abbr(g, side)} — clock stopped at ${PD.clockText(g.clock)}`]) }); persist(); render(); } };
   if (S.handoff !== null && S.handoff !== undefined && S.mode === 'pnp') handoff(S.handoff);
+}
+function pdMotion(prev, played) {
+  const M = window.GNMotion; if (!M || !M.on) return;
+  const els = [...document.querySelectorAll('.sb .sc')];
+  if (!prev.length) { M.enter(document.querySelectorAll('.sb, .fieldbox, .res, .panel'), { y: 12, stagger: .07 }); return; }
+  els.forEach((el, i) => {
+    const to = +el.textContent;
+    if (prev[i] === undefined || prev[i] === to) return;
+    const delay = played ? 1100 : 0;
+    el.textContent = prev[i];
+    setTimeout(() => {
+      M.count(el, prev[i], to, .9); M.pop(el, 1.35);
+      if (to - prev[i] >= 6) { const r = el.getBoundingClientRect(); M.burst(r.left + r.width / 2, r.top + r.height / 2, ['#ffc93a', '#d9662b', '#ffffff', '#f6e7b0'], 36); M.shake(document.querySelector('.sb'), 5); }
+    }, delay);
+  });
 }
 function handoff(side) {
   const g = S.g; const t = T(g.teams[side]);

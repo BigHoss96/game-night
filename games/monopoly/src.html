@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#123d2a">
 <title>Monopoly</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Limelight&family=Jost:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
 :root{--tk-bg:#123d2a;--tk-panel:#fbf8ef;--tk-ink:#1d2a22;--tk-mute:#6b7a6f;--tk-line:#e2ddcc;--tk-accent:#d8402f;--tk-accent-ink:#fff;
   --felt:#cfe6d2;--c:30px}
@@ -118,6 +120,50 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 .logl{font-size:13px;line-height:1.45;max-height:60vh;overflow:auto}.logl div{padding:3px 0;border-bottom:1px solid var(--tk-line)}
 .side .log{display:none}
 @media (max-width:360px){.pl{min-width:84px}.btn{min-width:78px;padding:10px 8px}}
+
+/* ---- facelift: 1930s boardwalk deco ---- */
+:root{--deco-gold:#d9b15a;--deco-red:#c2362b;--deco-ink:#14233a}
+html{background:#101c2e}
+html,body{font-family:'Jost',system-ui,sans-serif;
+  background:
+    radial-gradient(circle at 50% 100%, transparent 0 22px, rgba(217,177,90,.07) 22px 24px, transparent 24px 34px, rgba(217,177,90,.05) 34px 36px, transparent 36px) 0 0/72px 40px,
+    linear-gradient(#17294a, #101c2e 70%) fixed}
+.tk-logo{font-family:'Limelight',serif!important;font-weight:400!important;color:#f4e6c2!important;text-shadow:0 3px 0 var(--deco-red),0 10px 22px rgba(0,0,0,.5)!important}
+.tk-tag{color:var(--deco-gold)!important}
+.top>span:first-child{font-family:'Limelight',serif;font-weight:400;font-size:24px;color:#f4e6c2;letter-spacing:.02em}
+.top .r{color:var(--deco-gold);font-weight:600}
+#board{background:#cfe4d0;border:3px solid #0d1626;box-shadow:0 0 0 4px var(--deco-gold),0 0 0 6px #0d1626,0 14px 30px rgba(0,0,0,.55);border-radius:2px}
+.t{background:#faf5e6;border-color:#7a8f7d}
+.t .nm{font-family:'Jost',sans-serif;font-weight:700;letter-spacing:-.01em}
+.t.corner{font-family:'Jost',sans-serif;font-weight:800}
+.center{background:
+  repeating-conic-gradient(from 0deg at 50% 50%, rgba(31,90,61,.06) 0 7.5deg, transparent 7.5deg 15deg)}
+.brand{font-family:'Limelight',serif;font-style:normal;font-weight:400;color:#fff;background:var(--deco-red);padding:calc(var(--c) * .14) calc(var(--c) * .45);
+  transform:rotate(-8deg);box-shadow:0 0 0 2px #fff,0 0 0 4px var(--deco-red),0 4px 10px rgba(0,0,0,.25);font-size:calc(var(--c) * .58)}
+.brand small{font-family:'Jost',sans-serif;color:#fbe7c4;letter-spacing:.06em;text-transform:none;font-weight:600;font-size:calc(var(--c) * .24);margin-top:1px}
+.say{font-family:'Jost',sans-serif;font-weight:700}
+/* players as banknotes */
+.pl{position:relative;background:#f3ecd2;color:#1d2a22;border-radius:4px;border:2px solid #f3ecd2;
+  box-shadow:inset 0 0 0 3px #f3ecd2,inset 0 0 0 4px var(--pc),0 3px 0 rgba(0,0,0,.35);padding:7px 10px}
+.pl::after{content:'';position:absolute;right:6px;top:6px;width:18px;height:18px;border-radius:50%;border:1.5px solid var(--pc);opacity:.55;
+  background:radial-gradient(circle, var(--pc) 0 2px, transparent 2.5px)}
+.pl.on{border-color:var(--deco-gold);background:#fff7dc;box-shadow:inset 0 0 0 3px #fff7dc,inset 0 0 0 4px var(--pc),0 0 0 3px var(--deco-gold),0 3px 0 rgba(0,0,0,.35)}
+.pl .n{font-weight:700;font-size:13px;color:#2b3a30}
+.pl .m{font-family:'Limelight',serif;font-weight:400;font-size:19px;color:#1b5a3a;letter-spacing:.01em}
+.pl .m small{font-family:'Jost',sans-serif;color:#6b7a6f;font-weight:600}
+.acts{background:#f3ecd2;color:#1d2a22;border-radius:4px;border-top:10px solid var(--deco-red);box-shadow:0 4px 0 rgba(0,0,0,.3)}
+.acts .msg{color:#1d2a22;font-weight:700;font-size:17px}
+.acts .msg small{color:#5b6b60}
+.btn{border-radius:4px;font-family:'Jost',sans-serif;font-weight:800;background:#14233a;color:#f4e6c2;box-shadow:0 3px 0 #050b16}
+.btn.go{background:var(--deco-red);color:#fff;box-shadow:0 3px 0 #7a1a12}
+.btn.alt{background:#e4dbbd;color:#14233a;box-shadow:0 3px 0 #b9ad86}
+.bidder button{background:#e4dbbd;color:#14233a}
+.dcard{border-radius:3px}
+.dcard .hd{font-family:'Jost',sans-serif;font-weight:800;letter-spacing:.02em}
+.dcard .hd small{text-transform:none;letter-spacing:.02em}
+.tr .col h4{text-transform:none;letter-spacing:0;font-size:14px}
+.tk-f{text-transform:none!important;letter-spacing:0!important;font-size:14px!important;color:#7a2a20!important}
+.cashfx{position:fixed;z-index:60;pointer-events:none;font-family:'Limelight',serif;font-size:20px;text-shadow:0 1px 0 #fff,0 2px 6px rgba(0,0,0,.35)}
 </style>
 </head>
 <body>
@@ -231,6 +277,8 @@ function render(sayText) {
   const g = G;
   if (sayText != null) lastSay = sayText;
   const a = M.actor(g);
+  const prevCash = g.players.map((_, i) => { const e = document.getElementById('cash' + i); return e ? e.dataset.v : undefined; });
+  const prevDev = [...document.querySelectorAll('.t[data-pos]')].map(t => t.querySelectorAll('.hs,.ht').length + ':' + (t.querySelector('.own') ? 1 : 0));
   $('#game').innerHTML = `
     <div class="top"><span>Monopoly</span><span class="r">Round ${g.round}${g.opts.rounds ? ' of ' + g.opts.rounds : ''} · ${g.bank.houses}🏠 ${g.bank.hotels}🏨 left</span><button id="menu" aria-label="Menu">⋯</button></div>
     <div class="main">
@@ -247,16 +295,40 @@ function render(sayText) {
       <div class="side">
         <div class="players">${g.players.map((p, i) => `<button class="pl ${i === g.turn && !g.over ? 'on' : ''} ${p.out ? 'out' : ''}" data-pl="${i}" style="--pc:${p.color}">
           <div class="n"><i></i>${esc(p.name)}${p.jail ? ' 🔒' : ''}${p.cards.length ? ' 🎟'.repeat(p.cards.length) : ''}</div>
-          <div class="m" id="cash${i}">${p.out ? 'bankrupt' : money(p.cash)} <small>${p.out ? '' : M.owned(g, i).length + ' lots'}</small></div></button>`).join('')}</div>
+          <div class="m" id="cash${i}" data-v="${p.out ? '' : p.cash}">${p.out ? 'bankrupt' : money(p.cash)} <small>${p.out ? '' : M.owned(g, i).length + ' lots'}</small></div></button>`).join('')}</div>
         <div class="acts" id="acts">${actsHtml(a)}</div>
         <div class="log logl" id="log">${g.log.slice(-30).reverse().map(l => `<div>${esc(you(l))}</div>`).join('')}</div>
       </div>
     </div>`;
   placeTokens();
+  monoMotion(prevCash, prevDev);
   $('#menu').onclick = menu;
   document.querySelectorAll('.t[data-pos]').forEach(el => el.onclick = () => deedSheet(+el.dataset.pos));
   document.querySelectorAll('[data-pl]').forEach(el => el.onclick = () => playerSheet(+el.dataset.pl));
   wireActs(a);
+}
+function monoMotion(prevCash, prevDev) {
+  const MO = window.GNMotion; if (!MO || !MO.on || !G) return;
+  G.players.forEach((p, i) => {
+    const el = document.getElementById('cash' + i); if (!el || p.out) return;
+    const was = prevCash[i]; if (was === undefined || was === '' || +was === p.cash) return;
+    const d = p.cash - +was, num = el.firstChild;
+    if (num && num.nodeType === 3) {
+      const o = { v: +was };
+      gsap.to(o, { v: p.cash, duration: .7, ease: 'power2.out', onUpdate: () => { num.textContent = money(Math.round(o.v)) + ' '; } });
+    }
+    const r = el.getBoundingClientRect(), f = document.createElement('div');
+    f.className = 'cashfx'; f.textContent = (d > 0 ? '+' : '−') + money(Math.abs(d));
+    f.style.color = d > 0 ? '#1b7a42' : '#c2362b'; f.style.left = (r.left + 8) + 'px'; f.style.top = (r.top - 4) + 'px';
+    document.body.appendChild(f);
+    gsap.fromTo(f, { y: 0, opacity: 0 }, { y: -30, opacity: 1, duration: .35, ease: 'power2.out', onComplete: () => gsap.to(f, { opacity: 0, y: -44, duration: .5, delay: .6, onComplete: () => f.remove() }) });
+  });
+  if (prevDev.length) document.querySelectorAll('.t[data-pos]').forEach((t, k) => {
+    const now = t.querySelectorAll('.hs,.ht').length + ':' + (t.querySelector('.own') ? 1 : 0);
+    if (prevDev[k] !== undefined && prevDev[k] !== now) { MO.stamp(t.querySelector('.ht') || t.querySelector('.hs:last-child') || t.querySelector('.own') || t); }
+  });
+  if (G.over && !monoMotion.won) { monoMotion.won = true; const b = $('#board').getBoundingClientRect(); MO.burst(b.left + b.width / 2, b.top + b.height / 2, ['#d9b15a', '#c2362b', '#1b7a42', '#ffffff'], 60); }
+  if (!G.over) monoMotion.won = false;
 }
 function placeTokens() {
   const box = $('#tokens'); if (!box || !G) return;
