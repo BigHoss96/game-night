@@ -477,7 +477,7 @@ const CATASTROPHES = {
  * ------------------------------------------------------------------ */
 function ageHandler(card) {
   if (!card) return null;
-  const k = norm(card.name);
+  const k = card.key || norm(card.name);
   return CATASTROPHES[k] || AGES[k] || null;
 }
 
@@ -536,5 +536,5 @@ function stabilizeTarget(player, restrict, g) {
 
 /** Which catastrophes have been revealed, for Prepper. */
 function revealedCatastrophes(g) {
-  return g.eras.flat().filter((c) => CATASTROPHES[norm(c.name)]);
+  return g.eras.flat().filter((c) => CATASTROPHES[c.key || norm(c.name)]);
 }

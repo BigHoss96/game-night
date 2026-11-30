@@ -93,15 +93,15 @@ function infoDot(node, card) {
    optional chips on the setup screen, remembered between visits. */
 const SETS = [
   { id: "base", name: "Base game", always: true },
-  { id: "overlush", name: "Overlush", note: "Jungle expansion · 178 cards" },
-  { id: "upgrade", name: "Upgrade Pack", note: "Dinolings, Mythlings, Techlings, Multi-Color" },
-  { id: "enderas", name: "Legends of Enderas", note: "Dino, Myth, Tech and Fuzelings, no Treasures" },
-  { id: "ancientfates", name: "Ancient Fates", note: "Dino, Myth, Tech and Ancient Doomlings" },
-  { id: "imaginary", name: "Imaginary Ends", note: "Deeplings, Moonlings, Glitterlings, no Merchants" },
-  { id: "shadow", name: "Shadow Puppets", note: "More Deeplings, Moonlings, Glitterlings" },
+  { id: "overlush", name: "Overlush", note: "Jungle, 178 cards" },
+  { id: "upgrade", name: "Upgrade Pack", note: "Dino, Myth, Tech" },
+  { id: "enderas", name: "Legends of Enderas", note: "Dino, Myth, Tech" },
+  { id: "ancientfates", name: "Ancient Fates", note: "Dino, Myth, Tech" },
+  { id: "imaginary", name: "Imaginary Ends", note: "Deep, Moon, Glitter" },
+  { id: "shadow", name: "Shadow Puppets", note: "Deep, Moon, Glitter" },
   { id: "mokoko", name: "Mokoko Village", note: "Bolster pack" },
   { id: "nightflower", name: "Nightflower Island", note: "Bolster pack" },
-  { id: "castleglass", name: "Castle Glass", note: "Fish, Coral and Shell" },
+  { id: "castleglass", name: "Castle Glass", note: "Fish, Coral, Shell" },
 ];
 const PREFS_KEY = "doomlings.prefs.v1";
 function loadPrefs() {
@@ -209,11 +209,11 @@ function renderSets() {
   for (const set of SETS) {
     if (!have.has(set.id)) continue;
     const on = S.sets.includes(set.id);
-    const b = el("button", "opt" + (on ? " sel" : ""));
+    const b = el("button", "opt" + (on ? " sel" : "") + (set.always ? " wide" : " mini"));
     b.setAttribute("aria-pressed", on ? "true" : "false");
     const wrap = el("span");
     wrap.appendChild(el("span", "opt-t", set.name));
-    wrap.appendChild(el("span", "opt-d", set.always ? "Always included" : (on ? "Shuffled in · " : "Tap to add · ") + set.note));
+    wrap.appendChild(el("span", "opt-d", set.always ? "Always included. Tap the boxes you own to shuffle them in." : set.note));
     b.appendChild(wrap);
     if (set.always) b.disabled = true;
     else b.addEventListener("click", () => {
@@ -223,6 +223,17 @@ function renderSets() {
       renderSets(); checkDeal();
     });
     host.appendChild(b);
+  }
+  const extras = SETS.filter((x) => !x.always && have.has(x.id));
+  if (extras.length > 1) {
+    const allOn = extras.every((x) => S.sets.includes(x.id));
+    const t = el("button", "opt-all", allOn ? "Back to the base game only" : "Add every expansion");
+    t.addEventListener("click", () => {
+      S.sets = allOn ? ["base"] : ["base", ...extras.map((x) => x.id)];
+      S.base = poolFor(S.cards, S.sets);
+      savePrefs(); renderSets(); checkDeal();
+    });
+    host.appendChild(t);
   }
 }
 
@@ -940,13 +951,23 @@ function openCardSolo(card, { canPlay = false, canDiscard = false, why = null, n
       t.style.setProperty("--c", HUE[norm(c)] || "var(--unknown)");
       meta.appendChild(t);
     }
-    if (card.points !== "" && card.points != null) meta.appendChild(el("span", "tag", `${card.points} pts`));
+    if (card.points !== "" && card.points != null) meta.appendChild(el("span", "tag", `${lastMod(card, "points") != null ? faceValue(card) : card.points} pts`));
     if (card.set && card.set !== "base") meta.appendChild(el("span", "tag set", setName(card.set)));
     if (card.copyOf) meta.appendChild(el("span", "tag", `Copy of ${card.copyOf}`));
     for (const s of (card.subtype || "").split("|").map((x) => x.trim()).filter(Boolean)) {
       meta.appendChild(el("span", "tag", s));
     }
     body.appendChild(meta);
+    const state = cardStateLines(card);
+    if (state.length) {
+      const box = el("div", "cd-state");
+      for (const st of state) {
+        const row = el(st.card ? "button" : "div", "cd-st", st.text);
+        if (st.card) row.addEventListener("click", () => peek(st.card));
+        box.appendChild(row);
+      }
+      body.appendChild(box);
+    }
     if (why) body.appendChild(el("div", "why", why));
   }, (canPlay || canDiscard || abilityFor(card)) ? (foot) => {
     const ab = abilityFor(card);
@@ -960,7 +981,7 @@ function openCardSolo(card, { canPlay = false, canDiscard = false, why = null, n
       b.addEventListener("click", async () => { closeSheet(); await doPlay(card); });
       foot.appendChild(b);
     }
-    if (canDiscard) {
+    if (canDiscard && canDiscardFromHand(card)) {
       const b = el("button", "b-flat", "Discard");
       b.addEventListener("click", () => {
         closeSheet();
@@ -1421,7 +1442,8 @@ function openOpponent(p) {
     for (const c of p.traitPile) {
       const b = el("button", "pick");
       artInto(b, c, "pick-fb");
-      b.appendChild(el("div", "pick-cap", c.name));
+      const extra = [hostOf(p, c) ? `on ${hostOf(p, c).name}` : "", underOf(c).length ? `${underOf(c).length} under` : ""].filter(Boolean).join(", ");
+      b.appendChild(el("div", "pick-cap", extra ? `${c.name} (${extra})` : c.name));
       b.addEventListener("click", () => openCard(c));
       grid.appendChild(b);
     }
@@ -1583,6 +1605,7 @@ function renderPile(g, me) {
   const cols = new Map(COL_ORDER.map((c) => [c, []]));
   const doms = [], other = [];
   for (const c of me.traitPile) {
+    if (c.attachedTo && me.traitPile.some((h) => h.uid === c.attachedTo)) continue;   // shown on its host
     if (isDominant(c)) { doms.push(c); continue; }
     const hit = COL_ORDER.find((t) => hasColour(c, t));
     (hit ? cols.get(hit) : other).push(c);
@@ -1596,7 +1619,8 @@ function renderPile(g, me) {
 
   for (const gr of groups) {
     const col = el("div", "col" + (gr.dom ? " dom" : ""));
-    const lab = el("div", "col-label", `${gr.name} ${gr.cards.length}`);
+    const n = gr.dom || gr.name === "Other" ? gr.cards.length : me.traitPile.filter((c) => !isDominant(c) && COL_ORDER.find((t) => hasColour(c, t)) === gr.name).length;
+    const lab = el("div", "col-label", `${gr.name} ${n}`);
     const key = gr.name.toLowerCase();
     if (!gr.dom && ["blue", "green", "colorless", "purple", "red"].includes(key)) lab.style.setProperty("--c", `var(--${key})`);
     col.appendChild(lab);
@@ -1607,13 +1631,48 @@ function renderPile(g, me) {
       b.style.setProperty("--c", hueOf(c));
       b.appendChild(el("span", "chip-sp"));
       b.appendChild(el("span", "chip-v", String(faceValue(c))));
+      chipBadges(b, me, c);
       artInto(b, c, "chip-fb");
-      b.addEventListener("click", () => openCard(c, { siblings: me.traitPile }));
+      b.addEventListener("click", () => openCard(c, { siblings: me.traitPile.filter((x) => !x.attachedTo) }));
       stack.appendChild(b);
     }
     col.appendChild(stack);
     host.appendChild(col);
   }
+}
+
+/** Little corner badges on a pile chip: attachments clipped on, cards suppressed under. */
+function chipBadges(node, owner, card) {
+  const atts = attachmentsOn(owner, card);
+  const under = underOf(card).length;
+  if (!atts.length && !under) return;
+  const box = el("span", "chip-badges");
+  // a paperclip for attachments, a face-down card for suppressed cards
+  const CLIP = '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M7.5 3.2 4.3 6.4a1.2 1.2 0 0 0 1.7 1.7l3.5-3.5a2.2 2.2 0 0 0-3.1-3.1L2.8 5.1a3.2 3.2 0 0 0 4.5 4.5l2.6-2.6" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>';
+  const DOWN = '<svg viewBox="0 0 12 12" aria-hidden="true"><rect x="2.5" y="1.5" width="7" height="9" rx="1.3" fill="currentColor"/><path d="M4.5 5h3M4.5 7h3" stroke="#140f3a" stroke-width="1"/></svg>';
+  if (atts.length) { const a = el("span", "chip-att"); a.innerHTML = CLIP + (atts.length > 1 ? atts.length : ""); a.setAttribute("aria-label", `Attached: ${atts.map((x) => x.name).join(", ")}`); box.appendChild(a); }
+  if (under) { const u = el("span", "chip-sup"); u.innerHTML = DOWN + under; u.setAttribute("aria-label", `${under} suppressed underneath`); box.appendChild(u); }
+  node.appendChild(box);
+}
+
+/** What has happened to a card on the table: attachments, suppressed cards, changes. */
+function cardStateLines(card) {
+  const g = S.g;
+  if (!g) return [];
+  const owner = g.players.find((p) => p.traitPile.some((c) => c.uid === card.uid));
+  if (!owner) return [];
+  const out = [];
+  const host = hostOf(owner, card);
+  if (host) out.push({ text: `Attached to ${host.name}`, card: host });
+  for (const a of attachmentsOn(owner, card)) out.push({ text: `${a.name} is attached`, card: a });
+  const under = underOf(card).length;
+  if (under) out.push({ text: `${under} card${under === 1 ? "" : "s"} suppressed underneath (+${under})` });
+  const col = lastMod(card, "color"), pts = lastMod(card, "points"), cls = lastMod(card, "cls");
+  if (col) out.push({ text: `Now ${col.toLowerCase()}` });
+  if (pts != null) out.push({ text: `Face value is now ${pts}` });
+  if (cls) out.push({ text: `Now a ${cls.charAt(0).toUpperCase() + cls.slice(1)}` });
+  if (isInactive(card)) out.push({ text: "Its effect is switched off" });
+  return out;
 }
 
 function renderHand(g, me) {

@@ -550,6 +550,57 @@ var __botRun = function (cards, seed, levels) {
 }
 
 // ---------------------------------------------------------------------------
+// The other expansions (Upgrade Pack, Legends of Enderas, Ancient Fates,
+// Imaginary Ends, Shadow Puppets, Mokoko Village, Nightflower Island, Castle
+// Glass): every card scripted, then fuzzed games per set and with everything in.
+// Suppressed cards sit under traits, so they count toward the card total too.
+// ---------------------------------------------------------------------------
+{
+  const EXP = ['upgrade', 'enderas', 'ancientfates', 'imaginary', 'shadow', 'mokoko', 'nightflower', 'castleglass'];
+  const coverage = vm.runInContext('coverage', ctx);
+  const ageHandler = vm.runInContext('ageHandler', ctx);
+  const botRun = vm.runInContext('__botRun', ctx);
+  const check = (pool, label, seed, players) => {
+    let res;
+    try { res = run(pool, seed, players); } catch (e) { e.message = `${label} seed ${seed} (${players}p): ${e.message}`; throw e; }
+    const { g, traitCount } = res;
+    const under = g.players.reduce((n, p) => n + p.traitPile.reduce((m, c) => m + (c.under || []).length, 0), 0);
+    assert.strictEqual(g.phase, 'over', `${label} seed ${seed}: no score`);
+    assert.strictEqual(traitCount + under, pool.filter((c) => c.card_type === 'Trait').length, `${label} seed ${seed}: traits lost or duplicated`);
+    for (const p of g.players) {
+      assert(p.genePool >= 1 && p.genePool <= 8, `${label} seed ${seed}: gene pool out of range`);
+      for (const c of p.traitPile) assert(!c.attachedTo || p.traitPile.some((h) => h.uid === c.attachedTo), `${label} seed ${seed}: ${c.name} attached to nothing`);
+    }
+    for (const sc of g.scores) {
+      const b = breakdown(g, sc);
+      assert.strictEqual(b.face + b.bonus + b.adjust, sc.total, `${label} seed ${seed}: ${sc.name} sum check`);
+      assert(Number.isFinite(sc.total), `${label} seed ${seed}: score is not a number`);
+    }
+  };
+  let total = 0;
+  const N = +(process.env.DOOM_EXP_GAMES || 60);
+  for (const id of EXP) {
+    const pool = cards.concat(allCards.filter((c) => c.set === id));
+    assert(pool.length > cards.length, `${id}: no cards in the build`);
+    const cov = coverage(pool);
+    assert.deepStrictEqual([...cov.missing], [], `${id}: traits with text but no script: ` + cov.missing.join(', '));
+    const ageless = pool.filter((c) => c.card_type === 'Age' && !ageHandler(c)).map((c) => c.name);
+    assert.deepStrictEqual(ageless, [], `${id}: ages with no handler: ` + ageless.join(', '));
+    for (let seed = 1; seed <= N; seed++) check(pool, id, 3000 + seed, 2 + (seed % 5));
+    total += cov.total - cards.filter((c) => c.card_type === 'Trait').length;
+  }
+  const everything = allCards;
+  for (let seed = 1; seed <= N * 2; seed++) check(everything, 'all sets', 5000 + seed, 2 + (seed % 5));
+  const BN = +(process.env.DOOM_EXP_BOT_GAMES || 12);
+  for (let seed = 1; seed <= BN; seed++) {
+    const n = 2 + (seed % 4);
+    const g = botRun(everything, 6000 + seed, Array.from({ length: n }, (_, i) => ['easy', 'normal', 'hard'][(i + seed) % 3]));
+    assert.strictEqual(g.phase, 'over', `all-sets bot seed ${seed}: no score`);
+  }
+  console.log(`Doomlings expansions: ${total} more traits scripted across ${EXP.length} sets; ${N * EXP.length + N * 2} fuzzed games and ${BN} bot games played to scoring`);
+}
+
+// ---------------------------------------------------------------------------
 // Overlush: every card scripted, then base + Overlush games played to scoring,
 // first with random answers (to shake out every prompt path) and then by bots.
 // ---------------------------------------------------------------------------

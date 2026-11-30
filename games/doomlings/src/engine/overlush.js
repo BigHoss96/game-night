@@ -57,7 +57,7 @@ function* mayPlay(ctx, cards, { filter = () => true, label, ignoreAction = false
 
 /** Run a trait's action without playing it (Electroreception, Booming Call). */
 function* runActionOf(ctx, card) {
-  const h = EFFECTS[norm(card.copyOf || card.name)];
+  const h = EFFECTS[card.copyKey || (card.copyOf ? norm(card.copyOf) : keyOf(card))];
   if (!h || !h.onPlay || !isAction(card)) return false;
   ctx.say(`${ctx.me.name} used ${card.name}'s action.`);
   yield* replayGuarded(ctx.g, h.onPlay({ ...ctx, card }));
@@ -707,17 +707,17 @@ Object.assign(EFFECTS, {
       const hit = doms.length === 1 ? doms[0] : yield* pickTrait(ctx, doms, "Opposable Thumbs — copy which dominant?", false, false);
       if (!hit) return;
       const src = hit.card;
-      Object.assign(ctx.card, { copyOf: src.name, points: src.points, color: src.color });
+      Object.assign(ctx.card, { copyOf: src.name, copyKey: keyOf(src), points: src.points, color: src.color });
       ctx.say(`Opposable Thumbs is now a copy of ${src.name}.`);
       const h = EFFECTS[keyOf(src)];
       if (h && h.gpDelta) adjustGenePool(ctx.g, ctx.me, h.gpDelta);
       if (h && h.onPlay) yield* h.onPlay(ctx);
     },
-    *score(ctx) { const h = ctx.card.copyOf && EFFECTS[norm(ctx.card.copyOf)]; return h && h.score ? yield* h.score(ctx) : 0; },
-    *scoreOthers(ctx) { const h = ctx.card.copyOf && EFFECTS[norm(ctx.card.copyOf)]; return h && h.scoreOthers ? yield* h.scoreOthers(ctx) : {}; },
-    *onWorldsEnd(ctx) { const h = ctx.card.copyOf && EFFECTS[norm(ctx.card.copyOf)]; if (h && h.onWorldsEnd) yield* h.onWorldsEnd(ctx); },
-    *onTurnStart(ctx) { const h = ctx.card.copyOf && EFFECTS[norm(ctx.card.copyOf)]; if (h && h.onTurnStart) yield* h.onTurnStart(ctx); },
-    *afterStabilize(ctx) { const h = ctx.card.copyOf && EFFECTS[norm(ctx.card.copyOf)]; if (h && h.afterStabilize) yield* h.afterStabilize(ctx); },
+    *score(ctx) { const h = ctx.card.copyOf && EFFECTS[ctx.card.copyKey || norm(ctx.card.copyOf)]; return h && h.score ? yield* h.score(ctx) : 0; },
+    *scoreOthers(ctx) { const h = ctx.card.copyOf && EFFECTS[ctx.card.copyKey || norm(ctx.card.copyOf)]; return h && h.scoreOthers ? yield* h.scoreOthers(ctx) : {}; },
+    *onWorldsEnd(ctx) { const h = ctx.card.copyOf && EFFECTS[ctx.card.copyKey || norm(ctx.card.copyOf)]; if (h && h.onWorldsEnd) yield* h.onWorldsEnd(ctx); },
+    *onTurnStart(ctx) { const h = ctx.card.copyOf && EFFECTS[ctx.card.copyKey || norm(ctx.card.copyOf)]; if (h && h.onTurnStart) yield* h.onTurnStart(ctx); },
+    *afterStabilize(ctx) { const h = ctx.card.copyOf && EFFECTS[ctx.card.copyKey || norm(ctx.card.copyOf)]; if (h && h.afterStabilize) yield* h.afterStabilize(ctx); },
   },
 
   "epic": {

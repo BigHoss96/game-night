@@ -119,7 +119,7 @@ function shieldOf(owner, card, how) {
   // Attachments can't be targeted on their own — they go when the host goes.
   if (card.attachedTo && owner.traitPile.some((c) => c.uid === card.attachedTo)) return "Attachments leave only with their host.";
   for (const a of attachmentsOn(owner, card)) {
-    const n = norm(a.name);
+    const n = a.key || norm(a.name);
     if (n === "bone reinforcement" || n === "bone reinforcement (2)") { if (how !== "discard" && how !== "return") return "Bone Reinforcement: this host can't be swapped or stolen."; }
     if (n === "subdermal plating" || n === "ruggedized (2)") return `${a.name}: this host can't be removed from the trait pile.`;
     if (n === "subdermal plating (2)" && (how == null || how === "discard")) return "Subdermal Plating: this host can't be discarded.";

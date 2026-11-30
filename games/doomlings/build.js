@@ -62,8 +62,12 @@ function cards() {
     const rows = all.filter(s.test);
     if (!rows.length) throw new Error(`no cards found for set "${s.id}"`);
     for (const r of rows) {
-      const key = KEYS[`${s.id}:${r.name.trim().toLowerCase()}`];
-      out.push({ ...r, set: s.id, ...(key ? { key } : {}) });
+      const raw = r.name.trim();
+      // Printed cards don't carry the number in "KIDNEY (3)" or "FEY (2)": show the
+      // plain name, keep the numbered one as the rules key.
+      const shown = raw.replace(/\s*\(\d+\)$/, '');
+      const key = KEYS[`${s.id}:${raw.toLowerCase()}`] || (shown !== raw ? raw.toLowerCase() : null);
+      out.push({ ...r, name: shown, set: s.id, ...(key ? { key } : {}) });
     }
   }
   return out;
