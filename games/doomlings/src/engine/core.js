@@ -61,13 +61,78 @@ const isAction = (c) => hasSubtype(c, "Action");
  */
 const isProtected = (c) => isDominant(c);
 
+/* ------------------------------------------------------------------ *
+ * Expansion mechanics: card keys, classes, host modifiers, attachments,
+ * suppressed cards. Shared by every expansion module.
+ * ------------------------------------------------------------------ */
+
+/** The game whose effect is running right now. Shields that depend on WHO is
+ *  acting (Primal Instinct) read the actor from here. Set by stepEffect. */
+let ACTIVE_G = null;
+
+/** Registry key. Two printings can share a name (Steady); the build gives the
+ *  odd one a `key`. Lyonization switches a host's effect off entirely. */
+const keyOf = (c) => (c && isInactive(c) ? "__inactive" : (c && c.key) || norm(c && c.name));
+const modList = (c) => (c && c.mods ? Object.values(c.mods) : []);
+const lastMod = (c, k) => { let v; for (const m of modList(c)) if (m[k] != null) v = m[k]; return v; };
+const isInactive = (c) => modList(c).some((m) => m.inactive);
+/** Set or clear one modifier on a card (an attachment's, or a permanent one). */
+function setMod(card, id, mod) {
+  if (!card) return;
+  if (mod) (card.mods ||= {})[id] = mod;
+  else if (card.mods) { delete card.mods[id]; if (!Object.keys(card.mods).length) delete card.mods; }
+}
+
+/** Card classes: Dinoling, Mythling, Techling, Fish, Coral, Shell, Deepling…
+ *  read from the collection line ("Fish | Castle Glass"). */
+const CLASS_NAMES = ["dinoling", "mythling", "techling", "fuzeling", "deepling", "moonling", "glitterling", "fish", "coral", "shell"];
+function classesOf(card) {
+  const ov = lastMod(card, "cls");
+  if (ov) return [ov];
+  return listOf(card.collection).map((x) => norm(x).replace(/s$/, "")).filter((x) => CLASS_NAMES.includes(x));
+}
+const hasClass = (card, cls) => classesOf(card).includes(norm(cls).replace(/s$/, ""));
+const hasNoClass = (card) => !classesOf(card).length;
+
+const isAttachment = (c) => hasSubtype(c, "Attachment");
+const isAttached = (c) => Boolean(c && c.attachedTo);
+const attachmentsOn = (owner, host) => owner.traitPile.filter((c) => c.attachedTo === host.uid);
+const hostOf = (owner, att) => (att && att.attachedTo ? owner.traitPile.find((c) => c.uid === att.attachedTo) || null : null);
+/** Every player's pile has Catalytic → up to two attachments per host. */
+const attachLimit = (owner) => (owner.traitPile.some((c) => norm(c.name) === "catalytic") ? 2 : 1);
+
+const underOf = (c) => (c && c.under) || [];
+const suppressedCount = (p) => p.traitPile.reduce((n, c) => n + underOf(c).length, 0);
+/** Traits that actually count as traits (everything in the pile). */
+const traitCount = (p) => p.traitPile.length;
+
+/** Dominant slots: 2, Sea Shanty adds 2. */
+const domLimit = (p) => RULES.dominantLimit + (p && p.traitPile.some((c) => norm(c.name) === "sea shanty") ? 2 : 0);
+
 /**
  * Pile shields from Overlush: Ironwood keeps a small green pile in place, Meek a
  * small red one. Checked wherever a trait would leave its owner's pile, alongside
  * the dominant rule, so the shield can't be forgotten by any one card.
  */
-function shieldOf(owner, card) {
+function shieldOf(owner, card, how) {
   if (!owner || !card || isProtected(card)) return null;
+  // Attachments can't be targeted on their own — they go when the host goes.
+  if (card.attachedTo && owner.traitPile.some((c) => c.uid === card.attachedTo)) return "Attachments leave only with their host.";
+  for (const a of attachmentsOn(owner, card)) {
+    const n = norm(a.name);
+    if (n === "bone reinforcement" || n === "bone reinforcement (2)") { if (how !== "discard" && how !== "return") return "Bone Reinforcement: this host can't be swapped or stolen."; }
+    if (n === "subdermal plating" || n === "ruggedized (2)") return `${a.name}: this host can't be removed from the trait pile.`;
+    if (n === "subdermal plating (2)" && (how == null || how === "discard")) return "Subdermal Plating: this host can't be discarded.";
+  }
+  const nm = norm(card.name);
+  if (nm === "colossal" || nm === "too many eyes") return `${card.name} can't be removed from its trait pile.`;
+  const g = ACTIVE_G;
+  const actor = g && g.effectSrc ? g.effectSrc.playerId : null;
+  if (actor != null && actor !== owner.id) {
+    if (hasClass(card, "Dinoling") && owner.traitPile.some((c) => norm(c.name) === "primal instinct")) return "Primal Instinct protects Dinolings from opponents.";
+    const imm = owner.traitPile.some((c) => norm(c.name) === "immutable");
+    if (imm && (how == null || how === "move") && owner.traitPile.length <= 6) return "Immutable: this small pile can't be swapped or stolen from.";
+  }
   const holds = (n) => owner.traitPile.some((c) => norm(c.name) === n && c.uid !== card.uid);
   const count = (col) => owner.traitPile.filter((c) => hasColour(c, col)).length;
   if (holds("ironwood") && hasColour(card, "Green") && count("Green") <= 5) return "Ironwood keeps green traits from being removed.";
@@ -75,8 +140,8 @@ function shieldOf(owner, card) {
   return null;
 }
 /** Can this trait be taken out of `owner`'s pile right now? */
-const isLocked = (owner, card) => isProtected(card) || Boolean(shieldOf(owner, card));
-const lockReason = (owner, card) => (isProtected(card) ? PROTECTED_REASON : shieldOf(owner, card));
+const isLocked = (owner, card, how) => isProtected(card) || Boolean(shieldOf(owner, card, how));
+const lockReason = (owner, card, how) => (isProtected(card) ? PROTECTED_REASON : shieldOf(owner, card, how));
 
 /** Reforestation shields EVERY trait for the round, not just dominants. */
 function isRemovable(g, card) {
@@ -90,11 +155,13 @@ const PROTECTED_REASON =
 /** "Multi-color" is a marker, not a colour. Big Ears (Blue|Purple|Multi-color)
  *  counts as both blue and purple everywhere a colour is counted. */
 const coloursOf = (card) =>
-  listOf(card.color).filter((c) => norm(c) !== "multi-color");
-const isMulti = (card) => listOf(card.color).some((c) => norm(c) === "multi-color");
+  listOf(lastMod(card, "color") || card.color).filter((c) => norm(c) !== "multi-color");
+const isMulti = (card) => coloursOf(card).length > 1;
 const hasColour = (card, colour) =>
   coloursOf(card).some((c) => norm(c) === norm(colour));
 const faceValue = (card) => {
+  const ov = lastMod(card, "points");
+  if (ov != null) return ov;
   const n = parseFloat(card.points);
   return Number.isFinite(n) ? n : 0;
 };
@@ -247,13 +314,22 @@ function drawMany(g, player, n) {
   }
   return out;
 }
+/** Grobblebobble: "cannot be discarded from your hand." */
+const canDiscardFromHand = (c) => norm(c.name) !== "grobblebobble";
 function discardFromHand(g, player, uid) {
   const i = player.hand.findIndex((c) => c.uid === uid);
   if (i < 0) return null;
+  if (!canDiscardFromHand(player.hand[i])) return null;
   const card = player.hand.splice(i, 1)[0];
+  // Spells and other "if discarded from hand" cards react at the next flush point.
+  (g.handDiscards ||= []).push({
+    ownerId: player.id, uid: card.uid,
+    by: g.effectSrc ? { ...g.effectSrc } : null,
+    ownTurn: g.phase === "turn" && g.activeSeat === player.id,
+  });
   // Muse: "If Muse is discarded from your hand, you may instead play it into
   // your trait pile." Always worth doing, so it happens without a prompt.
-  if (norm(card.name) === "muse" && player.dominants < RULES.dominantLimit) {
+  if (norm(card.name) === "muse" && player.dominants < domLimit(player)) {
     player.traitPile.push(card);
     player.dominants++;
     say(g, `Muse was discarded — ${player.name} played it into their trait pile instead.`);
@@ -297,6 +373,8 @@ function* blindPick(g, picker, owner, n, prompt) {
 
 /** Gene Pool moves are clamped by being IGNORED out of range, not capped. */
 function adjustGenePool(g, player, delta) {
+  // Popplebelly: "Your Gene Pool is 1 and cannot be modified."
+  if (player.traitPile.some((c) => norm(c.name) === "popplebelly")) return false;
   const next = player.genePool + delta;
   if (next < RULES.genePoolMin || next > RULES.genePoolMax) return false;
   player.genePool = next;
@@ -309,7 +387,7 @@ function adjustGenePool(g, player, delta) {
  * size of their effect as `gpDelta`, and this undoes or re-applies it.
  */
 function gpDeltaOf(card, registry) {
-  const h = registry && registry[norm(card.name)];
+  const h = registry && registry[keyOf(card)];
   return h && typeof h.gpDelta === "number" ? h.gpDelta : 0;
 }
 function moveTrait(g, from, to, uid, registry) {
@@ -317,22 +395,90 @@ function moveTrait(g, from, to, uid, registry) {
   const i = from.traitPile.findIndex((c) => c.uid === uid);
   if (i < 0) return null;
   const card = from.traitPile[i];
-  if (isLocked(from, card)) return null;       // the rule, enforced centrally
+  if (isLocked(from, card, "move")) return null;       // the rule, enforced centrally
+  // Expressive / Corporeal style bans: "opponents cannot swap or steal on their next turn".
+  if (g.turnBan && g.turnBan.noSwapSteal && g.effectSrc && g.effectSrc.playerId === g.turnBan.pid && from.id !== g.turnBan.pid) return null;
   from.traitPile.splice(i, 1);
   to.traitPile.push(card);
   if (isDominant(card)) { from.dominants--; to.dominants++; }
 
   const d = gpDeltaOf(card, registry);
   if (d) { adjustGenePool(g, from, -d); adjustGenePool(g, to, d); }
+  // Attachments travel with their host.
+  for (const a of attachmentsOn(from, card)) {
+    from.traitPile.splice(from.traitPile.indexOf(a), 1);
+    to.traitPile.push(a);
+    if (isDominant(a)) { from.dominants--; to.dominants++; }
+    const ad = gpDeltaOf(a, registry);
+    if (ad) { adjustGenePool(g, from, -ad); adjustGenePool(g, to, ad); }
+  }
   noteLeft(g, from, card, "move", to);
+  return card;
+}
+
+/**
+ * A trait is leaving its pile for good (discard, return, suppress): its
+ * attachments are discarded and its suppressed cards go to the bottom of the
+ * trait deck. An attachment leaving clears what it did to its host.
+ */
+function shedFromPile(g, player, card, registry) {
+  if (card.attachedTo) {
+    const host = player.traitPile.find((c) => c.uid === card.attachedTo);
+    if (host) setMod(host, card.uid, null);
+    delete card.attachedTo;
+  }
+  for (const a of attachmentsOn(player, card)) {
+    player.traitPile.splice(player.traitPile.indexOf(a), 1);
+    if (isDominant(a)) player.dominants--;
+    const ad = gpDeltaOf(a, registry);
+    if (ad) adjustGenePool(g, player, -ad);
+    delete a.attachedTo;
+    g.discard.unshift(a);
+    say(g, `${a.name} fell off with ${card.name}.`);
+  }
+  if (card.under && card.under.length) {
+    g.traitDeck.push(...card.under);
+    card.under = [];
+  }
+  if (card.mods) for (const k of Object.keys(card.mods)) if (k !== "perm") delete card.mods[k];
+  if (card.mods && !Object.keys(card.mods).length) delete card.mods;
+}
+/** Move a trait and its attachments between piles with no lock checks (an
+ *  effect putting something back where it was: Patches, Yobondo). */
+function relocate(g, from, to, uid, registry) {
+  const i = from.traitPile.findIndex((c) => c.uid === uid);
+  if (i < 0) return null;
+  const card = from.traitPile[i];
+  const group = [card, ...attachmentsOn(from, card)];
+  for (const c of group) {
+    from.traitPile.splice(from.traitPile.indexOf(c), 1);
+    to.traitPile.push(c);
+    if (isDominant(c)) { from.dominants--; to.dominants++; }
+    const d = gpDeltaOf(c, registry);
+    if (d) { adjustGenePool(g, from, -d); adjustGenePool(g, to, d); }
+  }
+  return card;
+}
+/** Take a card out of a pile without any of the discard reactions (suppress, detach). */
+function liftFromPile(g, player, uid, registry) {
+  const i = player.traitPile.findIndex((c) => c.uid === uid);
+  if (i < 0) return null;
+  const card = player.traitPile[i];
+  shedFromPile(g, player, card, registry);
+  const j = player.traitPile.indexOf(card);
+  player.traitPile.splice(j, 1);
+  if (isDominant(card)) player.dominants--;
+  const d = gpDeltaOf(card, registry);
+  if (d) adjustGenePool(g, player, -d);
   return card;
 }
 function returnTraitToHand(g, player, uid, registry) {
   const i = player.traitPile.findIndex((c) => c.uid === uid);
   if (i < 0) return null;
   const card = player.traitPile[i];
-  if (isLocked(player, card)) return null;
-  player.traitPile.splice(i, 1);
+  if (isLocked(player, card, "return")) return null;
+  shedFromPile(g, player, card, registry);
+  player.traitPile.splice(player.traitPile.indexOf(card), 1);
   if (isDominant(card)) player.dominants--;
   player.hand.push(card);
 
@@ -350,8 +496,10 @@ function returnTraitToHand(g, player, uid, registry) {
 function* discardTrait(g, player, uid, registry) {
   const i = player.traitPile.findIndex((c) => c.uid === uid);
   if (i < 0) return null;
-  if (isLocked(player, player.traitPile[i])) return null;   // dominants never leave
-  const card = player.traitPile.splice(i, 1)[0];
+  if (isLocked(player, player.traitPile[i], "discard")) return null;   // dominants never leave
+  const card0 = player.traitPile[i];
+  shedFromPile(g, player, card0, registry);
+  const card = player.traitPile.splice(player.traitPile.indexOf(card0), 1)[0];
   if (isDominant(card)) player.dominants--;
 
   const d = gpDeltaOf(card, registry);
@@ -365,6 +513,7 @@ function* discardTrait(g, player, uid, registry) {
   }
 
   g.discard.unshift(card);
+  if (g.inFinalCatastrophe) player.flags.finalCatLoss = (player.flags.finalCatLoss || 0) + 1;   // Misfortune
   noteLeft(g, player, card, "discard", null);
   yield* fireOnTraitDiscarded(g, player, card, registry);
   yield* flushLeaves(g, registry);
@@ -405,13 +554,26 @@ function* flushLeaves(g, registry) {
   g.flushing = true;
   try {
     let guard = 0;
+    // Cards discarded from a hand that care (Mythling spells, Witchy, Whiskers…).
+    while (g.handDiscards && g.handDiscards.length && guard++ < 60) {
+      const ev = g.handDiscards.shift();
+      const owner = g.players.find((p) => p.id === ev.ownerId);
+      const at = findAnywhere(g, ev.uid);
+      if (!owner || !at || at.where !== "discard") continue;
+      const card = at.list[at.i];
+      const h = registry[keyOf(card)];
+      if (h && h.onHandDiscard) yield* asSource(g, owner, card, h.onHandDiscard(makeCtx(g, owner, card, registry), ev));
+      // Necromantic-style windows: someone else's card hit the discard pile.
+      yield* offerReactions(g, "handDiscard", { type: "handDiscard", card, owner, actor: owner, by: ev.by }, registry);
+    }
+    guard = 0;
     while (g.leaves && g.leaves.length && guard++ < 40) {
       const ev = g.leaves.shift();
       const owner = g.players.find((p) => p.id === ev.ownerId);
       const at = findAnywhere(g, ev.uid);
       if (!owner || !at) continue;
       const card = at.list[at.i];
-      const h = registry[norm(card.name)];
+      const h = registry[keyOf(card)];
       if (h && h.onLeave) yield* h.onLeave(makeCtx(g, owner, card, registry), ev);
       yield* offerReactions(g, "traitRemoved", { type: "traitRemoved", card, owner, actor: owner, how: ev.how, by: ev.by }, registry);
     }
@@ -429,7 +591,7 @@ function* asSource(g, player, card, gen) {
 function* fireOnTraitDiscarded(g, player, card, registry) {
   if (!registry) return;
   for (const held of player.traitPile.slice()) {
-    const h = registry[norm(held.name)];
+    const h = registry[keyOf(held)];
     if (h && h.onTraitDiscarded) {
       yield* h.onTraitDiscarded(makeCtx(g, player, held, registry), card);
     }
@@ -515,15 +677,25 @@ function canPlayCard(g, player, card, registry) {
 
   if (driftOnly(g, player) && !hasColour(card, "Colorless")) return false;
 
-  const h = registry[norm(card.name)];
+  const h = registry[keyOf(card)];
   if (h && h.canPlay && !h.canPlay(g, player, card)) return false;
 
-  if (isDominant(card) && player.dominants >= RULES.dominantLimit) {
+  if (isDominant(card) && player.dominants >= domLimit(player) && !g.ignoreDomLimit) {
     // Rulebook p.6: Heroic during Birth of a Hero is the one base-game
     // exception to the limit of two.
     if (!(restrict.heroicFree && norm(card.name) === "heroic")) return false;
   }
+  if (turnBanReason(g, player, card)) return false;
   return true;
+}
+/** Nightflower / Castle Glass "on their next turn" bans (Corporeal, Brainy…). */
+function turnBanReason(g, player, card) {
+  const b = g.turnBan;
+  if (!b || b.pid !== player.id || !(g.phase === "turn" && g.activeSeat === player.id)) return null;
+  if (b.noDominant && isDominant(card)) return `${b.by}: no dominants this turn.`;
+  if (b.noFaceAtLeast != null && faceValue(card) >= b.noFaceAtLeast) return `${b.by}: nothing with face value ${b.noFaceAtLeast} or more this turn.`;
+  if (b.noColour && hasColour(card, b.noColour)) return `${b.by}: no ${b.noColour.toLowerCase()} traits this turn.`;
+  return null;
 }
 
 /** Why a card can't be played, for the UI to explain. */
@@ -534,11 +706,13 @@ function playBlockReason(g, player, card, registry) {
   const ban = bannedColourFor(g, player, card);
   if (ban) return `Ramblin' River Markets: ${ban.toLowerCase()} is off-limits for you this age.`;
   if (driftOnly(g, player) && !hasColour(card, "Colorless")) return "Galactic Drift: this extra play must be a colorless trait.";
-  if (isDominant(card) && player.dominants >= RULES.dominantLimit &&
+  if (isDominant(card) && player.dominants >= domLimit(player) && !g.ignoreDomLimit &&
       !(restrict.heroicFree && norm(card.name) === "heroic")) {
-    return `You have already played ${RULES.dominantLimit} dominant traits.`;
+    return `You have already played ${domLimit(player)} dominant traits.`;
   }
-  const h = registry[norm(card.name)];
+  const tb = turnBanReason(g, player, card);
+  if (tb) return tb;
+  const h = registry[keyOf(card)];
   if (h && h.canPlay && !h.canPlay(g, player, card)) {
     return card.effect || "Its requirement is not met.";
   }
@@ -564,7 +738,7 @@ function* playTraitInner(g, player, uid, registry, { ignoreAction = false, free 
   const card = player.hand[i];
   if (!canPlayCard(g, player, card, registry)) return null;
 
-  const h = registry[norm(card.name)] || {};
+  const h = registry[keyOf(card)] || {};
 
   // A Requirement's cost is paid before the card lands.
   if (h.cost) {
@@ -599,6 +773,7 @@ function* playTraitInner(g, player, uid, registry, { ignoreAction = false, free 
   if (onOwnTurn) (g.turnPlays ||= []).push(card.uid);
   // The Legend of Mokoko Village: the extra play only counts with actions ignored.
   if (onOwnTurn && g.ignoreActionsFor === player.id) ignoreAction = true;
+  if (onOwnTurn && g.turnBan && g.turnBan.pid === player.id && g.turnBan.ignoreActions) ignoreAction = true;
 
   // Age of Peace suppresses every action for the round. Work that out first:
   // an ignored action is not "an action about to resolve", so nobody should be
@@ -619,11 +794,16 @@ function* playTraitInner(g, player, uid, registry, { ignoreAction = false, free 
     yield* offerReactions(g, "traitPlayed", event, registry);
   }
 
+  // The face-up age can watch plays too (Small Age, Unusual Friends).
+  const ageW = ageHandler(topAge(g));
+  if (!suppressReactions && ageW && ageW.onTraitPlayed && onOwnTurn) {
+    yield* asSource(g, player, topAge(g), ageW.onTraitPlayed(makeCtx(g, player, topAge(g), registry), event));
+  }
   // Cards already in a trait pile that watch for plays (Self-Replicating).
   if (!suppressReactions) {
     for (const p of g.players) {
       for (const held of p.traitPile.slice()) {
-        const hh = registry[norm(held.name)];
+        const hh = registry[keyOf(held)];
         if (hh && hh.onTraitPlayed) {
           yield* hh.onTraitPlayed(makeCtx(g, p, held, registry), event);
         }
@@ -650,8 +830,14 @@ function* playTraitInner(g, player, uid, registry, { ignoreAction = false, free 
 
   if (!ignoreAction && !peace && h.onPlay) {
     yield* asSource(g, player, card, h.onPlay(makeCtx(g, player, card, registry)));
+  } else if (h.attachment && h.onPlay) {
+    // Attaching isn't an action: an ignored action still clips the card on.
+    yield* asSource(g, player, card, h.onPlay(makeCtx(g, player, card, registry)));
   }
   yield* flushLeaves(g, registry);
+  if (ageW && ageW.afterResolved && onOwnTurn) {
+    yield* asSource(g, player, topAge(g), ageW.afterResolved(makeCtx(g, player, topAge(g), registry), card));
+  }
   return card;
 }
 
@@ -695,7 +881,7 @@ function* settleVenomous(g, registry) {
  * "play at any time" cards (Lucky, Trippy, Booster). The UI shows a button.
  * ------------------------------------------------------------------ */
 function abilityOf(g, p, card, registry) {
-  const h = registry[norm(card.name)];
+  const h = registry[keyOf(card)];
   const a = h && h.ability;
   if (!a || !p || g.pending) return null;
   const where = a.from === "pile" ? p.traitPile : p.hand;
@@ -725,6 +911,7 @@ function runEffect(g, gen) {
 }
 
 function stepEffect(g, gen, input) {
+  ACTIVE_G = g;
   const { value, done } = gen.next(input);
   if (done) {
     g.pending = null;
@@ -768,10 +955,10 @@ function playersFrom(g, startSeat) {
 
 function eligibleReactions(g, player, windowName, event, registry) {
   return player.hand.filter((c) => {
-    const r = (registry[norm(c.name)] || {}).reactive;
+    const r = (registry[keyOf(c)] || {}).reactive;
     if (!r) return false;
     // A dominant answering out of turn still counts toward the limit of two.
-    if (isDominant(c) && player.dominants >= RULES.dominantLimit) return false;
+    if (isDominant(c) && player.dominants >= domLimit(player)) return false;
     const windows = [].concat(r.window || []);
     if (!windows.includes(windowName)) return false;
     return r.eligible ? r.eligible(g, player, event, c) : true;
@@ -818,9 +1005,13 @@ function* offerReactions(g, windowName, event, registry) {
       // The interrupt enters play for free — it does not spend a turn's play.
       const i = p.hand.findIndex((c) => c.uid === uid);
       p.hand.splice(i, 1);
-      const r = registry[norm(card.name)].reactive;
+      const r = registry[keyOf(card)].reactive;
 
-      if (r.intoPile) {
+      if (r.discardSelf) {
+        // Mythling spells that are cast by discarding them (Dark Magic, Warlocky).
+        g.discard.unshift(card);
+        say(g, `${p.name} discarded ${card.name} to cast it.`);
+      } else if (r.intoPile) {
         // Quills: lands in a pile the card itself names (the remover's).
         const owner = r.intoPile(g, p, event) || p;
         owner.traitPile.push(card);
@@ -903,6 +1094,8 @@ const isStabilized = (g, p) => {
   if (drawBlocked(g, p) && p.hand.length <= target) return true;   // Star Tails
   const slack = restrict.stabilizePlus || 0;          // Coastal Formations
   if (p.hand.length === target) return true;
+  // Grobblebobble can't be discarded: a hand of only stuck cards is as low as it goes.
+  if (p.hand.length > target && p.hand.filter((c) => !canDiscardFromHand(c)).length >= p.hand.length) return true;
   if (slack && p.hand.length > target && p.hand.length <= target + slack) return true;
   if (g.stabilizeWaived) return true;
   return p.hand.length < target && !g.traitDeck.length && !g.discard.length;
@@ -925,6 +1118,7 @@ function beginEndTurn(g, registry) {
   if (!canEndTurn(g)) return { done: true, ok: false };
   return runEffect(g, (function* () {
     const actor = seatOf(g);
+    yield* flushLeaves(g, registry);
     yield* beforeStabilize(g, actor, registry);
     yield* offerReactions(g, "afterStabilize", { type: "afterStabilize", actor }, registry);
     yield* afterStabilize(g, actor, registry);
@@ -982,6 +1176,10 @@ function resetTurnState(g) {
   g.ignoreActionsFor = null;
   g.skimmerUsed = false;
   g.libraryUsed = false;
+  g.turnBan = null;
+  g.insteadDraw = null;
+  g.ignoreDomLimit = false;
+  g.attachedThisTurn = 0;
   g.clock = (g.clock || 0) + 1;
 }
 
@@ -995,11 +1193,23 @@ function startTurn(g, registry) {
  *  Persistent traits (Echolocation). */
 function* turnStartEffects(g, registry) {
   const p = seatOf(g);
+  // Womp: an opponent may skip this turn before it starts.
+  yield* offerReactions(g, "turnStart", { type: "turnStart", actor: p }, registry);
+  if (p.flags.drawAtStart) {
+    const n = p.flags.drawAtStart; delete p.flags.drawAtStart;
+    drawMany(g, p, n);
+    say(g, `${p.name} drew ${n} at the start of their turn.`);
+  }
+  if (p.flags.nextTurnBan) {
+    g.turnBan = { ...p.flags.nextTurnBan, pid: p.id };
+    delete p.flags.nextTurnBan;
+    say(g, `${p.name} is reminded: ${g.turnBan.text}`);
+  }
   const age = topAge(g);
   const ah = ageHandler(age);
   const ageOwed = ah && ah.each && !(g.ageApplied || []).includes(p.id);
   const holders = p.traitPile.filter((c) => {
-    const h = registry[norm(c.name)];
+    const h = registry[keyOf(c)];
     return h && h.onTurnStart;
   });
 
@@ -1013,7 +1223,7 @@ function* turnStartEffects(g, registry) {
     yield* offerReactions(g, "afterAge", { type: "afterAge", actor: p }, registry);
   }
   for (const c of holders) {
-    const h = registry[norm(c.name)];
+    const h = registry[keyOf(c)];
     if (!p.traitPile.some((x) => x.uid === c.uid)) continue;
     yield* asSource(g, p, c, h.onTurnStart(makeCtx(g, p, c, registry)));
     yield* flushLeaves(g, registry);
@@ -1031,6 +1241,11 @@ function* beforeStabilize(g, p, registry) {
     g.libraryUsed = true;
     const h = registry["__replay"];
     if (h) yield* h(makeCtx(g, p, topAge(g), registry), "The Living Library — replay an action in your pile?");
+  }
+  if (g.insteadDraw && g.insteadDraw.pid === p.id) {
+    const n = g.insteadDraw.n; g.insteadDraw = null;
+    drawMany(g, p, n);
+    say(g, `${p.name} drew ${n} instead of stabilizing.`);
   }
   if (noStabilize(g, p)) return;
   if (p.traitPile.some((c) => norm(c.name) === "whistler") && p.hand.length) {
@@ -1059,8 +1274,10 @@ function* beforeStabilize(g, p, registry) {
 }
 
 function* afterStabilize(g, p, registry) {
+  const ah = ageHandler(topAge(g));
+  if (ah && ah.afterStab) yield* asSource(g, p, topAge(g), ah.afterStab(makeCtx(g, p, topAge(g), registry)));
   for (const c of p.traitPile.slice()) {
-    const h = registry[norm(c.name)];
+    const h = registry[keyOf(c)];
     if (h && h.afterStabilize && p.traitPile.some((x) => x.uid === c.uid)) {
       yield* asSource(g, p, c, h.afterStabilize(makeCtx(g, p, c, registry)));
     }
@@ -1242,7 +1459,7 @@ function* resolveWorldsEnd(g, registry) {
   //    then the gold text on the 3rd catastrophe).
   for (const p of playersFrom(g, g.firstSeat)) {
     for (const card of p.traitPile.slice()) {
-      const h = registry[norm(card.name)];
+      const h = registry[keyOf(card)];
       if (h && h.onWorldsEnd && p.traitPile.some((x) => x.uid === card.uid)) {
         yield* asSource(g, p, card, h.onWorldsEnd(makeCtx(g, p, card, registry)));
         yield* flushLeaves(g, registry);
@@ -1253,7 +1470,9 @@ function* resolveWorldsEnd(g, registry) {
   // 4. Then the ending catastrophe's World's End (gold) text.
   const ch = ageHandler(ender);
   if (ch && ch.worldsEnd) {
-    yield* asSource(g, null, ender, ch.worldsEnd(makeCtx(g, seatOf(g), ender, registry)));
+    g.inFinalCatastrophe = true;
+    try { yield* asSource(g, null, ender, ch.worldsEnd(makeCtx(g, seatOf(g), ender, registry))); }
+    finally { g.inFinalCatastrophe = false; }
     yield* flushLeaves(g, registry);
   }
 }
@@ -1283,7 +1502,7 @@ function* scoreGame(g, registry) {
 
     for (const card of p.traitPile) {
       if (card.aiSuppressed) continue;        // AI Takeover ignores these
-      const h = registry[norm(card.name)];
+      const h = registry[keyOf(card)];
       if (h && h.score) {
         const n = yield* h.score(makeCtx(g, p, card, registry));
         if (n) {
@@ -1292,13 +1511,16 @@ function* scoreGame(g, registry) {
         }
       }
     }
+    // Suppressed cards (Imaginary Ends): +1 each, no face value.
+    const sup = suppressedCount(p);
+    if (sup) { bonus += sup; bonusLines.push({ kind: "bonus", name: `Suppressed cards (${sup})`, amount: sup }); }
     // Effects that penalise OTHER players (Viral) register as `scoreOthers`.
     results.push({ id: p.id, name: p.name, face: faceScore(p), bonus, faceLines, bonusLines });
   }
 
   for (const p of g.players) {
     for (const card of p.traitPile) {
-      const h = registry[norm(card.name)];
+      const h = registry[keyOf(card)];
       if (h && h.scoreOthers) {
         const deltas = yield* h.scoreOthers(makeCtx(g, p, card, registry));
         for (const [id, d] of Object.entries(deltas || {})) {

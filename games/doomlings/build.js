@@ -40,7 +40,20 @@ const SETS = [
   // The retail Overlush collection (traits, ages, catastrophes). Kickstarter-only
   // extras (Signs, Meaning of Life) aren't part of the retail set.
   { id: 'overlush', test: (r) => releases(r).includes('Overlush') && /(^|\|)\s*Overlush\s*($|\|)/.test(r.collection) },
+  // The rest of the retail expansions. Only traits, ages and catastrophes: the
+  // side decks (Meaning of Life, Treasures, Merchants and Trinkets) are left out.
+  { id: 'upgrade', test: (r) => playable(r) && releases(r).includes('Upgrade Pack') },
+  { id: 'enderas', test: (r) => playable(r) && r.release === 'Legends of Enderas' },
+  { id: 'ancientfates', test: (r) => playable(r) && releases(r).includes('Ancient Fates') },
+  { id: 'imaginary', test: (r) => playable(r) && r.release === 'Imaginary Ends' },
+  { id: 'shadow', test: (r) => playable(r) && r.release === 'Shadow Puppets' },
+  { id: 'mokoko', test: (r) => playable(r) && r.release === 'Mokoko Village' },
+  { id: 'nightflower', test: (r) => playable(r) && r.release === 'Nightflower Island' },
+  { id: 'castleglass', test: (r) => playable(r) && r.release === 'Castle Glass' },
 ];
+function playable(r) { return r.card_type === 'Trait' || r.card_type === 'Age'; }
+/* Two printings share a name across sets; the later one gets its own key. */
+const KEYS = { 'mokoko:steady': 'steady@mokoko' };
 
 function cards() {
   const all = parseCSV(read('data/all_cards.csv'));
@@ -48,13 +61,16 @@ function cards() {
   for (const s of SETS) {
     const rows = all.filter(s.test);
     if (!rows.length) throw new Error(`no cards found for set "${s.id}"`);
-    for (const r of rows) out.push({ ...r, set: s.id });
+    for (const r of rows) {
+      const key = KEYS[`${s.id}:${r.name.trim().toLowerCase()}`];
+      out.push({ ...r, set: s.id, ...(key ? { key } : {}) });
+    }
   }
   return out;
 }
 
 /* ---- bundle ------------------------------------------------------------- */
-const MODULES = ['engine/ages.js', 'engine/core.js', 'engine/effects.js', 'engine/overlush.js', 'engine/bots.js', 'mobile/motion.js', 'mobile/ui.js'];
+const MODULES = ['engine/ages.js', 'engine/core.js', 'engine/effects.js', 'engine/overlush.js', 'engine/xshared.js', 'engine/xbolster.js', 'engine/xlegends.js', 'engine/ximaginary.js', 'engine/bots.js', 'mobile/motion.js', 'mobile/ui.js'];
 // GSAP (standard no-charge licence, https://gsap.com/standard-license) is inlined so the game works offline.
 const VENDOR = ['vendor/gsap.min.js', 'vendor/Flip.min.js'];
 

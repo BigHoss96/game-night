@@ -80,7 +80,7 @@ var __run = function (cards, seed, players, setup) {
     fails = 0;
     const t = targetHand(g, p);
     while (p.hand.length < t && drawCard(g, p));
-    while (p.hand.length > t && !activeRestrict(topAge(g)).stabilizeOptional) discardFromHand(g, p, p.hand[0].uid);
+    while (p.hand.length > t && !activeRestrict(topAge(g)).stabilizeOptional && p.hand.some(canDiscardFromHand)) discardFromHand(g, p, p.hand.find(canDiscardFromHand).uid);
     const r = beginEndTurn(g, EFFECTS); pump();
     if (r.ok === false && !r.request) throw new Error('could not end turn');
   }

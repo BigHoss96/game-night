@@ -305,7 +305,7 @@ const EFFECTS = {
     *onPlay(ctx) {
       const card = yield* stealTrait(ctx, () => true, "Vampirism — steal a trait");
       if (!card) return;
-      const h = EFFECTS[norm(card.name)];
+      const h = EFFECTS[keyOf(card)];
       if (h && h.onPlay && isAction(card)) {
         yield* replayGuarded(ctx.g, h.onPlay({ ...ctx, card }));
       }
@@ -538,9 +538,9 @@ const EFFECTS = {
         prompt: "Self-Replicating — return it to your hand?",
       });
       if (!yes) return;
-      const i = ctx.me.traitPile.findIndex((c) => c.uid === ctx.card.uid);
-      if (i < 0) return;
-      ctx.me.hand.push(ctx.me.traitPile.splice(i, 1)[0]);
+      const back = liftFromPile(ctx.g, ctx.me, ctx.card.uid, EFFECTS);
+      if (!back) return;
+      ctx.me.hand.push(back);
       ctx.say(`${ctx.me.name} returned Self-Replicating to hand.`);
     },
   },
@@ -963,7 +963,7 @@ function* replayAction(ctx, candidates, emptyNote) {
   }
   const hit = yield* pickTrait(ctx, pool, "Play which action?", true, false);
   if (!hit) return;
-  const h = EFFECTS[norm(hit.card.name)];
+  const h = EFFECTS[keyOf(hit.card)];
   if (h && h.onPlay) {
     ctx.say(`${ctx.me.name} replayed ${hit.card.name}'s action.`);
     yield* replayGuarded(ctx.g, h.onPlay({ ...ctx, card: hit.card }));
@@ -1009,7 +1009,7 @@ function coverage(cards) {
   const traits = cards.filter((c) => norm(c.card_type) === "trait");
   const out = { total: traits.length, scripted: 0, effectless: 0, reactive: 0, manual: [], missing: [] };
   for (const c of traits) {
-    const h = EFFECTS[norm(c.name)];
+    const h = EFFECTS[keyOf(c)];
     const hasText = Boolean((c.effect || "").trim());
     if (!hasText) { out.effectless++; continue; }
     if (!h) { out.missing.push(c.name); continue; }

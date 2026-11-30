@@ -94,6 +94,14 @@ function infoDot(node, card) {
 const SETS = [
   { id: "base", name: "Base game", always: true },
   { id: "overlush", name: "Overlush", note: "Jungle expansion · 178 cards" },
+  { id: "upgrade", name: "Upgrade Pack", note: "Dinolings, Mythlings, Techlings, Multi-Color" },
+  { id: "enderas", name: "Legends of Enderas", note: "Dino, Myth, Tech and Fuzelings, no Treasures" },
+  { id: "ancientfates", name: "Ancient Fates", note: "Dino, Myth, Tech and Ancient Doomlings" },
+  { id: "imaginary", name: "Imaginary Ends", note: "Deeplings, Moonlings, Glitterlings, no Merchants" },
+  { id: "shadow", name: "Shadow Puppets", note: "More Deeplings, Moonlings, Glitterlings" },
+  { id: "mokoko", name: "Mokoko Village", note: "Bolster pack" },
+  { id: "nightflower", name: "Nightflower Island", note: "Bolster pack" },
+  { id: "castleglass", name: "Castle Glass", note: "Fish, Coral and Shell" },
 ];
 const PREFS_KEY = "doomlings.prefs.v1";
 function loadPrefs() {

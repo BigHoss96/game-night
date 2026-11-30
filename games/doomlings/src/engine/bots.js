@@ -121,5 +121,5 @@ function botChoosePlay(g, registry, level, rnd) {
 function botStabilizeDiscards(g, p, target) {
   const extra = p.hand.length - target;
   if (extra <= 0) return [];
-  return p.hand.slice().sort((a, b) => botVal(a) - botVal(b)).slice(0, extra).map((c) => c.uid);
+  return p.hand.filter(canDiscardFromHand).sort((a, b) => botVal(a) - botVal(b)).slice(0, extra).map((c) => c.uid);
 }

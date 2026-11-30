@@ -66,7 +66,7 @@ function* runActionOf(ctx, card) {
 
 /** Replay an action from a filtered set of pile traits; returns the trait used. */
 function* replayFrom(ctx, candidates, prompt, { optional = true } = {}) {
-  const pool = candidates.filter(({ card }) => card.uid !== ctx.card.uid && isAction(card) && EFFECTS[norm(card.name)] && EFFECTS[norm(card.name)].onPlay);
+  const pool = candidates.filter(({ card }) => card.uid !== ctx.card.uid && isAction(card) && EFFECTS[keyOf(card)] && EFFECTS[keyOf(card)].onPlay);
   if (!pool.length) { ctx.say(`${ctx.card.name}: no action to play.`); return null; }
   const hit = yield* pickTrait(ctx, pool, prompt, optional, false);
   if (!hit) return null;
@@ -235,7 +235,7 @@ Object.assign(EFFECTS, {
   "electroreception": {
     *onPlay(ctx) {
       const drawn = ctx.drawBottom(3);
-      const acts = drawn.filter((c) => isAction(c) && EFFECTS[norm(c.name)] && EFFECTS[norm(c.name)].onPlay && c.uid !== ctx.card.uid);
+      const acts = drawn.filter((c) => isAction(c) && EFFECTS[keyOf(c)] && EFFECTS[keyOf(c)].onPlay && c.uid !== ctx.card.uid);
       const [pick] = yield* chooseCards(ctx, ctx.me, acts, { prompt: "Electroreception — use the action of one drawn card?", optional: true });
       if (pick) yield* runActionOf(ctx, pick);
     },
@@ -663,13 +663,15 @@ Object.assign(EFFECTS, {
       *respond(ctx, ev) {
         const at = findAnywhere(ctx.g, ev.card.uid);
         if (!at) return;
-        const card = at.list.splice(at.i, 1)[0];
-        if (at.where === "traitPile") {
-          if (isDominant(card)) at.player.dominants--;
-          const d = gpDeltaOf(card, EFFECTS); if (d) adjustGenePool(ctx.g, at.player, -d);
+        let card;
+        if (at.where === "traitPile") card = relocate(ctx.g, at.player, ctx.me, ev.card.uid, EFFECTS);
+        else {
+          card = at.list.splice(at.i, 1)[0];
+          ctx.me.traitPile.push(card);
+          if (isDominant(card)) ctx.me.dominants++;
+          const d = gpDeltaOf(card, EFFECTS); if (d) adjustGenePool(ctx.g, ctx.me, d);
         }
-        ctx.me.traitPile.push(card);
-        const d = gpDeltaOf(card, EFFECTS); if (d) adjustGenePool(ctx.g, ctx.me, d);
+        if (!card) return;
         ctx.say(`Patches: ${card.name} returned to ${ctx.me.name}'s trait pile.`);
       },
     },
@@ -707,7 +709,7 @@ Object.assign(EFFECTS, {
       const src = hit.card;
       Object.assign(ctx.card, { copyOf: src.name, points: src.points, color: src.color });
       ctx.say(`Opposable Thumbs is now a copy of ${src.name}.`);
-      const h = EFFECTS[norm(src.name)];
+      const h = EFFECTS[keyOf(src)];
       if (h && h.gpDelta) adjustGenePool(ctx.g, ctx.me, h.gpDelta);
       if (h && h.onPlay) yield* h.onPlay(ctx);
     },
@@ -944,8 +946,7 @@ Object.assign(EFFECTS, {
         ev.cancelled = true;
         const at = ev.actor.traitPile.findIndex((c) => c.uid === ev.card.uid);
         if (at >= 0 && !isLocked(ev.actor, ev.card)) {
-          ev.actor.traitPile.splice(at, 1);
-          const d = gpDeltaOf(ev.card, EFFECTS); if (d) adjustGenePool(ctx.g, ev.actor, -d);
+          liftFromPile(ctx.g, ev.actor, ev.card.uid, EFFECTS);
           ctx.me.hand.push(ev.card);
           noteLeft(ctx.g, ev.actor, ev.card, "move", ctx.me);
           ctx.say(`Pinchy: ${ctx.me.name} took ${ev.card.name} into their hand.`);
@@ -991,7 +992,7 @@ Object.assign(EFFECTS, {
 /* The Living Library's replay ("Before you stabilize, you may replay an action
    in your trait pile"), called from core's beforeStabilize. */
 EFFECTS.__replay = function* (ctx, prompt) {
-  const acts = myTraits(ctx, (c) => isAction(c) && EFFECTS[norm(c.name)] && EFFECTS[norm(c.name)].onPlay);
+  const acts = myTraits(ctx, (c) => isAction(c) && EFFECTS[keyOf(c)] && EFFECTS[keyOf(c)].onPlay);
   if (!acts.length) return;
   const hit = yield* pickTrait(ctx, acts, prompt, true, false);
   if (hit) yield* runActionOf({ ...ctx, card: hit.card }, hit.card);

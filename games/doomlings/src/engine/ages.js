@@ -517,7 +517,14 @@ function ageBlockReason(card, restrict) {
 
 /** Hand size a player must reach when stabilizing, under the current age. */
 function stabilizeTarget(player, restrict, g) {
+  // Harboring: "Stabilize to 6 to end this turn."
+  if (g && g.stabTo && g.stabTo.pid === player.id && g.stabTo.clock === g.clock) return g.stabTo.n;
   if (restrict && restrict.stabilizeTo != null) return restrict.stabilizeTo;
+  // Shade Trees: "When stabilizing, use the Gene Pool on your left or right." The larger.
+  if (restrict && restrict.shade && g) {
+    const i = g.players.findIndex((p) => p.id === player.id), n = g.players.length;
+    return Math.max(g.players[(i + 1) % n].genePool, g.players[(i - 1 + n) % n].genePool);
+  }
   // Age of Envy: "stabilize to the size of the Gene Pool on your right."
   if (restrict && restrict.envy && g) {
     const i = g.players.findIndex((p) => p.id === player.id);
