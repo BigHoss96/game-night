@@ -116,3 +116,53 @@ const stats = { turns: 0, games: 0, rounds: 0, taps4: 0, tapIns: 0, outsOther: 0
   assert(/#againB'\)\.onclick = \(\) => \{[^\n]*Tap4\.rematchSeats\(G\.players\)/.test(app) && !/#againB[^\n]*freshBots/.test(app), 'tap4 rematch keeps names');
   console.log('Tap 4 rematch keeps names OK');
 }
+
+// #44: Tapped Out with a Tap In in hand AND one on a pile: you can choose which one cancels it.
+(async () => {
+  let s = 44; const r = () => { s = (s * 1103515245 + 12345) % 2147483648; return s / 2147483648; };
+  const setup = () => {
+    const g = new T.Game([{ name: 'Rob', kind: 'human' }, { name: 'Rosie' }, { name: 'Gus' }, { name: 'Mabel', level: 'hard' }], { rng: r });
+    g.deal();
+    const p = g.players[0];
+    // Move cards around so p holds a Tap In in hand and shows one on top of pile 2 (index 1).
+    const take = pred => {
+      const lists = [g.aside, ...g.players.slice(1).map(q => q.hand)];
+      for (const L of lists) { const i = L.findIndex(pred); if (i >= 0) return L.splice(i, 1)[0]; }
+      throw new Error('no card');
+    };
+    for (const c of p.hand.filter(c => c.t !== 'num')) { p.hand.splice(p.hand.indexOf(c), 1); g.aside.push(c); }
+    p.piles.forEach(pl => { const t = pl[pl.length - 1]; if (t.c.t !== 'num') { const n = take(c => c.t === 'num'); g.aside.push(t.c); t.c = n; } });
+    const handIn = take(c => c.t === 'in'); p.hand.push(handIn);
+    const top = p.piles[1][p.piles[1].length - 1]; g.aside.push(top.c); top.c = take(c => c.t === 'in');
+    p.outs.push(take(c => c.t === 'out'));
+    assert.strictEqual(countAll(g), 114);
+    return { g, p, handIn, pileIn: top.c };
+  };
+  {
+    const { g, p, handIn, pileIn } = setup();
+    const L = g.legal(p, {});
+    assert.deepStrictEqual(T.tapInChoices(p, L.tapIns), [{ from: 'hand', id: handIn.id }, { from: 'pile', pile: 1, id: pileIn.id }]);
+    const under = p.piles[1].length - 1;
+    const stop = new Error('stop');
+    g.agents = { ...T.BotAgents, cancelSkip: async (g2, q, ids) => { assert(ids.includes(pileIn.id) && ids.includes(handIn.id)); return pileIn.id; } };
+    g.emit = async t => { if (t === 'cancelSkip') throw stop; };
+    try { await g.takeTurn(p); } catch (e) { if (e !== stop) throw e; }
+    assert(p.hand.some(c => c.id === handIn.id), 'hand Tap In kept');
+    assert.strictEqual(p.piles[1].length, under, 'pile Tap In used');
+    assert(g.discard.some(c => c.id === pileIn.id) && !p.outs.length);
+    assert.strictEqual(countAll(g), 114);
+  }
+  {
+    // Normal/hard bots prefer the pile Tap In (it uncovers a card); hand-only still works.
+    const { g, p, handIn, pileIn } = setup();
+    p.level = 'hard';
+    assert.strictEqual(T.Bot.cancelSkip(g, p, g.legal(p, {}).tapIns), pileIn.id);
+    p.piles[1].pop(); g.aside.push(pileIn);
+    assert.strictEqual(T.Bot.cancelSkip(g, p, g.legal(p, {}).tapIns), handIn.id);
+    assert.deepStrictEqual(T.tapInChoices(p, g.legal(p, {}).tapIns), [{ from: 'hand', id: handIn.id }]);
+  }
+  const app = require('fs').readFileSync(require('path').join(__dirname, 'app.js'), 'utf8');
+  const fn = app.slice(app.indexOf('async cancelSkip('), app.indexOf('async addMatching('));
+  assert(fn.includes('Tap4.tapInChoices') && !/done\(tapIns\[0\]\)/.test(fn), 'Tapped Out sheet offers each Tap In');
+  console.log('Tap 4 choose Tap In OK');
+})().catch(e => { console.error(e); process.exit(1); });

@@ -29,6 +29,18 @@ const Tap4 = (() => {
     p.piles.forEach((pl, i) => { const t = pileTop(pl); if (t && t.up) out.push({ c: t.c, from: 'pile', pile: i }); });
     return out;
   }
+  // #44: the different Tap Ins a player could use, one per source: any hand Tap In (they're
+  // interchangeable) plus each pile whose face-up top is a Tap In. [{ from:'hand', id } | { from:'pile', pile, id }]
+  function tapInChoices(p, ids) {
+    const ok = ids ? new Set(ids) : null;
+    const out = []; let hand = false;
+    for (const a of available(p)) {
+      if (a.c.t !== IN || (ok && !ok.has(a.c.id))) continue;
+      if (a.from === 'hand') { if (hand) continue; hand = true; out.push({ from: 'hand', id: a.c.id }); }
+      else out.push({ from: 'pile', pile: a.pile, id: a.c.id });
+    }
+    return out;
+  }
 
   // ---------- Game ----------
   class Game {
@@ -415,7 +427,9 @@ const Tap4 = (() => {
     },
     cancelSkip(g, p, tapIns) {
       if (p.level === 'easy') return g.rng() < 0.5 ? tapIns[0] : null;
-      return tapIns[0];
+      // Prefer a Tap In off a pile: it uncovers the card underneath and gets us closer to going out.
+      const pile = tapInChoices(p, tapIns).find(c => c.from === 'pile');
+      return pile ? pile.id : tapIns[0];
     },
     addMatching(g, p, v, ids) { return p.level === 'easy' && g.rng() < 0.3 ? [] : ids; },
     chooseOut(g, p, targets, flipped) {
@@ -470,6 +484,6 @@ const Tap4 = (() => {
     return players.map(p => ({ name: p.name, kind: p.kind, level: p.level }));
   }
 
-  return { Game, Bot, BotAgents, Say, buildDeck, leftovers, seatNames, rematchSeats, available, cardsLeft, scoreOf, pileTop, flipOdds, idsOfValue, POINTS, NUM, IN, OUT };
+  return { Game, Bot, BotAgents, Say, buildDeck, leftovers, seatNames, rematchSeats, available, tapInChoices, cardsLeft, scoreOf, pileTop, flipOdds, idsOfValue, POINTS, NUM, IN, OUT };
 })();
 if (typeof module !== 'undefined') module.exports = Tap4;

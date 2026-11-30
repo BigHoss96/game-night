@@ -187,13 +187,15 @@ const agents = {
   async cancelSkip(g, p, tapIns) {
     if (p.kind !== 'human') { await sleep(500); return Tap4.Bot.cancelSkip(g, p, tapIns); }
     await ensureViewer(p);
+    // #44: one button per Tap In source (hand / each pile), so you choose which one cancels the Tap Out
+    const choices = Tap4.tapInChoices(p, tapIns);
     return waitUI(done => {
       openSheet(`<div style="display:flex;gap:14px;align-items:center">${cardHTML({ t: 'out' }, 'md')}<div><h2>You're Tapped Out</h2>
         <p class="lead" style="margin:4px 0 0">You lose this turn — unless you cancel it with a Tap In.</p></div></div>
-        <div class="btnrow" style="margin-top:16px"><button class="ghost" id="loseB">Lose my turn</button>
-        <button class="big" id="useB" style="background:linear-gradient(180deg,#3ddc97,#1ea770);color:#062b1b">Use Tap In</button></div>`, false);
+        <div class="btnrow" style="margin-top:16px;flex-wrap:wrap"><button class="ghost" id="loseB">Lose my turn</button>
+        ${choices.map((c, i) => `<button class="big" data-use="${i}" style="background:linear-gradient(180deg,#3ddc97,#1ea770);color:#062b1b">${choices.length > 1 ? (c.from === 'hand' ? 'Use Tap In from hand' : `Use Tap In from pile ${c.pile + 1}`) : 'Use Tap In'}</button>`).join('')}</div>`, false);
       $('#loseB').onclick = () => { closeSheet(); done(null); };
-      $('#useB').onclick = () => { closeSheet(); done(tapIns[0]); };
+      $('#sheetCard').querySelectorAll('[data-use]').forEach(b => { b.onclick = () => { closeSheet(); done(choices[+b.dataset.use].id); }; });
     });
   },
   async addMatching(g, p, v, ids) {
