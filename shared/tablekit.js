@@ -57,11 +57,13 @@ function nameBots(ps) {
 
 // ---------- setup screen ----------
 // cfg: { el, title, tagline, prefsKey, minP, maxP, options:[{key,label,desc,type:'toggle'|'seg',choices:[[v,label]]}],
-//        defaults, resume:{text, onResume} | null, onStart(players, prefs), rules(), extra (html after the panel) }
+//        defaults, resume:{text, onResume} | null, onStart(players, prefs), rules(), extra (html after the panel),
+//        botsOnly (no pass-and-play: hides the Mode switch), goLabel (start button text, default 'Deal') }
 function setup(cfg) {
   css();
   const prefs = Object.assign({ mode: 'bots', count: Math.min(cfg.maxP, Math.max(cfg.minP, 4)), level: 'normal', names: [] }, cfg.defaults || {}, store.get(cfg.prefsKey, {}));
   prefs.names = prefs.names || [];
+  if (cfg.botsOnly) prefs.mode = 'bots';
   const save = () => store.set(cfg.prefsKey, prefs);
   const opt = o => o.type === 'toggle'
     ? `<div class="tk-tog"><div><b>${esc(o.label)}</b>${o.desc ? `<small>${esc(o.desc)}</small>` : ''}</div><button class="tk-sw ${prefs[o.key] ? 'on' : ''}" data-opt="${o.key}" aria-label="${esc(o.label)}"></button></div>`
@@ -73,12 +75,12 @@ function setup(cfg) {
     ${cfg.resume ? `<div class="tk-panel"><h3>Game in progress</h3><div style="color:var(--tk-mute);font-size:14px">${esc(cfg.resume.text)}</div><button class="tk-big" id="tkResume">Continue</button></div>` : ''}
     <div class="tk-panel">
       <h3>New game</h3>
-      <label class="tk-f">Mode</label><div class="tk-seg" id="tkMode"><button data-v="bots">Vs bots</button><button data-v="pnp">Pass &amp; play</button></div>
+      <div${cfg.botsOnly ? ' hidden' : ''}><label class="tk-f">Mode</label><div class="tk-seg" id="tkMode"><button data-v="bots">Vs bots</button><button data-v="pnp">Pass &amp; play</button></div></div>
       <label class="tk-f">Players</label><div class="tk-seg" id="tkCount"></div>
       <div id="tkLvl"><label class="tk-f">Bot difficulty</label><div class="tk-seg" id="tkLevel"><button data-v="easy">Easy</button><button data-v="normal">Normal</button><button data-v="hard">Hard</button></div></div>
       <div id="tkNames"></div>
       ${Object.entries(groups).map(([g, os]) => `<label class="tk-f">${esc(g)}</label>${os.map(opt).join('')}`).join('')}
-      <button class="tk-big" id="tkGo">Deal</button>
+      <button class="tk-big" id="tkGo">${esc(cfg.goLabel || 'Deal')}</button>
     </div>
     ${cfg.extra || ''}
     <button class="tk-ghost" id="tkRules">How to play</button>

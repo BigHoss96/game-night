@@ -213,6 +213,23 @@ b += ('<g transform="translate(300,128)"><rect x="-36" y="-20" width="72" height
 b += die(150, 262, 34, 6, 3, 5) + die(250, 268, 34, 5, 2, 4)
 covers['monopoly'] = svg(b, '<radialGradient id="bg" cx="50%" cy="25%" r="85%"><stop offset="0" stop-color="#2f8a5e"/><stop offset="1" stop-color="#0c2a1d"/></radialGradient>')
 
+# ---- Bananagrams: a little crossword of letter tiles with a banana lying across the table
+def ltile(x, y, s, l, rot=0):
+    return (f'<g transform="translate({x},{y}) rotate({rot})"><rect x="{-s/2+2}" y="{-s/2+4}" width="{s}" height="{s}" rx="{s*0.17}" fill="#000" opacity=".3"/>'
+            f'<rect x="{-s/2}" y="{-s/2}" width="{s}" height="{s}" rx="{s*0.17}" fill="#f8ecc8"/><rect x="{-s/2}" y="{s/2-5}" width="{s}" height="5" rx="2" fill="#d8c08a"/>'
+            f'<text x="0" y="{s*0.22}" text-anchor="middle" font-family="Arial Rounded MT Bold,Arial,Helvetica,sans-serif" font-weight="700" font-size="{s*0.62}" fill="#3b2a12">{l}</text></g>')
+b = '<rect width="400" height="320" fill="url(#bg)"/>' + burst(200, 150, 22, 420, '#ffd23f', .07)
+S = 40
+for k, l in enumerate('SPLIT'): b += ltile(96 + k * S, 120, S - 3, l)
+for k, l in enumerate('PEEL'): b += ltile(136, 120 + k * S, S - 3, l) if k else ''
+for k, l in enumerate('TILE'): b += ltile(256, 120 + k * S, S - 3, l) if k else ''
+for k, l in enumerate('LORE'): b += ltile(136 + k * S, 240, S - 3, l) if 0 < k < 3 else ''
+b += ltile(338, 262, 34, 'Q', 14) + ltile(56, 268, 34, 'Z', -12)
+b += ('<g transform="translate(300,52) rotate(-10)"><path d="M-70,10 C-40,46 40,46 70,6 C58,22 -52,26 -70,10 Z" fill="#000" opacity=".25" transform="translate(4,6)"/>'
+      '<path d="M-70,10 C-40,46 40,46 70,6 C58,22 -52,26 -70,10 Z" fill="#ffd23f"/><path d="M-62,14 C-30,36 36,34 64,12" stroke="#e2a91b" stroke-width="4" fill="none"/>'
+      '<path d="M70,6 l9,-9 l4,5 z" fill="#6b4a1c"/><path d="M-70,10 l-6,2 l2,5 z" fill="#3b2a12"/></g>')
+covers['bananagrams'] = svg(b, '<radialGradient id="bg" cx="50%" cy="25%" r="85%"><stop offset="0" stop-color="#2a5a88"/><stop offset="1" stop-color="#0c1d2e"/></radialGradient>')
+
 for k, v in covers.items():
     with open(os.path.join(OUT, f'cover-{k}.svg'), 'w') as f: f.write(v)
 print('wrote', ', '.join(covers))

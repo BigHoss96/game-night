@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#17324d">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+<title>Bananagrams</title>
+<style>
+:root{--tk-bg:#17324d;--tk-panel:#fffbea;--tk-ink:#2b2110;--tk-mute:#7a6c4f;--tk-line:#efe2bd;--tk-accent:#ffd23f;--tk-accent-ink:#3b2a0e;
+  --ban:#ffd23f;--ban-dk:#e2a91b;--ink:#3b2a0e;--felt:#17324d;--felt-dk:#0e2236;--font:'Fredoka',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;--rt:38px}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;min-height:100%;font-family:var(--font);color:#fff;background:radial-gradient(90% 70% at 50% 0%,#24507a,#17324d 55%,#0c1d2e) fixed}
+body{overscroll-behavior:none}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+#setup{padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+.tk-logo{font-family:var(--font);font-weight:700;font-size:54px!important;color:var(--ban)!important;letter-spacing:-.01em!important;
+  -webkit-text-stroke:2px var(--ink);paint-order:stroke fill;text-shadow:0 5px 0 var(--ink)!important}
+.tk-tag{color:#dbe7f3!important}
+.tk-panel{border-radius:24px;box-shadow:0 6px 0 rgba(0,0,0,.25)}
+.tk-panel h3{font-weight:700;font-size:21px}
+.tk-f{text-transform:none!important;letter-spacing:0!important;font-size:15px!important;color:var(--ink)!important;font-weight:600!important}
+.tk-seg{border-radius:999px;background:#f6ecc9}.tk-seg button{border-radius:999px;font-weight:600}
+.tk-seg button.on{background:var(--ink);color:var(--ban)}
+.tk-sw.on{background:var(--ban-dk)}
+.tk-big{border-radius:999px;font-weight:700;font-size:22px;box-shadow:0 5px 0 var(--ban-dk)}
+.tk-ghost{border-radius:999px}
+.tk-sheet{border-radius:26px 26px 0 0}.tk-sheet h2{font-weight:700}
+.tk-banner{font-family:var(--font);color:var(--ban);-webkit-text-stroke:3px var(--ink);paint-order:stroke fill;text-shadow:0 6px 0 var(--ink)}
+
+/* ---------- the table: locked to the screen, the board scrolls inside it ---------- */
+#game{max-width:760px;margin:0 auto;height:100vh;height:100dvh;display:flex;flex-direction:column;padding:calc(6px + env(safe-area-inset-top)) 8px 0;overflow:hidden}
+#game[hidden],#setup[hidden]{display:none}
+#game>*{flex:none}
+.top{display:flex;align-items:center;gap:10px;font-weight:700}
+.top .ttl{font-size:19px;color:var(--ban);flex:1}
+.top .pill{background:rgba(0,0,0,.25);border-radius:999px;padding:3px 10px;font-size:13px;font-weight:600;color:#dbe7f3}
+.top .pill b{color:#fff}
+.top #menu{font-size:24px;padding:0 6px;font-weight:900}
+.opps{display:flex;gap:6px;overflow-x:auto;padding:6px 0;scrollbar-width:none}
+.opps::-webkit-scrollbar{display:none}
+.opp{flex:none;text-align:left;background:rgba(255,255,255,.1);border-radius:14px;padding:5px 10px;min-width:104px;border:2px solid transparent;position:relative}
+.opp .n{font-weight:700;font-size:14px;display:block}
+.opp small{color:#c6d6e6;font-size:12px}
+.opp .bar{display:block;height:4px;border-radius:2px;background:rgba(255,255,255,.15);margin-top:4px;overflow:hidden}
+.opp .bar i{display:block;height:100%;background:var(--ban)}
+.opp .note{position:absolute;right:-2px;top:-8px;background:var(--ban);color:var(--ink);font-size:11px;font-weight:700;border-radius:999px;padding:1px 7px;white-space:nowrap}
+.opp.out{opacity:.5}.opp.out .n{text-decoration:line-through}
+.opp.flash{animation:flash .9s ease}
+@keyframes flash{0%{border-color:var(--ban);transform:scale(1.06)}100%{border-color:transparent;transform:none}}
+.board{flex:1 1 auto!important;min-height:120px;overflow:auto;border-radius:18px;background:var(--felt-dk);box-shadow:inset 0 2px 10px rgba(0,0,0,.45);position:relative;overscroll-behavior:contain}
+.plane{position:relative;--t:38px;background-color:var(--felt-dk);
+  background-image:linear-gradient(rgba(255,255,255,.055) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.055) 1px,transparent 1px);background-size:var(--t) var(--t)}
+.tile{width:var(--t);height:var(--t);border-radius:calc(var(--t) * .17);background:linear-gradient(#fff9e8,#f3e3bb);color:#3b2a12;font-weight:700;
+  font-size:calc(var(--t) * .6);line-height:1;display:flex;align-items:center;justify-content:center;user-select:none;-webkit-user-select:none;touch-action:none;cursor:grab;
+  box-shadow:inset 0 -3px 0 #d8c08a,0 2px 4px rgba(0,0,0,.35)}
+.plane .tile{position:absolute;width:calc(var(--t) - 2px);height:calc(var(--t) - 2px);margin:1px}
+.tile.sel{background:linear-gradient(#fff3b0,#ffd23f);box-shadow:0 0 0 3px #fff,0 6px 12px rgba(0,0,0,.5);transform:translateY(-3px);z-index:3}
+.tile.bad{background:linear-gradient(#ffe1dc,#f6b4aa);color:#7a1a10}
+.tile.loose{opacity:.55}
+.tile.new{animation:newt 2.4s ease}
+@keyframes newt{0%,40%{box-shadow:0 0 0 3px var(--ban),0 0 16px var(--ban)}100%{box-shadow:inset 0 -3px 0 #d8c08a,0 2px 4px rgba(0,0,0,.35)}}
+.tile.lifted{opacity:.25}
+.tile.ghost{position:fixed;left:0;top:0;z-index:90;pointer-events:none;width:46px;height:46px;font-size:28px;box-shadow:0 10px 20px rgba(0,0,0,.5)}
+.cur{position:absolute;border:3px solid var(--ban);border-radius:7px;animation:blink 1.1s steps(2) infinite;pointer-events:auto}
+.cur:after{content:'';position:absolute;border:6px solid transparent}
+.cur.H:after{right:-14px;top:calc(50% - 6px);border-left-color:var(--ban)}
+.cur.V:after{bottom:-14px;left:calc(50% - 6px);border-top-color:var(--ban)}
+@keyframes blink{50%{border-color:rgba(255,210,63,.35)}}
+.empty-hint{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;color:rgba(255,255,255,.35);font-weight:600;pointer-events:none;padding:20px}
+.tools{display:flex;gap:6px;align-items:center;margin:6px 0 4px}
+.tools button{background:rgba(255,255,255,.12);border-radius:999px;padding:7px 12px;font-weight:600;font-size:14px}
+.tools button.on{background:var(--ban);color:var(--ink)}
+.tools .sp{flex:1}
+.tools .z{width:34px;padding:7px 0;font-weight:700}
+.status{min-height:18px;text-align:center;font-size:13px;color:#c6d6e6;margin:0 4px 4px}
+.rackwrap{background:rgba(0,0,0,.28);border-radius:20px 20px 0 0;margin:0 -8px;padding:8px 8px calc(10px + env(safe-area-inset-bottom));min-height:72px;display:flex;align-items:center;justify-content:center}
+.rack{display:flex;flex-wrap:wrap;gap:4px;justify-content:center;max-height:calc(var(--rt) * 3 + 16px);overflow-y:auto;width:100%}
+.rack .tile{width:var(--rt);height:var(--rt);font-size:calc(var(--rt) * .6);--t:var(--rt)}
+.peel{display:block;width:100%;max-width:360px;padding:14px;border-radius:999px;background:var(--ban);color:var(--ink);font-weight:700;font-size:26px;box-shadow:0 5px 0 var(--ban-dk);animation:bob 1.2s ease-in-out infinite}
+.peel.bananas{background:linear-gradient(#fff07a,#ffc61a);font-size:30px}
+@keyframes bob{50%{transform:translateY(-3px)}}
+.outmsg{text-align:center;color:#dbe7f3;font-weight:600;padding:6px}
+.outmsg button{margin-top:8px;background:rgba(255,255,255,.15);border-radius:999px;padding:8px 16px;font-weight:600}
+.mini{position:relative;margin:10px auto 14px}
+.mini .tile{position:absolute;width:calc(var(--t) - 1px);height:calc(var(--t) - 1px);box-shadow:inset 0 -2px 0 #d8c08a;cursor:default}
+.rk{display:flex;justify-content:space-between;padding:10px 4px;border-bottom:1px solid var(--tk-line);font-size:17px;font-weight:600}
+.rk.win{color:#2f8a4a}.rk small{color:var(--tk-mute);font-weight:500}
+.badlist{color:#a4281b;font-weight:600}
+.kb{display:inline-block;border:1px solid #cdbd92;border-bottom-width:3px;border-radius:5px;padding:0 5px;font-size:13px;background:#fff}
+@media (max-width:370px){:root{--rt:34px}}
+html.gn-desktop{--rt:46px}
+html.gn-desktop #game{max-width:1100px}
+</style>
+</head>
+<body>
+<div id="setup"></div>
+<div id="game" hidden>
+  <div class="top"><span class="ttl">Bananagrams</span><span class="pill" id="clock">0:00</span><span class="pill"><b id="bunch">0</b> in bunch</span><button id="menu" aria-label="Menu">⋯</button></div>
+  <div class="opps" id="opps"></div>
+  <div class="board" id="board"><div class="plane" id="plane"></div></div>
+  <div class="tools">
+    <button id="bDump" title="Put a tile back and take three">Dump</button>
+    <button id="bShuf" title="Shuffle your rack">Shuffle</button>
+    <button id="bRecall" title="Bring every tile back to your rack">Clear grid</button>
+    <span class="sp"></span>
+    <button class="z" id="zOut" aria-label="Zoom out">−</button><button class="z" id="zIn" aria-label="Zoom in">+</button>
+  </div>
+  <div class="status" id="status"></div>
+  <div class="rackwrap" id="rackwrap"><div class="rack" id="rack"></div></div>
+</div>
+<script>
+/*TABLEKIT*/
+</script>
+<script>
+/*WORDS*/
+</script>
+<script>
+/*ENGINE*/
+</script>
+<script>
+'use strict';
+const $ = s => document.querySelector(s);
+const { esc, store } = TK;
+const SAVE = 'bananagrams.save.v1', PREFS = 'bananagrams.prefs.v1', ZOOM = 'bananagrams.zoom.v1';
+const ME = 0;                          // the human is always seat 0 (bots only)
+BG.setWords(BG_WORDS, BG_EASY, BG_NORMAL);
+const desktop = () => document.documentElement.classList.contains('gn-desktop');
+let G = null, T = 0, view = { ox: 0, oy: 0, cols: 0, rows: 0 };
+let cursor = null;                     // { x, y, dir: 'H'|'V' } where typed or tapped letters go next
+let sel = null;                        // { kind: 'rack', id } | { kind: 'cell', x, y }
+let dumpMode = false, typed = [], drag = null, ff = 1, timer = null, lastTs = 0, lastSave = 0;
+const fresh = new Map(), notes = {};   // tile id -> glow until; bot seat -> { text, until }
+const me = () => G.players[ME];
+const K = BG.key;
+
+// ---------- setup ----------
+function setup() {
+  stopClock(); G = null; $('#game').hidden = true; $('#setup').hidden = false;
+  const saved = store.get(SAVE, null);
+  TK.setup({
+    el: $('#setup'), title: 'Bananagrams', tagline: 'Race the bots to build a crossword from all your tiles. No turns. Just go.',
+    prefsKey: PREFS, minP: 2, maxP: 8, botsOnly: true, goLabel: 'Split!', defaults: { count: 3, strict: true, hints: false },
+    options: [
+      { key: 'strict', label: 'Check words at Bananas', desc: 'Off: any letters count, as long as your grid is all one piece', type: 'toggle' },
+      { key: 'hints', label: 'Word hints', desc: 'Show words that aren’t in the dictionary while you build', type: 'toggle' },
+    ],
+    resume: saved && !saved.over ? { text: `${saved.players[0].out ? 'You’re out' : saved.players[0].hand.length + ' tiles in your rack'} · ${saved.bunch.length} in the bunch`, onResume: () => { G = saved; start(true); } } : null,
+    onStart: (ps, prefs) => { G = BG.newGame(ps, { strict: prefs.strict, hints: prefs.hints }); start(false); },
+    rules,
+  });
+}
+function start(resumed) {
+  $('#setup').hidden = true; $('#game').hidden = false;
+  T = store.get(ZOOM, 0) || (desktop() ? 46 : 38);
+  view = { ox: 0, oy: 0, cols: 0, rows: 0 }; cursor = null; sel = null; dumpMode = false; typed = []; ff = me().out ? 10 : 1;
+  fresh.clear();
+  renderAll();
+  if (!resumed) { TK.banner('SPLIT!'); me().hand.forEach(t => fresh.set(t.id, performance.now() + 1500)); renderRack(); }
+  startClock();
+}
+function save(force) {
+  const now = Date.now(); if (!force && now - lastSave < 1500) return; lastSave = now;
+  if (G && !G.over) store.set(SAVE, G); else store.del(SAVE);
+}
+
+// ---------- the clock: everyone plays at once ----------
+function startClock() { stopClock(); lastTs = performance.now(); timer = setInterval(tick, 200); }
+function stopClock() { if (timer) clearInterval(timer); timer = null; }
+const paused = () => !G || G.over || document.hidden || $('#game').hidden || !!document.querySelector('.tk-scrim');
+function tick() {
+  const now = performance.now(), dt = Math.min(1000, now - lastTs); lastTs = now;
+  if (paused()) return;
+  G.clock += dt * ff;
+  for (let n = 0; n < (ff > 1 ? 6 : 1) && !G.over; n++) { const i = BG.dueBot(G); if (i < 0) break; botEvent(i, BG.botAct(G, i)); }
+  renderClock();
+  if (fresh.size || Object.keys(notes).length) renderOpps();
+}
+function note(i, text, ms) { notes[i] = { text, until: performance.now() + (ms || 1800) }; }
+function botEvent(i, ev) {
+  const p = G.players[i];
+  if (ev.a === 'peel') {
+    note(i, 'Peel!');
+    flashOpp(i);
+    if (!me().out && ev.drawn[ME]) { fresh.set(ev.drawn[ME].id, performance.now() + 2400); TK.toast(`${p.name}: “Peel!” — everyone takes a tile`, 1600); }
+    renderRack(); renderTop();
+  } else if (ev.a === 'dump') { note(i, 'Dump'); renderTop(); }
+  else if (ev.a === 'rebuild') note(i, 'Rebuilding…', 2400);
+  else if (ev.a === 'bananas') {
+    if (ev.res.ok) return gameOver();
+    TK.toast(`${p.name} called Bananas — rotten banana! They’re out.`, 2600);
+    renderTop();
+    if (G.over) return gameOver();
+  }
+  if (ev.a !== 'wait' && ev.a !== 'think') { renderOpps(); save(); }
+}
+
+// ---------- render ----------
+function renderAll() { renderTop(); renderOpps(); renderBoard(); renderRack(); renderStatus(); }
+function renderClock() { const s = Math.floor(G.clock / 1000); $('#clock').textContent = Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }
+function renderTop() { $('#bunch').textContent = G.bunch.length; renderClock(); }
+function renderOpps() {
+  const now = performance.now();
+  for (const i in notes) if (notes[i].until < now) delete notes[i];
+  for (const [id, t] of fresh) if (t < now) fresh.delete(id);
+  const total = BG.startCount(G.players.length);
+  $('#opps').innerHTML = G.players.map((p, i) => {
+    if (i === ME) return '';
+    const down = BG.placed(p), pct = Math.min(100, Math.round(down / Math.max(1, down + p.hand.length) * 100));
+    return `<button class="opp ${p.out ? 'out' : ''}" data-opp="${i}"><span class="n">${esc(p.name)}</span>
+      <small>${p.out ? 'rotten banana' : `${p.hand.length} in rack · ${down} down`}</small><span class="bar"><i style="width:${p.out ? 0 : pct}%"></i></span>
+      ${notes[i] ? `<span class="note">${esc(notes[i].text)}</span>` : ''}</button>`;
+  }).join('');
+  void total;
+}
+function flashOpp(i) { requestAnimationFrame(() => { const el = document.querySelector(`[data-opp="${i}"]`); if (el) { el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash'); } }); }
+
+// hints: words not in the dictionary, and tiles cut off from the main grid
+function hintMarks() {
+  const out = { bad: new Set(), loose: new Set() };
+  if (!G.opts.hints) return out;
+  const chk = BG.checkGrid(me().grid, true);
+  chk.bad.forEach(w => w.cells.forEach(c => out.bad.add(c)));
+  const isl = BG.islands(me().grid).sort((a, b) => b.length - a.length);
+  isl.slice(1).forEach(g => g.forEach(c => out.loose.add(c)));
+  return out;
+}
+function renderBoard() {
+  if (drag && drag.moving) { drag.pending = true; return; }
+  const b = $('#board'), pl = $('#plane'), grid = me().grid;
+  let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+  const inc = (x, y) => { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); };
+  Object.keys(grid).forEach(k => inc(...BG.parse(k)));
+  if (cursor) inc(cursor.x, cursor.y);
+  if (x0 === Infinity) inc(0, 0);
+  const PAD = 8, W = b.clientWidth || 320, H = b.clientHeight || 300, mc = Math.ceil(W / T) + 1, mr = Math.ceil(H / T) + 1;
+  const first = !view.cols;
+  let ox, oy, cols, rows;
+  if (first) { cols = Math.max(mc, x1 - x0 + 1 + 2 * PAD); rows = Math.max(mr, y1 - y0 + 1 + 2 * PAD); ox = Math.floor((x0 + x1 + 1) / 2 - cols / 2); oy = Math.floor((y0 + y1 + 1) / 2 - rows / 2); }
+  else { ox = Math.min(view.ox, x0 - PAD); oy = Math.min(view.oy, y0 - PAD); cols = Math.max(view.ox + view.cols, x1 + PAD + 1, ox + mc) - ox; rows = Math.max(view.oy + view.rows, y1 + PAD + 1, oy + mr) - oy; }
+  const dx = (view.ox - ox) * T, dy = (view.oy - oy) * T;
+  view = { ox, oy, cols, rows };
+  pl.style.cssText = `width:${cols * T}px;height:${rows * T}px;--t:${T}px`;
+  const marks = hintMarks(), now = performance.now();
+  const pos = (x, y) => `left:${(x - ox) * T}px;top:${(y - oy) * T}px`;
+  let h = '';
+  for (const k in grid) {
+    const [x, y] = BG.parse(k), t = grid[k];
+    const cls = (sel && sel.kind === 'cell' && sel.x === x && sel.y === y ? ' sel' : '') + (marks.bad.has(k) ? ' bad' : '') + (marks.loose.has(k) ? ' loose' : '') + ((fresh.get(t.id) || 0) > now ? ' new' : '');
+    h += `<div class="tile${cls}" data-cell="${k}" style="${pos(x, y)}">${t.l}</div>`;
+  }
+  if (cursor && !grid[K(cursor.x, cursor.y)]) h += `<div class="cur ${cursor.dir}" style="${pos(cursor.x, cursor.y)};width:${T}px;height:${T}px"></div>`;
+  pl.innerHTML = h;
+  if (!Object.keys(grid).length && !cursor && !me().out) pl.insertAdjacentHTML('beforeend', `<div class="empty-hint" style="position:sticky;left:0;top:0;width:${W}px;height:${H}px">Tap a square to start a word${desktop() ? ', or just start typing' : ''}</div>`);
+  if (first) { b.scrollLeft = ((x0 + x1 + 1) / 2 - ox) * T - W / 2; b.scrollTop = ((y0 + y1 + 1) / 2 - oy) * T - H / 2; }
+  else if (dx || dy) { b.scrollLeft += dx; b.scrollTop += dy; }
+}
+function renderRack() {
+  if (drag && drag.moving) { drag.pending = true; return; }
+  const p = me(), now = performance.now(), wrap = $('#rackwrap');
+  if (p.out) {
+    wrap.innerHTML = `<div class="outmsg">Rotten banana — you’re out. The bots are finishing up…<br><button id="skipEnd">Skip to the end</button></div>`;
+    $('#skipEnd').onclick = skipToEnd; return;
+  }
+  if (!p.hand.length) {
+    const ban = BG.canBananas(G, ME);
+    wrap.innerHTML = `<button class="peel ${ban ? 'bananas' : ''}" id="bPeel">${ban ? 'BANANAS!' : 'PEEL!'}</button>`;
+    $('#bPeel').onclick = humanPeel; return;
+  }
+  if (!$('#rack')) wrap.innerHTML = '<div class="rack" id="rack"></div>';
+  $('#rack').innerHTML = p.hand.map(t => `<div class="tile${sel && sel.kind === 'rack' && sel.id === t.id ? ' sel' : ''}${(fresh.get(t.id) || 0) > now ? ' new' : ''}" data-rack="${t.id}">${t.l}</div>`).join('');
+}
+function renderStatus() {
+  const p = me(); let s = '';
+  $('#bDump').classList.toggle('on', dumpMode);
+  if (p.out) s = '';
+  else if (dumpMode) s = 'Tap a tile to dump it — it goes back in the bunch and you take three';
+  else if (sel && sel.kind === 'rack') s = 'Tap a square to put it there';
+  else if (sel && sel.kind === 'cell') s = 'Tap a square to move it · tap it again to send it back to your rack';
+  else if (cursor) s = `Tap${desktop() ? ' or type' : ''} letters — they go ${cursor.dir === 'H' ? 'across →' : 'down ↓'} · tap the square again to turn`;
+  else if (!p.hand.length) s = BG.canBananas(G, ME) ? 'The bunch is nearly empty — call Bananas to win!' : 'All your tiles are down — peel!';
+  else s = 'Tap a square to start a word, or drag tiles onto the board';
+  $('#status').textContent = s;
+}
+function renderPlay() { renderBoard(); renderRack(); renderStatus(); renderTop(); save(); }
+
+// ---------- moving tiles ----------
+function cellAt(cx, cy) { const r = $('#plane').getBoundingClientRect(); return [Math.floor((cx - r.left) / T) + view.ox, Math.floor((cy - r.top) / T) + view.oy]; }
+const step = (c, n) => ({ x: c.x + (c.dir === 'H' ? n : 0), y: c.y + (c.dir === 'V' ? n : 0), dir: c.dir });
+function skipFull(c) { const g = me().grid; let k = 0; while (g[K(c.x, c.y)] && k++ < 60) c = step(c, 1); return c; }
+function placeAtCursor(id) {
+  const c = skipFull(cursor);
+  if (!BG.place(G, ME, id, c.x, c.y)) return;
+  typed.push(K(c.x, c.y)); cursor = skipFull(step(c, 1));
+}
+function tapEmpty(x, y) {
+  if (me().out) return;
+  if (dumpMode) { dumpMode = false; return renderStatus(); }
+  if (sel && sel.kind === 'rack') { const d = cursor ? cursor.dir : 'H'; BG.place(G, ME, sel.id, x, y); sel = null; typed = [K(x, y)]; cursor = skipFull(step({ x, y, dir: d }, 1)); }
+  else if (sel && sel.kind === 'cell') { BG.moveCell(G, ME, [sel.x, sel.y], [x, y]); sel = null; }
+  else if (cursor && cursor.x === x && cursor.y === y) cursor.dir = cursor.dir === 'H' ? 'V' : 'H';
+  else { cursor = { x, y, dir: cursor ? cursor.dir : 'H' }; typed = []; }
+  renderPlay();
+}
+function tap(src) {
+  if (me().out) return;
+  if (dumpMode) { dumpMode = false; return dumpTile(src); }
+  if (src.kind === 'rack') {
+    if (sel && sel.kind === 'cell') { BG.swapIn(G, ME, src.id, sel.x, sel.y); sel = null; }
+    else if (cursor) placeAtCursor(src.id);
+    else sel = sel && sel.kind === 'rack' && sel.id === src.id ? null : src;
+  } else {
+    const [x, y] = src.xy;
+    if (sel && sel.kind === 'rack') { BG.swapIn(G, ME, sel.id, x, y); sel = null; }
+    else if (sel && sel.kind === 'cell') { if (sel.x === x && sel.y === y) BG.unplace(G, ME, x, y); else BG.moveCell(G, ME, [sel.x, sel.y], [x, y]); sel = null; }
+    else sel = { kind: 'cell', x, y };
+  }
+  renderPlay();
+}
+function tileId(src) { return src.kind === 'rack' ? src.id : (me().grid[K(src.x != null ? src.x : src.xy[0], src.y != null ? src.y : src.xy[1])] || {}).id; }
+function dumpTile(src) {
+  if (!BG.canDump(G, ME)) { TK.toast('Not enough tiles left in the bunch to dump'); return renderStatus(); }
+  const r = BG.dump(G, ME, tileId(src));
+  sel = null; typed = [];
+  if (r) { r.got.forEach(t => fresh.set(t.id, performance.now() + 2400)); TK.toast(`Dumped ${r.gave.l} — took ${r.got.map(t => t.l).join(', ')}`); }
+  renderPlay();
+}
+function drop(cx, cy, src) {
+  const hit = document.elementFromPoint(cx, cy) || document.body;
+  if (hit.closest('#bDump')) return dumpTile(src);
+  if (hit.closest('#rackwrap')) { if (src.kind === 'cell') BG.unplace(G, ME, ...src.xy); }
+  else if (hit.closest('#board')) {
+    const [x, y] = cellAt(cx, cy), taken = me().grid[K(x, y)];
+    if (src.kind === 'rack') { if (taken) BG.swapIn(G, ME, src.id, x, y); else BG.place(G, ME, src.id, x, y); }
+    else BG.moveCell(G, ME, src.xy, [x, y]);
+  }
+  sel = null; renderPlay();
+}
+// pointer handling: a short press is a tap, a press that moves is a drag
+document.addEventListener('pointerdown', e => {
+  if (!G || $('#game').hidden || me().out || e.button > 0) return;
+  const el = e.target.closest('#game [data-rack], #game [data-cell]'); if (!el) return;
+  drag = { el, sx: e.clientX, sy: e.clientY, pid: e.pointerId, moving: false,
+    src: el.dataset.rack ? { kind: 'rack', id: +el.dataset.rack } : { kind: 'cell', xy: BG.parse(el.dataset.cell) } };
+});
+document.addEventListener('pointermove', e => {
+  if (!drag || e.pointerId !== drag.pid) return;
+  if (!drag.moving && Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) > 8) {
+    drag.moving = true; drag.el.classList.add('lifted');
+    drag.ghost = document.createElement('div'); drag.ghost.className = 'tile ghost'; drag.ghost.textContent = drag.el.textContent;
+    document.body.appendChild(drag.ghost);
+  }
+  if (drag.moving) { e.preventDefault(); drag.ghost.style.transform = `translate(${e.clientX - 23}px,${e.clientY - 40}px)`; }
+}, { passive: false });
+document.addEventListener('pointerup', e => {
+  if (!drag || e.pointerId !== drag.pid) return;
+  const d = drag; drag = null;
+  if (d.ghost) d.ghost.remove();
+  if (d.moving) { suppressClick = true; setTimeout(() => suppressClick = false, 50); drop(e.clientX, e.clientY, d.src); }
+  else tap(d.src);
+});
+document.addEventListener('pointercancel', () => { if (!drag) return; if (drag.ghost) drag.ghost.remove(); drag = null; renderPlay(); });
+let suppressClick = false;
+$('#plane').addEventListener('click', e => {
+  if (suppressClick || e.target.closest('[data-cell]')) return;
+  const [x, y] = cellAt(e.clientX, e.clientY); tapEmpty(x, y);
+});
+// keyboard: type words where the cursor is
+document.addEventListener('keydown', e => {
+  if (!G || G.over || $('#game').hidden || document.querySelector('.tk-scrim') || e.metaKey || e.ctrlKey || e.altKey || me().out) return;
+  const k = e.key, grid = me().grid;
+  if (/^[a-z]$/i.test(k)) {
+    const L = k.toUpperCase(), t = me().hand.find(x => x.l === L);
+    if (!cursor) { if (Object.keys(grid).length) return TK.toast('Click a square to start typing there'); cursor = { x: 0, y: 0, dir: 'H' }; }
+    if (!t) { TK.toast(`No ${L} in your rack`, 1200); return; }
+    sel = null; placeAtCursor(t.id); renderPlay(); e.preventDefault();
+  } else if (k === 'Backspace') {
+    e.preventDefault();
+    while (typed.length && !grid[typed[typed.length - 1]]) typed.pop();
+    if (typed.length) { const c = typed.pop(), [x, y] = BG.parse(c); BG.unplace(G, ME, x, y); cursor = { x, y, dir: cursor ? cursor.dir : 'H' }; }
+    else if (cursor) { const pv = step(cursor, -1); if (grid[K(pv.x, pv.y)]) BG.unplace(G, ME, pv.x, pv.y); cursor = pv; }
+    renderPlay();
+  } else if (k.startsWith('Arrow')) {
+    e.preventDefault();
+    const dir = k === 'ArrowLeft' || k === 'ArrowRight' ? 'H' : 'V', n = k === 'ArrowLeft' || k === 'ArrowUp' ? -1 : 1;
+    cursor = cursor ? step({ x: cursor.x, y: cursor.y, dir }, n) : { x: 0, y: 0, dir }; typed = []; renderPlay();
+  } else if (k === ' ' || k === 'Tab') { e.preventDefault(); if (cursor) { cursor.dir = cursor.dir === 'H' ? 'V' : 'H'; renderPlay(); } }
+  else if (k === 'Escape') { cursor = null; sel = null; dumpMode = false; renderPlay(); }
+  else if (k === 'Enter') { if (!me().hand.length) humanPeel(); }
+});
+$('#bDump').onclick = () => {
+  if (me().out) return;
+  if (sel) return dumpTile(sel);
+  if (!BG.canDump(G, ME)) return TK.toast('Not enough tiles left in the bunch to dump');
+  dumpMode = !dumpMode; renderStatus();
+};
+$('#bShuf').onclick = () => { TK.shuffle(me().hand); sel = null; renderRack(); save(); };
+$('#bRecall').onclick = () => {
+  if (!BG.placed(me())) return;
+  TK.sheet(`<h2>Clear your grid?</h2><p>Every tile on your board goes back to your rack. The clock keeps running.</p><button class="tk-big" id="ok">Clear it</button>`, s => {
+    s.querySelector('#ok').onclick = () => { s.remove(); BG.recall(G, ME); cursor = null; sel = null; typed = []; renderPlay(); };
+  });
+};
+function zoom(f) {
+  const b = $('#board'), W = b.clientWidth, H = b.clientHeight;
+  const cx = (b.scrollLeft + W / 2) / T + view.ox, cy = (b.scrollTop + H / 2) / T + view.oy;
+  T = Math.max(24, Math.min(68, Math.round(T * f))); store.set(ZOOM, T);
+  renderBoard(); b.scrollLeft = (cx - view.ox) * T - W / 2; b.scrollTop = (cy - view.oy) * T - H / 2;
+}
+$('#zIn').onclick = () => zoom(1.18); $('#zOut').onclick = () => zoom(1 / 1.18);
+addEventListener('resize', () => { if (G && !$('#game').hidden) renderBoard(); });
+$('#opps').onclick = e => { const b = e.target.closest('[data-opp]'); if (b) peek(+b.dataset.opp); };
+$('#menu').onclick = menu;
+
+// ---------- peel and bananas ----------
+function humanPeel() {
+  if (BG.canBananas(G, ME)) return humanBananas();
+  const d = BG.peel(G, ME); if (!d) return;
+  fresh.set(d[ME].id, performance.now() + 2400);
+  for (const i in d) if (+i !== ME) flashOpp(+i);
+  TK.toast('Peel! Everyone takes a tile', 1400);
+  cursor = cursor ? skipFull(cursor) : null;
+  renderAll(); save(true);
+}
+function humanBananas() {
+  const snap = JSON.parse(JSON.stringify(me().grid));
+  const res = BG.bananas(G, ME);
+  if (!res) return;
+  if (res.ok) return gameOver();
+  const why = !res.connected ? `Your grid is in ${res.islands} separate pieces — it all has to connect.` : '';
+  const bad = new Set(); res.bad.forEach(w => w.cells.forEach(c => bad.add(c)));
+  save(true); ff = 10; cursor = null; sel = null;
+  TK.banner('ROTTEN!');
+  TK.sheet(`<h2>Rotten banana!</h2>
+    ${res.bad.length ? `<p>Not in the dictionary: <span class="badlist">${res.bad.map(w => esc(w.w)).join(', ')}</span></p>` : ''}${why ? `<p>${why}</p>` : ''}
+    ${miniGrid(snap, bad)}
+    <p>You’re out — your tiles go back in the bunch. The bots will finish the game.</p>
+    <button class="tk-big" id="watch">Watch them finish</button><button class="tk-ghost" id="skip">Skip to the end</button>`, s => {
+    s.querySelector('#watch').onclick = () => s.remove();
+    s.querySelector('#skip').onclick = () => { s.remove(); skipToEnd(); };
+  });
+  renderAll();
+  if (G.over) setTimeout(gameOver, 400);
+}
+function skipToEnd() {
+  for (let guard = 0; guard < 8000 && !G.over; guard++) {
+    const i = BG.dueBot(G);
+    if (i < 0) { const due = G.players.filter(p => p.bot && !p.out).map(p => p.nextAt); if (!due.length) break; G.clock = Math.min(...due); continue; }
+    const ev = BG.botAct(G, i); if (ev.a === 'bananas' && G.over) break;
+  }
+  if (!G.over) { G.over = true; G.winner = null; }
+  gameOver();
+}
+
+// ---------- sheets ----------
+function miniGrid(grid, bad) {
+  const ks = Object.keys(grid); if (!ks.length) return '<p style="color:var(--tk-mute)">(no tiles down)</p>';
+  let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+  ks.forEach(k => { const [x, y] = BG.parse(k); x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); });
+  const cols = x1 - x0 + 1, rows = y1 - y0 + 1, s = Math.max(10, Math.min(28, Math.floor(Math.min(320, innerWidth - 60) / Math.max(cols, rows * 0.8))));
+  return `<div class="mini" style="width:${cols * s}px;height:${rows * s}px;--t:${s}px">${ks.map(k => { const [x, y] = BG.parse(k);
+    return `<div class="tile${bad && bad.has(k) ? ' bad' : ''}" style="left:${(x - x0) * s}px;top:${(y - y0) * s}px">${grid[k].l}</div>`; }).join('')}</div>`;
+}
+function peek(i) {
+  const p = G.players[i];
+  TK.sheet(`<h2>${esc(p.name)}</h2><p style="color:var(--tk-mute);margin-top:-6px">${p.out ? 'Rotten banana' + (p.rotten && p.rotten.length ? ' — ' + esc(p.rotten.join(', ')) : '') : `${p.hand.length} tiles in their rack · ${BG.placed(p)} down · ${p.level} bot`}</p>${miniGrid(p.grid)}`);
+}
+function gameOver() {
+  const g = G; stopClock(); store.del(SAVE); cursor = null; sel = null; renderAll();
+  const w = g.winner, wp = w != null ? g.players[w] : null, youWin = w === ME;
+  if (wp) TK.banner(youWin ? 'BANANAS!' : `${wp.name.toUpperCase()} WINS`);
+  if (youWin && window.GNMotion) GNMotion.burst(innerWidth / 2, innerHeight * 0.4, ['#ffd23f', '#fff07a', '#e2a91b', '#ffffff', '#7cc4ff'], 120);
+  const rank = BG.standings(g).map(r => `<div class="rk ${r.i === w ? 'win' : ''}"><span>${esc(r.i === ME ? 'You' : r.name)}</span><small>${r.i === w ? (g.players[r.i].hand.length ? 'last one standing' : 'Bananas!') : r.out ? 'rotten banana' : r.left + ' tile' + (r.left === 1 ? '' : 's') + ' left'}</small></div>`).join('');
+  setTimeout(() => TK.sheet(`<h2>${wp ? (youWin ? 'Bananas — you win!' : esc(wp.name) + ' wins!') : 'Game over'}</h2>
+    ${wp ? `<p style="color:var(--tk-mute);margin:-6px 0 0">${youWin ? 'Your' : 'Their'} winning grid · ${Math.floor(g.clock / 60000)}:${String(Math.floor(g.clock / 1000) % 60).padStart(2, '0')}</p>${miniGrid(wp.grid)}` : ''}
+    ${rank}<button class="tk-big" id="again">Play again</button><button class="tk-ghost" id="home">Main menu</button>`, s => {
+    s.querySelector('.tk-x').remove(); s.onclick = null;
+    s.querySelector('#again').onclick = () => { s.remove(); const ps = TK.nameBots(g.players.map(p => ({ name: p.name, bot: p.bot, level: p.level }))); G = BG.newGame(ps, g.opts); start(false); };
+    s.querySelector('#home').onclick = () => { s.remove(); setup(); };
+  }), wp ? 1300 : 200);
+}
+function menu() {
+  TK.sheet(`<h2>Menu</h2><p style="color:var(--tk-mute);margin-top:-6px">The game is paused while this is open.</p>
+    <button class="tk-ghost" id="mRules">How to play</button>${window.GNReport ? '<button class="tk-ghost" id="mBug">⚑ Report a bug</button>' : ''}
+    <button class="tk-ghost" id="mEnd">End game now</button><button class="tk-ghost" id="mQuit">Save &amp; quit to menu</button>`, s => {
+    s.querySelector('#mRules').onclick = () => { s.remove(); rules(); };
+    if (s.querySelector('#mBug')) s.querySelector('#mBug').onclick = () => { s.remove(); GNReport.open(); };
+    s.querySelector('#mEnd').onclick = () => { s.remove(); G.over = true; G.winner = null; gameOver(); };
+    s.querySelector('#mQuit').onclick = () => { s.remove(); save(true); setup(); };
+  });
+}
+function rules() {
+  TK.sheet(`<h2>How to play</h2>
+    <p>Everyone plays at the same time. Build your own crossword using <b>all</b> your tiles. Words read across or down, and every tile must connect in one grid.</p>
+    <ul><li><b>Peel:</b> when your rack is empty, tap <b>Peel!</b> Everyone, bots included, takes one more tile.</li>
+    <li><b>Dump:</b> stuck with a Q? Put one tile back in the bunch and take three.</li>
+    <li>You can rearrange your grid any time: drag tiles around, or send them back to your rack.</li>
+    <li><b>Bananas!</b> When the bunch has fewer tiles than players, the first person to use every tile calls Bananas and wins.</li>
+    <li>Your grid is checked when you call it. Any word that isn’t real, or a grid in pieces, is a <b>rotten banana</b>: you’re out and your tiles go back in the bunch.</li></ul>
+    <p><b>Placing tiles:</b> tap a square to put a cursor there, then tap rack tiles to spell a word. Tap the square again to switch between across and down. You can also drag tiles anywhere. Tap a placed tile, then another square, to move it. Tap it twice to send it back.</p>
+    ${desktop() ? '<p><b>Keyboard:</b> click a square and type. <span class="kb">Space</span> turns the cursor, <span class="kb">⌫</span> takes back a letter, arrows move, <span class="kb">Enter</span> peels.</p>' : ''}
+    <p>Tap a bot’s name to peek at their grid. Bot difficulty sets how fast they play and how fancy their words get.</p>`);
+}
+addEventListener('beforeunload', () => save(true));
+document.addEventListener('visibilitychange', () => { if (document.hidden) save(true); });
+setup();
+</script>
+</body>
+</html>

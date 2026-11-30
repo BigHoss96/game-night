@@ -27,6 +27,7 @@ const SAVE_KEYS = {
   yahtzee: ['yahtzee.save.v1', 'yahtzee.prefs.v1', 'yahtzee.best.v1'],
   farkle: ['farkle.save.v1', 'farkle.prefs.v1'],
   monopoly: ['monopoly.save.v1', 'monopoly.prefs.v1'],
+  bananagrams: ['bananagrams.save.v1', 'bananagrams.prefs.v1'],
   site: [],
 };
 const reportTags = (game, prefix) =>
@@ -49,6 +50,8 @@ const GAMES = [
   { id: 'phase10', name: 'Phase 10', color: '#13275e', bg: '#13275e', build: () => read('games/phase10/src.html').replace('/*TABLEKIT*/', () => read('shared/tablekit.js')).replace('/*ENGINE*/', () => read('games/phase10/engine.js')) },
   { id: 'skipbo', name: 'Skip-Bo', color: '#0b4a52', bg: '#0b4a52', build: () => read('games/skipbo/src.html').replace('/*TABLEKIT*/', () => read('shared/tablekit.js')).replace('/*ENGINE*/', () => read('games/skipbo/engine.js')) },
   { id: 'monopoly', name: 'Monopoly', testing: true, color: '#123d2a', bg: '#123d2a', build: () => read('games/monopoly/src.html').replace('/*TABLEKIT*/', () => read('shared/tablekit.js')).replace('/*ENGINE*/', () => read('games/monopoly/engine.js')) },
+  // words.js (~1.8 MB of word lists) is inlined; GitHub Pages serves it gzipped (~500 KB) and the service worker keeps it offline
+  { id: 'bananagrams', name: 'Bananagrams', testing: true, color: '#17324d', bg: '#17324d', build: () => read('games/bananagrams/src.html').replace('/*TABLEKIT*/', () => read('shared/tablekit.js')).replace('/*WORDS*/', () => read('games/bananagrams/words.js')).replace('/*ENGINE*/', () => read('games/bananagrams/engine.js')) },
   { id: 'paydirt', name: 'Paydirt', testing: true, color: '#1f3d24', bg: '#1f3d24', build: () => read('games/paydirt/src.html').replace('/*TEAMS*/', () => read('games/paydirt/teams.js')).replace('/*ENGINE*/', () => read('games/paydirt/engine.js')) },
 ];
 const GAME_NAMES = Object.fromEntries(GAMES.map(g => [g.id, g.name]).concat([['site', 'Home page']]));
