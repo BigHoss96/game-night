@@ -745,3 +745,40 @@ var __botRun = function (cards, seed, levels) {
   }
   console.log('Doomlings + Overlush: Patches, Quills, Ironwood, Muse, Fabled, Epic, Cheek Pouches and Procrastination behave');
 }
+
+// ---------------------------------------------------------------------------
+// #45: with expansions on, their ages and catastrophes are dealt first and the
+// base game only fills the gaps. Base-only deals are unchanged.
+// ---------------------------------------------------------------------------
+{
+  const deal = vm.runInContext('(pool, seed, variantKey) => { resetUids(); return dealGame(pool, { names: ["A", "B", "C"], seed, variantKey }); }', ctx);
+  const isCat = (c) => /catastrophe/i.test(c.subtype);
+  const isAgeCard = (c) => c.card_type === 'Age' && !isCat(c) && c.name.toLowerCase() !== 'the birth of life';
+  const cg = cards.concat(allCards.filter((c) => c.set === 'castleglass'));
+  const cgNames = ['CASTLE GLASS', 'MAGIC HOUR', 'STILL WATER'];
+  for (let seed = 1; seed <= 50; seed++) {
+    const g = deal(cg, seed, '3x3');
+    const names = g.ageDeck.map((c) => c.name);
+    for (const n of cgNames) assert(names.includes(n), `#45 seed ${seed}: ${n} was not dealt`);
+    assert.strictEqual(g.ageDeck.filter((c) => c.set === 'base' && isAgeCard(c)).length, 7, `#45 seed ${seed}: base ages fill the other 7 slots`);
+    assert.strictEqual(g.ageDeck.filter((c) => c.set === 'base' && isCat(c)).length, 2, `#45 seed ${seed}: base catastrophes fill the other 2`);
+    assert.strictEqual(g.ageDeck[0].name.toLowerCase(), 'the birth of life', `#45 seed ${seed}: Birth of Life on top`);
+  }
+  // 4 eras of 3: still one catastrophe per era.
+  for (let seed = 1; seed <= 20; seed++) {
+    const g = deal(cg, seed, '4x3');
+    const piles = [];
+    for (let e = 0; e < 4; e++) piles.push(g.ageDeck.slice(1 + e * 4, 1 + (e + 1) * 4));
+    for (const p of piles) assert.strictEqual(p.filter(isCat).length, 1, `#45 4x3 seed ${seed}: one catastrophe per era`);
+    assert.strictEqual(g.ageDeck.filter((c) => c.set === 'castleglass').length, 3, `#45 4x3 seed ${seed}: all Castle Glass dealt`);
+    assert.strictEqual(g.ageDeck.length, 1 + 4 * 4, `#45 4x3 seed ${seed}: deck size`);
+  }
+  // Overlush + Castle Glass have more than enough: no base ages or catastrophes at all.
+  const big = cg.concat(overlush);
+  for (let seed = 1; seed <= 20; seed++) {
+    const g = deal(big, seed, '3x3');
+    assert.strictEqual(g.ageDeck.filter((c) => c.set === 'base' && (isAgeCard(c) || isCat(c))).length, 0, `#45 seed ${seed}: base ages dealt with plenty of expansion ages`);
+    assert.strictEqual(g.ageDeck.length, 13, `#45 seed ${seed}: deck size`);
+  }
+  console.log('Doomlings #45: expansion ages and catastrophes are dealt first');
+}

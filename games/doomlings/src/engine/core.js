@@ -203,6 +203,15 @@ function inventory(pool) {
   };
 }
 
+const isExpansionCard = (c) => Boolean(c.set) && c.set !== "base";
+/** Pick `n` cards: expansion cards first (a random subset if there are more
+ *  than `n`), then base cards to fill whatever is left. */
+function expansionFirst(list, n, rng) {
+  const exp = shuffle(list.filter(isExpansionCard), rng);
+  const base = shuffle(list.filter((c) => !isExpansionCard(c)), rng);
+  return exp.slice(0, n).concat(base.slice(0, Math.max(0, n - exp.length)));
+}
+
 /**
  * Table setting, rulebook pages 1–2: deal 5 traits each; separate ages and
  * catastrophes and shuffle them apart; give each era pile its ages plus exactly
@@ -227,8 +236,16 @@ function dealGame(pool, { names, variantKey = "3x3", seed = 1, bots = [] } = {})
     flags: {},           // per-player persistent state (e.g. denialArmed)
   }));
 
-  const ages = shuffle(inv.ages, rng).map(tag);
-  const cats = shuffle(inv.catastrophes, rng).map(tag);
+  // #45: with expansions on, their ages and catastrophes are dealt first and
+  // base-game ones only fill the gaps (otherwise a 3-card expansion is lost
+  // in a 40-card base pile). Base-only games keep the original deal exactly.
+  let agePool = inv.ages, catPool = inv.catastrophes;
+  if (agePool.some(isExpansionCard) || catPool.some(isExpansionCard)) {
+    agePool = expansionFirst(agePool, v.eras * v.agesPerEra, rng);
+    catPool = expansionFirst(catPool, v.eras, rng);
+  }
+  const ages = shuffle(agePool, rng).map(tag);
+  const cats = shuffle(catPool, rng).map(tag);
 
   const eraPiles = [];
   for (let e = 0; e < v.eras; e++) {

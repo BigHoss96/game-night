@@ -225,6 +225,7 @@ function renderSets() {
     host.appendChild(b);
   }
   const extras = SETS.filter((x) => !x.always && have.has(x.id));
+  if (S.sets.some((x) => x !== "base")) host.appendChild(el("div", "sets-note", "Expansion ages and catastrophes are used first."));
   if (extras.length > 1) {
     const allOn = extras.every((x) => S.sets.includes(x.id));
     const t = el("button", "opt-all", allOn ? "Back to the base game only" : "Add every expansion");
