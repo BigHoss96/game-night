@@ -953,6 +953,7 @@ function openCardSolo(card, { canPlay = false, canDiscard = false, why = null, n
       meta.appendChild(t);
     }
     if (card.points !== "" && card.points != null) meta.appendChild(el("span", "tag", `${lastMod(card, "points") != null ? faceValue(card) : card.points} pts`));
+    for (const c of classesOf(card)) meta.appendChild(el("span", "tag cls-tag", CLASS_LABEL[c] || c));
     if (card.set && card.set !== "base") meta.appendChild(el("span", "tag set", setName(card.set)));
     if (card.copyOf) meta.appendChild(el("span", "tag", `Copy of ${card.copyOf}`));
     for (const s of (card.subtype || "").split("|").map((x) => x.trim()).filter(Boolean)) {
@@ -1422,6 +1423,8 @@ function renderOpps(g, me) {
     const row = el("div", "opp-row");
     row.innerHTML = `<span><b>${faceScore(p)}</b> pts</span><span><b>${p.hand.length}</b> cards</span>`;
     txt.appendChild(row);
+    const tally = tallyText(p);
+    if (tally) txt.appendChild(el("div", "opp-cls", tally));
     const dots = el("div", "opp-dots");
     for (const c of p.traitPile.slice(-14)) {
       const d = el("i");
@@ -1438,6 +1441,9 @@ function renderOpps(g, me) {
 function openOpponent(p) {
   openSheet((body) => {
     header(body, p.name, `Gene pool ${p.genePool} · ${p.hand.length} in hand · ${faceScore(p)} face value`);
+    const strip = el("div", "cls-strip sheet-cls");
+    renderClassStrip(strip, p);
+    if (!strip.hidden) body.appendChild(strip);
     if (!p.traitPile.length) { body.appendChild(el("div", "empty", "No traits played yet.")); return; }
     const grid = el("div", "pick-grid");
     for (const c of p.traitPile) {
@@ -1588,6 +1594,8 @@ const COL_ORDER = ["Blue", "Green", "Colorless", "Purple", "Red"];
 
 function renderPile(g, me) {
   $("#pileN").textContent = `${faceScore(me)} pts`;
+  renderClassStrip($("#pileCls"), me);
+  $(".pile-head").classList.toggle("has-cls", !$("#pileCls").hidden);
   renderGenePool(g, me);
   const host = $("#pile");
   host.innerHTML = "";
@@ -1642,12 +1650,33 @@ function renderPile(g, me) {
   }
 }
 
-/** Little corner badges on a pile chip: attachments clipped on, cards suppressed under. */
+/** Class pills ("Fish 3", "Coral 1") for a pile; empty when it has no classed traits (#46). */
+function renderClassStrip(host, p) {
+  if (!host) return;
+  host.innerHTML = "";
+  const tally = classTally(p);
+  host.hidden = !tally.length;
+  for (const x of tally) {
+    const t = el("span", "cls-pill cls-" + x.cls, `${x.label} ${x.n}`);
+    host.appendChild(t);
+  }
+  host.setAttribute("aria-label", tally.map((x) => `${x.n} ${x.label}`).join(", "));
+}
+/** A tiny class tag ("Fish") for a card, or null if it has no class. */
+function classBadge(card) {
+  const cls = classesOf(card);
+  if (!cls.length) return null;
+  return el("span", "cls-pill cls-" + cls[0], cls.map((c) => CLASS_LABEL[c] || c).join("/"));
+}
+
+/** Little corner badges on a pile chip: class, attachments clipped on, cards suppressed under. */
 function chipBadges(node, owner, card) {
   const atts = attachmentsOn(owner, card);
   const under = underOf(card).length;
-  if (!atts.length && !under) return;
+  const cb = classBadge(card);
+  if (!atts.length && !under && !cb) return;
   const box = el("span", "chip-badges");
+  if (cb) box.appendChild(cb);
   // a paperclip for attachments, a face-down card for suppressed cards
   const CLIP = '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M7.5 3.2 4.3 6.4a1.2 1.2 0 0 0 1.7 1.7l3.5-3.5a2.2 2.2 0 0 0-3.1-3.1L2.8 5.1a3.2 3.2 0 0 0 4.5 4.5l2.6-2.6" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>';
   const DOWN = '<svg viewBox="0 0 12 12" aria-hidden="true"><rect x="2.5" y="1.5" width="7" height="9" rx="1.3" fill="currentColor"/><path d="M4.5 5h3M4.5 7h3" stroke="#140f3a" stroke-width="1"/></svg>';
@@ -1711,6 +1740,8 @@ function renderHand(g, me) {
     b.style.setProperty("--t", t.toFixed(2));
     b.style.setProperty("--d", (t * t * 0.9).toFixed(2));
     b.appendChild(el("span", "hc-sp"));
+    const hcb = classBadge(c);
+    if (hcb) { hcb.classList.add("hc-cls"); b.appendChild(hcb); }
     artInto(b, c, "hc-fb");
     b.addEventListener("click", () => openCard(c, {
       siblings: me.hand,

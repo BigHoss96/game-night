@@ -782,3 +782,36 @@ var __botRun = function (cards, seed, levels) {
   }
   console.log('Doomlings #45: expansion ages and catastrophes are dealt first');
 }
+
+// ---------------------------------------------------------------------------
+// #46: class counts (Fish/Coral/Shell…) and expansion scoring coverage.
+// ---------------------------------------------------------------------------
+{
+  const tagIt = vm.runInContext('(c) => tag(c)', ctx);
+  const classTally = vm.runInContext('classTally', ctx);
+  const tallyText = vm.runInContext('tallyText', ctx);
+  const EFFECTS = vm.runInContext('EFFECTS', ctx);
+  const keyOf = vm.runInContext('keyOf', ctx);
+  const cgCards = allCards.filter((c) => c.set === 'castleglass' && c.card_type === 'Trait');
+  const ofClass = (cls) => cgCards.filter((c) => c.collection.split('|').map((x) => x.trim()).includes(cls));
+  const [f1, f2] = ofClass('Fish'), [coral] = ofClass('Coral'), [shell] = ofClass('Shell');
+  const host = tagIt(f1);
+  host.under = [tagIt(shell)];                 // suppressed: not a trait, no class
+  const p = { traitPile: [host, tagIt(f2), tagIt(coral)] };
+  assert.deepStrictEqual([...classTally(p).map((x) => `${x.label} ${x.n}`)], ['Fish 2', 'Coral 1'], '#46 class tally');
+  assert.strictEqual(tallyText({ traitPile: cards.slice(0, 5).map(tagIt) }), '', '#46 base traits have no class');
+
+  // Mucous Coating: +3 with a Coral in your pile, 0 without.
+  const mucous = tagIt(cgCards.find((c) => c.name === 'MUCOUS COATING'));
+  const scoreOf = vm.runInContext(`(me, card) => { const g = { players: [me], log: [] }; const gen = EFFECTS[keyOf(card)].score(makeCtx(g, me, card, EFFECTS)); let r = gen.next(); while (!r.done) r = gen.next(); return r.value; }`, ctx);
+  const me = (pile) => ({ id: 0, name: 'A', hand: [], traitPile: pile, genePool: 5, flags: {} });
+  assert.strictEqual(scoreOf(me([mucous, tagIt(coral)]), mucous), 3, '#46 Mucous Coating with a Coral');
+  assert.strictEqual(scoreOf(me([mucous, tagIt(f2)]), mucous), 0, '#46 Mucous Coating without a Coral');
+
+  // Every expansion Drop of Life / World's End trait has scoring wired up.
+  const scored = (h) => h && (h.score || h.scoreOthers || h.worldsEnd || h.onWorldsEnd || h.hostMod);
+  const unscored = allCards.filter((c) => c.set !== 'base' && c.card_type === 'Trait' && /drop of life|world's end/i.test(c.subtype))
+    .filter((c) => !scored(EFFECTS[keyOf(c)])).map((c) => `${c.name} (${c.set})`);
+  assert.deepStrictEqual(unscored, [], '#46 expansion Drop of Life / World\'s End traits with no scoring: ' + unscored.join(', '));
+  console.log('Doomlings #46: class tally, Mucous Coating and expansion scoring coverage');
+}

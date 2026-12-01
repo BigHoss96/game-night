@@ -26,6 +26,14 @@
 const pileOf = (g, uid) => g.players.find((p) => p.traitPile.some((c) => c.uid === uid)) || null;
 const colourCount = (p, col) => p.traitPile.filter((c) => hasColour(c, col)).length;
 const classCount = (p, cls) => p.traitPile.filter((c) => hasClass(c, cls)).length;
+/** Short names for the card classes, as shown on the table (#46). */
+const CLASS_LABEL = { dinoling: "Dino", mythling: "Myth", techling: "Tech", fuzeling: "Fuzel", deepling: "Deep", moonling: "Moon", glitterling: "Glitter", fish: "Fish", coral: "Coral", shell: "Shell" };
+/** How many traits of each class are in a pile, counted the way scoring
+ *  counts them (classCount): changed classes count, suppressed cards don't. */
+function classTally(p) {
+  return CLASS_NAMES.map((cls) => ({ cls, label: CLASS_LABEL[cls] || cls, n: classCount(p, cls) })).filter((x) => x.n > 0);
+}
+const tallyText = (p) => classTally(p).map((x) => `${x.label} ${x.n}`).join(" · ");
 const coloursPresent = (p) => COLOURS4.filter((c) => colourCount(p, c) > 0);
 const isPositive = (c) => faceValue(c) > 0;
 const isNegative = (c) => faceValue(c) < 0;
