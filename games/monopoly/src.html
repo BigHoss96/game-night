@@ -182,7 +182,7 @@ const { esc, sleep, store } = TK;
 const M = MONO, S = M.SPACES, money = M.money;
 const SAVE = 'monopoly.save.v1', PREFS = 'monopoly.prefs.v1';
 let lastDice = [5, 2];
-let G = null, busy = false, speed = 1, bidAmt = 0, shownOffer = null, sheetOpen = null;
+let G = null, busy = false, skipping = false, speed = 1, bidAmt = 0, shownOffer = null, sheetOpen = null;
 const shown = {};    // where each token is drawn right now (lags the real position while it hops)
 
 // ---------- setup ----------
@@ -206,11 +206,14 @@ function setup() {
 }
 const humans = () => G.players.map((p, i) => p.bot ? -1 : i).filter(i => i >= 0);
 const pnp = () => humans().length > 1;
+// Every human has gone bankrupt and only bots are left (#48).
+const allHumansOut = () => humans().length > 0 && humans().every(i => G.players[i].out);
 const nameOf = i => G.players[i].bot || pnp() ? G.players[i].name : 'You';
 function save() { if (G && !G.over) store.set(SAVE, G); else store.del(SAVE); }
 function start() {
   $('#setup').hidden = true; $('#game').hidden = false;
   speed = { slow: 1.6, normal: 1, fast: 0.45 }[G.speed || 'normal'];
+  skipping = false;
   G.players.forEach((p, i) => shown[i] = p.pos);
   shownOffer = null;
   layout(); render(); step();
@@ -363,6 +366,8 @@ function actsHtml(a) {
   if (g.over) return `<div class="msg">${esc(g.players[g.winner].name)} wins!</div><div class="row"><button class="btn go" id="again">Play again</button><button class="btn alt" id="home">Menu</button></div>`;
   if (a == null) return '';
   const p = g.players[a], who = pnp() ? esc(p.name) + ': ' : '';
+  if (allHumansOut()) return `<div class="msg">${humans().length > 1 ? 'Everyone' : 'You'}'re out — the bots play on<small>${esc(g.players[g.turn].name)}'s turn</small></div>
+    <div class="row"><button class="btn go" id="skipEnd" ${skipping ? 'disabled' : ''}>${skipping ? 'Skipping…' : 'Skip to the end'}</button></div>`;
   if (p.bot || busy) {
     if (g.phase === 'auction' && g.auction) return auctionInfo() + `<div class="msg"><small>${esc(p.name)} is bidding…</small></div>`;
     return `<div class="msg">${esc(g.players[g.turn].name)}'s turn<small>${p.bot ? esc(p.name) + ' is thinking…' : ''}</small></div>`;
@@ -404,6 +409,7 @@ function auctionInfo() {
 function wireActs(a) {
   const on = (id, f) => { const el = $('#' + id); if (el) el.onclick = f; };
   on('again', () => rematch()); on('home', () => setup());
+  on('skipEnd', () => { skipping = true; speed = 0.02; render(); step(); });
   on('roll', () => doAct({ a: 'roll' }));
   on('payJail', () => doAct({ a: 'payJail' })); on('jailCard', () => doAct({ a: 'jailCard' }));
   on('buy', () => doAct({ a: 'buy' })); on('decline', () => doAct({ a: 'decline' }));
@@ -490,6 +496,12 @@ async function stepOnce() {
   if (busy || !G) return;
   const g = G;
   if (g.over) return gameOver();
+  if (skipping && allHumansOut()) {
+    M.playOut(g); skipping = false;
+    G.players.forEach((p, i) => shown[i] = p.pos); placeTokens();
+    lastSay = g.log[g.log.length - 1] || '';
+    return gameOver();
+  }
   const a = M.actor(g), p = g.players[a];
   if (!p.bot) {
     if (g.offer && shownOffer !== g.offer) { shownOffer = g.offer; offerSheet(); }

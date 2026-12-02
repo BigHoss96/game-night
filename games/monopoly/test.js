@@ -145,3 +145,29 @@ for (let n = 0; n < N; n++) {
 console.log(`monopoly: ${N} games, ${(turns / N).toFixed(0)} turns/game, ${(trades / N).toFixed(1)} trades/game, ${(auctions / N).toFixed(1)} auctions/game, wins ${JSON.stringify(wins)}`);
 assert(trades > N / 4, 'bots should trade now and then');
 assert(wins.hard + wins.normal > wins.easy * 1.5, 'smarter bots should win more');
+
+// ---------- #48: skip to the end once every human is bankrupt ----------
+{
+  let done = 0;
+  for (let n = 0; n < 20; n++) {
+    const ps = [{ name: 'Rob', bot: false }, ...P(3)];
+    const g = M.newGame(ps, { rounds: n % 2 ? 0 : 40 }, rng);
+    g.players[0].out = true; g.players[0].cash = 0;          // Rob went bankrupt on turn one
+    if (g.turn === 0) { g.turn = 1; }
+    const moves = M.playOut(g, rng);
+    assert(g.over, `#48 game ${n}: playOut did not finish the game`);
+    assert(moves > 0 && g.winner > 0 && !g.players[g.winner].out, `#48 game ${n}: a bot still standing wins`);
+    done++;
+  }
+  // A human still in the game is never played for.
+  const g = M.newGame([{ name: 'Rob', bot: false }, ...P(2)], {}, rng);
+  g.turn = 0; g.first = 0;
+  assert.strictEqual(M.playOut(g, rng), 0, '#48: playOut must not move for a human who is still playing');
+  assert(!g.over);
+  // The move cap calls the game for the richest bot.
+  const h = M.newGame([{ name: 'Rob', bot: false }, ...P(3)], {}, rng);
+  h.players[0].out = true; h.turn = 1; h.players[2].cash = 99999;
+  M.playOut(h, rng, 5);
+  assert(h.over && h.winner === 2, '#48: the move cap ends the game for the richest player');
+  console.log(`monopoly #48: ${done} games skipped to the end after the human went bankrupt`);
+}

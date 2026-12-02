@@ -729,9 +729,25 @@ function botAction(g, rng) {
 }
 // "Raise it for me": the bot's choice of what to sell or mortgage next (null when nothing is left)
 const autoRaise = (g, pi) => raiseStep(g, pi);
+// "Skip to the end": once every human is out, let the bots play the rest of the game at once.
+// Returns how many moves it took. A game that somehow never ends is called for the richest player.
+function playOut(g, rng, limit = 200000) {
+  let n = 0;
+  while (!g.over && n < limit) {
+    if (!g.players[actor(g)].bot) break;          // someone still has to play for themselves
+    const ev = act(g, botAction(g, rng), rng); n++;
+    if (ev[0] && ev[0].t === 'err' && g.phase === 'done') act(g, { a: 'end' }, rng);
+  }
+  if (!g.over && n >= limit) {
+    const live = alive(g), best = live.reduce((a, b) => worth(g, b) > worth(g, a) ? b : a);
+    g.over = true; g.phase = 'over'; g.winner = best; g.offer = null;
+    say(g, [], `${g.players[best].name} is the richest and wins!`, { t: 'over' });
+  }
+  return n;
+}
 
 const api = { SPACES, GROUPS, GROUP_OF, OWNABLE, CHANCE, CHEST, DEFAULTS, JAIL, JAIL_FINE, HOUSES, HOTELS, TOKENS, RR_RENT,
-  newGame, act, actor, botAction, botAccepts, autoRaise, rent, rentNow, worth, liquid, debtOf, owned, ownsGroup, groupBuilt,
+  newGame, act, actor, botAction, botAccepts, autoRaise, playOut, rent, rentNow, worth, liquid, debtOf, owned, ownsGroup, groupBuilt,
   canBuild, canSell, canMortgage, canUnmortgage, mortgageValue, unmortgageCost, tradeError, describe, alive, money, reserve };
 if (typeof module !== 'undefined') module.exports = api; else root.MONO = api;
 })(this);

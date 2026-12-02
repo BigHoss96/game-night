@@ -35,5 +35,6 @@
   {"date": "2026-11-30T03:15:40Z", "game": "tap4", "issue": 44, "text": "Tap 4: when you're Tapped Out and have a Tap In both in your hand and on your piles, you can now choose which one to use to cancel it."},
   {"date": "2026-12-01T03:16:10Z", "game": "doomlings", "issue": 45, "text": "Doomlings: when you turn on expansions, their ages and catastrophes are dealt first and base-game ones only fill the gaps, so you actually get to play them."},
   {"date": "2026-12-01T03:19:10Z", "game": "doomlings", "issue": 46, "text": "Doomlings: your traits, each opponent and every card now show their class, so you can see at a glance how many Fish, Corals and Shells (and Dinos, Myths and more) everyone has."},
-  {"date": "2026-12-02T03:17:10Z", "game": "doomlings", "issue": 47, "text": "Doomlings: Age of the Last Dragons now shows the cards you drew and the rest of your hand, so you can see what you are choosing to discard."}
+  {"date": "2026-12-02T03:17:10Z", "game": "doomlings", "issue": 47, "text": "Doomlings: Age of the Last Dragons now shows the cards you drew and the rest of your hand, so you can see what you are choosing to discard."},
+  {"date": "2026-12-02T03:18:35Z", "game": "monopoly", "issue": 48, "text": "Monopoly: if you go bankrupt while the bots play on, a Skip to the end button finishes the game right away and shows who won."}
 ]
