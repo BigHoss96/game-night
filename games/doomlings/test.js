@@ -815,3 +815,37 @@ var __botRun = function (cards, seed, levels) {
   assert.deepStrictEqual(unscored, [], '#46 expansion Drop of Life / World\'s End traits with no scoring: ' + unscored.join(', '));
   console.log('Doomlings #46: class tally, Mucous Coating and expansion scoring coverage');
 }
+
+// ---------------------------------------------------------------------------
+// #47: Age of the Last Dragons asks "discard the cards you drew, or the rest of
+// your hand?" — each option must carry those cards so the prompt can show them,
+// and the answer must discard exactly that group.
+// ---------------------------------------------------------------------------
+{
+  const pool = cards.concat(allCards.filter((c) => c.set === 'enderas'));
+  assert(pool.some((c) => c.name.toLowerCase() === 'age of the last dragons'), '#47: Age of the Last Dragons missing from Legends of Enderas');
+  const lastDragons = vm.runInContext(`(function (pool, answerWith, handSize) {
+    resetUids();
+    const g = dealGame(pool, { names: ['A', 'B'], seed: 47 });
+    const me = g.players[0];
+    while (me.hand.length > handSize) g.discard.unshift(me.hand.pop());
+    const before = me.hand.map((c) => c.uid);
+    const age = { ...pool.find((c) => c.name.toLowerCase() === 'age of the last dragons'), uid: 'forced-age' };
+    const gen = ageHandler(age).each(makeCtx(g, me, age, EFFECTS));
+    let r = gen.next(), req = null;
+    while (!r.done) { if (r.value && r.value.kind === 'choose') req = r.value; r = gen.next(r.value && r.value.kind === 'choose' ? r.value.options.find((o) => o.uid === answerWith) : undefined); }
+    return { req: JSON.parse(JSON.stringify(req)), before, hand: me.hand.map((c) => c.uid) };
+  })`, ctx);
+  for (const [answer, handSize] of [['new', 5], ['old', 5], ['old', 0]]) {
+    const { req, before, hand } = JSON.parse(JSON.stringify(lastDragons(pool, answer, handSize)));
+    assert(req, '#47: no choose prompt');
+    const opt = (u) => req.options.find((o) => o.uid === u);
+    assert.strictEqual(opt('new').cards.length, 3, '#47: the 3 drawn cards are passed with the option');
+    assert.deepStrictEqual(opt('old').cards, before, '#47: the rest of the hand is passed with the option');
+    assert(!opt('new').cards.some((u) => before.includes(u)), '#47: drawn cards are not the old hand');
+    assert.strictEqual(opt('new').name, 'The 3 you drew');
+    const kept = answer === 'new' ? before : opt('new').cards;
+    assert.deepStrictEqual(hand.slice().sort(), kept.slice().sort(), `#47: answering "${answer}" discarded the wrong cards`);
+  }
+  console.log('Doomlings #47: Age of the Last Dragons shows both groups and discards the chosen one');
+}

@@ -523,6 +523,11 @@ button.sc-row{width:100%;text-align:left}
 .ch-art img{width:100%;display:block}
 .ch-name{font-family:var(--display);font-size:18px;color:var(--ink)}
 .ch-eff{color:var(--text-2);font-size:13px;line-height:1.45;margin-top:3px}
+.ch-body{flex:1;min-width:0}
+.ch-strip{display:flex;gap:6px;margin-top:8px;padding-bottom:2px}
+.ch-thumb{position:relative;flex:0 0 auto;width:56px;border-radius:6px;overflow:hidden;border:2px solid var(--ink);background:var(--mat)}
+.ch-thumb img{width:100%;display:block}
+.ch-none{color:var(--text-2);font-size:13px;font-style:italic}
 .piles{margin-top:18px;padding-top:12px;border-top:2px dashed var(--stock-line);display:grid;gap:12px}
 .piles-p b{font-family:var(--display);font-weight:400;font-size:16px;color:var(--ink)}
 .piles-p .mono{color:var(--text-2);margin-left:6px}
@@ -6953,7 +6958,12 @@ Object.assign(AGES, {
       const before = ctx.me.hand.slice();
       const drawn = ctx.draw(3);
       if (!drawn.length) return;
-      const pick = yield* askChoice(ctx, "Age of the Last Dragons — you drew 3. Discard…", [{ uid: "new", name: "The 3 you drew" }, { uid: "old", name: "Everything else in your hand" }]);
+      const n = drawn.length, m = before.length;
+      // Each option carries the uids of the cards it stands for, so the prompt can show them (#47).
+      const pick = yield* askChoice(ctx, `Age of the Last Dragons — you drew ${n}. Discard…`, [
+        { uid: "new", name: n === 1 ? "The card you drew" : `The ${n} you drew`, cards: drawn.map((c) => c.uid) },
+        { uid: "old", name: m ? `Your other ${m === 1 ? "card" : m + " cards"}` : "Your other cards (you had none)", cards: before.map((c) => c.uid) },
+      ]);
       for (const c of pick === "new" ? drawn : before) discardFromHand(ctx.g, ctx.me, c.uid);
     },
   },
@@ -8900,13 +8910,33 @@ function promptChoose(req) {
       const card = cards.get(o.uid) || { name: o.name, image_url: "", effect: o.effect };
       const row = el("button", "ch-row");
       row.dataset.uid = o.uid;
-      const art = el("div", "ch-art");
-      artInto(art, card, "pick-fb");
-      infoDot(art, card);
-      row.appendChild(art);
-      const txt = el("div");
+      const isGroup = Array.isArray(o.cards);
+      if (!isGroup) {
+        const art = el("div", "ch-art");
+        artInto(art, card, "pick-fb");
+        infoDot(art, card);
+        row.appendChild(art);
+      }
+      const txt = el("div", isGroup ? "ch-body" : null);
       txt.appendChild(el("div", "ch-name", card.name));
       if (card.effect) txt.appendChild(el("div", "ch-eff", card.effect));
+      // An option that stands for a group of cards (Age of the Last Dragons: "the
+      // 3 you drew" / "your other cards") shows them; tap a card to read it (#47).
+      if (isGroup) {
+        const group = lookupCards(o.cards);
+        const strip = el("div", "ch-strip scroll-x");
+        if (!group.length) strip.appendChild(el("div", "ch-none", "No cards"));
+        for (const c of group) {
+          const t = el("span", "ch-thumb");
+          t.setAttribute("role", "button");
+          t.setAttribute("aria-label", `Read ${c.name}`);
+          t.style.setProperty("--c", hueOf(c));
+          artInto(t, c, "ph-fb");
+          t.addEventListener("click", (e) => { e.stopPropagation(); e.preventDefault(); peek(c); });
+          strip.appendChild(t);
+        }
+        txt.appendChild(strip);
+      }
       row.appendChild(txt);
       row.addEventListener("click", () => {
         picked = o;

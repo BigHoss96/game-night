@@ -813,13 +813,33 @@ function promptChoose(req) {
       const card = cards.get(o.uid) || { name: o.name, image_url: "", effect: o.effect };
       const row = el("button", "ch-row");
       row.dataset.uid = o.uid;
-      const art = el("div", "ch-art");
-      artInto(art, card, "pick-fb");
-      infoDot(art, card);
-      row.appendChild(art);
-      const txt = el("div");
+      const isGroup = Array.isArray(o.cards);
+      if (!isGroup) {
+        const art = el("div", "ch-art");
+        artInto(art, card, "pick-fb");
+        infoDot(art, card);
+        row.appendChild(art);
+      }
+      const txt = el("div", isGroup ? "ch-body" : null);
       txt.appendChild(el("div", "ch-name", card.name));
       if (card.effect) txt.appendChild(el("div", "ch-eff", card.effect));
+      // An option that stands for a group of cards (Age of the Last Dragons: "the
+      // 3 you drew" / "your other cards") shows them; tap a card to read it (#47).
+      if (isGroup) {
+        const group = lookupCards(o.cards);
+        const strip = el("div", "ch-strip scroll-x");
+        if (!group.length) strip.appendChild(el("div", "ch-none", "No cards"));
+        for (const c of group) {
+          const t = el("span", "ch-thumb");
+          t.setAttribute("role", "button");
+          t.setAttribute("aria-label", `Read ${c.name}`);
+          t.style.setProperty("--c", hueOf(c));
+          artInto(t, c, "ph-fb");
+          t.addEventListener("click", (e) => { e.stopPropagation(); e.preventDefault(); peek(c); });
+          strip.appendChild(t);
+        }
+        txt.appendChild(strip);
+      }
       row.appendChild(txt);
       row.addEventListener("click", () => {
         picked = o;

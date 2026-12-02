@@ -789,7 +789,12 @@ Object.assign(AGES, {
       const before = ctx.me.hand.slice();
       const drawn = ctx.draw(3);
       if (!drawn.length) return;
-      const pick = yield* askChoice(ctx, "Age of the Last Dragons — you drew 3. Discard…", [{ uid: "new", name: "The 3 you drew" }, { uid: "old", name: "Everything else in your hand" }]);
+      const n = drawn.length, m = before.length;
+      // Each option carries the uids of the cards it stands for, so the prompt can show them (#47).
+      const pick = yield* askChoice(ctx, `Age of the Last Dragons — you drew ${n}. Discard…`, [
+        { uid: "new", name: n === 1 ? "The card you drew" : `The ${n} you drew`, cards: drawn.map((c) => c.uid) },
+        { uid: "old", name: m ? `Your other ${m === 1 ? "card" : m + " cards"}` : "Your other cards (you had none)", cards: before.map((c) => c.uid) },
+      ]);
       for (const c of pick === "new" ? drawn : before) discardFromHand(ctx.g, ctx.me, c.uid);
     },
   },
