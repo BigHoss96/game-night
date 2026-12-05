@@ -58,3 +58,21 @@ console.log('site checks passed (' + log.length + ' changelog entries)');
     assert(names.every(n => n.length <= 12), 'bot name too long: ' + names);
   }
 }
+
+// Every inline <script> in every game page must at least parse (the engine tests never load the UI,
+// so a typo in a page's script would otherwise only show up on a phone as a dead screen)
+{
+  const vm = require('vm');
+  const pages = fs.readdirSync(path.join(root, 'games')).flatMap(g => ['src.html', 'index.html'].map(f => path.join('games', g, f)))
+    .concat(['index.html', 'testing.html', 'issues.html', 'classic.html'].map(f => path.join('site', f)))
+    .filter(f => fs.existsSync(path.join(root, f)));
+  let n = 0;
+  for (const f of pages) {
+    const html = fs.readFileSync(path.join(root, f), 'utf8');
+    for (const m of html.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/gi)) {
+      try { new vm.Script(m[1], { filename: f }); n++; }
+      catch (e) { assert.fail(`${f}: script does not parse: ${e.message}`); }
+    }
+  }
+  console.log(`page scripts parse (${n} scripts in ${pages.length} pages)`);
+}

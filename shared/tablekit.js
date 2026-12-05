@@ -38,6 +38,27 @@ html.gn-desktop .tk-scrim{align-items:center}html.gn-desktop .tk-sheet{border-ra
 .tk-fly{position:fixed;left:0;top:0;z-index:65;pointer-events:none;will-change:transform}
 .tk-rank{display:flex;justify-content:space-between;padding:10px 4px;border-bottom:1px solid var(--tk-line);font-size:18px;font-weight:800}
 .tk-rank:first-of-type{color:#2f9a5a}
+/* setup rows: label beside its control, so the whole screen fits a phone without scrolling */
+.tk-row{display:grid;grid-template-columns:92px 1fr;align-items:center;gap:6px 10px;margin:8px 0}
+.tk-row .tk-f{margin:0}
+.tk-row .tk-note{grid-column:1/-1;color:var(--tk-mute);font-size:13px;line-height:1.35}
+.tk-more{margin-top:10px;border-top:1px solid var(--tk-line)}
+.tk-more>summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;padding:12px 2px 4px;font-weight:800}
+.tk-more>summary::-webkit-details-marker{display:none}
+.tk-more>summary:after{content:'▾';font-size:18px;transition:transform .2s}
+.tk-more[open]>summary:after{transform:rotate(180deg)}
+.tk-more>summary small{font-weight:600;color:var(--tk-mute);font-size:13px;margin-left:auto;margin-right:8px}
+.tk-foot{display:flex;gap:6px;margin-top:10px}
+.tk-foot .tk-ghost{margin:0;flex:1;padding:11px 4px;font-size:14px;white-space:nowrap}
+html.gn-mobile .tk-wrap{padding:8px 12px 20px}
+html.gn-mobile .tk-logo{font-size:clamp(36px,11vw,46px)!important;margin:6px 0 2px!important}
+html.gn-mobile .tk-tag{font-size:14px;margin-bottom:8px;line-height:1.3}
+html.gn-mobile .tk-panel{padding:10px 12px;margin:8px 0}
+html.gn-mobile .tk-panel h3{font-size:17px;margin:0 0 2px}
+html.gn-mobile .tk-seg button{padding:9px 2px;min-height:40px;font-size:15px}
+html.gn-mobile .tk-in{padding:9px 11px;margin:0}
+html.gn-mobile .tk-go{position:sticky;bottom:calc(8px + env(safe-area-inset-bottom));z-index:5}
+@media (max-height:600px){html.gn-mobile .tk-tag{display:none}html.gn-mobile .tk-logo{font-size:34px!important}}
 `;
 function css() { if (document.getElementById('tk-css')) return; const s = document.createElement('style'); s.id = 'tk-css'; s.textContent = CSS; document.head.insertBefore(s, document.head.firstChild); }   // first, so each game's own styles can restyle the kit
 const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -67,7 +88,7 @@ function setup(cfg) {
   const save = () => store.set(cfg.prefsKey, prefs);
   const opt = o => o.type === 'toggle'
     ? `<div class="tk-tog"><div><b>${esc(o.label)}</b>${o.desc ? `<small>${esc(o.desc)}</small>` : ''}</div><button class="tk-sw ${prefs[o.key] ? 'on' : ''}" data-opt="${o.key}" aria-label="${esc(o.label)}"></button></div>`
-    : `<label class="tk-f">${esc(o.label)}</label><div class="tk-seg" data-optseg="${o.key}">${o.choices.map(([v, l]) => `<button data-v="${v}" class="${String(prefs[o.key]) === String(v) ? 'on' : ''}">${esc(l)}</button>`).join('')}</div>${o.desc ? `<div class="small" style="color:var(--tk-mute);font-size:13px;margin-top:4px">${esc(o.desc)}</div>` : ''}`;
+    : `<div class="tk-row"><label class="tk-f">${esc(o.label)}</label><div class="tk-seg" data-optseg="${o.key}">${o.choices.map(([v, l]) => `<button data-v="${v}" class="${String(prefs[o.key]) === String(v) ? 'on' : ''}">${esc(l)}</button>`).join('')}</div>${o.desc ? `<div class="tk-note">${esc(o.desc)}</div>` : ''}</div>`;
   const groups = {};
   (cfg.options || []).forEach(o => { const g = o.group || 'Options'; (groups[g] = groups[g] || []).push(o); });
   cfg.el.innerHTML = `<div class="tk-wrap">
@@ -75,17 +96,18 @@ function setup(cfg) {
     ${cfg.resume ? `<div class="tk-panel"><h3>Game in progress</h3><div style="color:var(--tk-mute);font-size:14px">${esc(cfg.resume.text)}</div><button class="tk-big" id="tkResume">Continue</button></div>` : ''}
     <div class="tk-panel">
       <h3>New game</h3>
-      <div${cfg.botsOnly ? ' hidden' : ''}><label class="tk-f">Mode</label><div class="tk-seg" id="tkMode"><button data-v="bots">Vs bots</button><button data-v="pnp">Pass &amp; play</button></div></div>
-      <label class="tk-f">Players</label><div class="tk-seg" id="tkCount"></div>
-      <div id="tkLvl"><label class="tk-f">Bot difficulty</label><div class="tk-seg" id="tkLevel"><button data-v="easy">Easy</button><button data-v="normal">Normal</button><button data-v="hard">Hard</button></div></div>
+      <div class="tk-row"${cfg.botsOnly ? ' hidden' : ''}><label class="tk-f">Mode</label><div class="tk-seg" id="tkMode"><button data-v="bots">Vs bots</button><button data-v="pnp">Pass &amp; play</button></div></div>
+      <div class="tk-row"><label class="tk-f">Players</label><div class="tk-seg" id="tkCount"></div></div>
+      <div class="tk-row" id="tkLvl"><label class="tk-f">Bots</label><div class="tk-seg" id="tkLevel"><button data-v="easy">Easy</button><button data-v="normal">Normal</button><button data-v="hard">Hard</button></div></div>
       <div id="tkNames"></div>
-      ${Object.entries(groups).map(([g, os]) => `<label class="tk-f">${esc(g)}</label>${os.map(opt).join('')}`).join('')}
-      <button class="tk-big" id="tkGo">${esc(cfg.goLabel || 'Deal')}</button>
+      ${(cfg.options || []).length ? `<details class="tk-more" id="tkMore"><summary>Options${Object.keys(groups).length > 1 || !groups.Options ? ' &amp; house rules' : ''}<small id="tkMoreSum"></small></summary>
+        ${Object.entries(groups).map(([g, os]) => `${Object.keys(groups).length > 1 ? `<label class="tk-f">${esc(g)}</label>` : ''}${os.map(opt).join('')}`).join('')}</details>` : ''}
+      <button class="tk-big tk-go" id="tkGo">${esc(cfg.goLabel || 'Deal')}</button>
     </div>
     ${cfg.extra || ''}
-    <button class="tk-ghost" id="tkRules">How to play</button>
+    <div class="tk-foot"><button class="tk-ghost" id="tkRules">How to play</button>
     ${(location.protocol.startsWith('http')) ? '<a class="tk-ghost" href="../index.html">← All games</a>' : ''}
-    ${root.GNReport ? '<button class="tk-ghost" id="tkBug">⚑ Report a bug</button>' : ''}
+    ${root.GNReport ? '<button class="tk-ghost" id="tkBug">⚑ Report bug</button>' : ''}</div>
   </div>`;
   const $ = s => cfg.el.querySelector(s);
   const draw = () => {
@@ -95,16 +117,25 @@ function setup(cfg) {
     $('#tkLevel').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === prefs.level));
     $('#tkLvl').style.display = prefs.mode === 'bots' ? '' : 'none';
     const n = prefs.mode === 'bots' ? 1 : prefs.count;
-    $('#tkNames').innerHTML = `<label class="tk-f">${n > 1 ? 'Names' : 'Your name'}</label>` + Array.from({ length: n }, (_, i) =>
-      `<input class="tk-in" data-nm="${i}" maxlength="12" placeholder="${n > 1 ? 'Player ' + (i + 1) : 'You'}" value="${esc(prefs.names[i] || '')}">`).join('')
-      + (prefs.mode === 'bots' ? `<div style="color:var(--tk-mute);font-size:13px">${prefs.count - 1} bot${prefs.count > 2 ? 's' : ''}, named fresh each game</div>` : '');
+    const inp = i => `<input class="tk-in" data-nm="${i}" maxlength="12" placeholder="${n > 1 ? 'Player ' + (i + 1) : 'You'}" value="${esc(prefs.names[i] || '')}">`;
+    $('#tkNames').innerHTML = n > 1
+      ? `<label class="tk-f" style="margin:10px 0 6px">Names</label><div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">${Array.from({ length: n }, (_, i) => inp(i)).join('')}</div>`
+      : `<div class="tk-row"><label class="tk-f">Your name</label>${inp(0)}${prefs.mode === 'bots' ? `<div class="tk-note">${prefs.count - 1} bot${prefs.count > 2 ? 's' : ''}, named fresh each game</div>` : ''}</div>`;
     cfg.el.querySelectorAll('[data-nm]').forEach(inp => inp.oninput = () => { prefs.names[+inp.dataset.nm] = inp.value; save(); });
   };
   const seg = (id, key, num) => $(id).onclick = e => { const b = e.target.closest('button'); if (!b) return; prefs[key] = num ? +b.dataset.v : b.dataset.v; save(); draw(); };
   seg('#tkMode', 'mode'); seg('#tkCount', 'count', true); seg('#tkLevel', 'level');
   cfg.el.querySelectorAll('[data-opt]').forEach(b => b.onclick = () => { const k = b.dataset.opt; prefs[k] = !prefs[k]; b.classList.toggle('on', prefs[k]); save(); });
   cfg.el.querySelectorAll('[data-optseg]').forEach(sg => sg.onclick = e => { const b = e.target.closest('button'); if (!b) return; const k = sg.dataset.optseg; const v = b.dataset.v; prefs[k] = isNaN(+v) ? v : +v; sg.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); save(); });
-  draw();
+  const sumOpts = () => {
+    const el = $('#tkMoreSum'); if (!el) return;
+    const on = (cfg.options || []).filter(o => o.type === 'toggle' && prefs[o.key]).length;
+    const segs = (cfg.options || []).filter(o => o.type !== 'toggle').map(o => (o.choices.find(([v]) => String(v) === String(prefs[o.key])) || [])[1]).filter(Boolean);
+    el.textContent = segs.slice(0, 2).join(' · ') + (on ? (segs.length ? ' · ' : '') + on + ' on' : '');
+  };
+  cfg.el.addEventListener('click', () => setTimeout(sumOpts));
+  if ($('#tkMore') && root.GNLayout && root.GNLayout.desktop) $('#tkMore').open = true;
+  draw(); sumOpts();
   $('#tkGo').onclick = () => {
     const nm = i => String(prefs.names[i] || '').trim();
     const ps = prefs.mode === 'bots'

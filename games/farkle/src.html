@@ -162,23 +162,24 @@ function setup() {
   $('#app').innerHTML = `
     <div class="logo">FARKLE</div><div class="tag">Push your luck. Don't get greedy.</div>
     ${saved && !saved.over ? `<div class="panel"><h3>Game in progress</h3><div class="small">${saved.players.map(p => esc(p.name) + ' ' + fmt(p.score)).join(' · ')}</div><button class="big bank" id="resume">Continue</button></div>` : ''}
-    <div class="panel">
+    <div class="panel gn-setup">
       <h3>New game</h3>
       <label class="f">Mode</label><div class="seg" id="mode"><button data-v="bots">Vs bots</button><button data-v="pnp">Pass &amp; play</button></div>
       <label class="f">Players</label><div class="seg" id="count"></div>
-      <div id="lvlRow"><label class="f">Bot difficulty</label><div class="seg" id="level"><button data-v="easy">Easy</button><button data-v="normal">Normal</button><button data-v="hard">Hard</button></div></div>
+      <div id="lvlRow"><label class="f">Bots</label><div class="seg" id="level"><button data-v="easy">Easy</button><button data-v="normal">Normal</button><button data-v="hard">Hard</button></div></div>
       <div id="names"></div>
       <label class="f">Play to</label><div class="seg" id="target"><button data-v="5000">5,000</button><button data-v="10000">10,000</button></div>
-      <label class="f">House rules</label>
+      <details class="gn-more" id="more"><summary>House rules<small id="moreSum"></small></summary>
       ${tog('entry', '500 to get on the board', 'Your first bank must be at least 500')}
       ${tog('final', 'Final round', 'When someone hits the target, everyone else gets one last turn')}
       ${tog('hot', 'Hot dice', 'Score all six dice and you may roll all six again')}
       ${tog('three', 'Three farkles = −1,000', 'Three farkles in a row costs 1,000')}
       ${tog('sound', 'Sound', 'Dice clacks')}
+      </details>
       <button class="big" id="go">Play</button>
     </div>
-    <div class="ghost" style="display:flex;gap:8px;background:none;padding:0"><button class="ghost" id="rules">How to play</button><button class="ghost" id="chart">Scoring</button></div>
-    ${window.GNReport ? '<button class="ghost" onclick="GNReport.open()">⚑ Report a bug</button>' : ''}`;
+    <div class="gn-foot"><button class="ghost" id="rules">How to play</button><button class="ghost" id="chart">Scoring</button>
+    ${window.GNReport ? '<button class="ghost" onclick="GNReport.open()">⚑ Report bug</button>' : ''}</div>`;
   const seg = (id, key) => { const el = $('#' + id); const sync = () => el.querySelectorAll('button').forEach(b => b.classList.toggle('on', String(prefs[key]) === b.dataset.v)); el.onclick = e => { const b = e.target.closest('button'); if (!b) return; prefs[key] = isNaN(+b.dataset.v) ? b.dataset.v : +b.dataset.v; sync(); store.set(PREFS, prefs); }; sync(); };
   // Mode + Players + one bot difficulty; bots are named fresh each game, people type their names
   const playSetup = () => {
@@ -189,14 +190,17 @@ function setup() {
     $('#level').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === prefs.level));
     $('#lvlRow').style.display = prefs.mode === 'bots' && prefs.count > 1 ? '' : 'none';
     const n = prefs.mode === 'bots' ? 1 : prefs.count;
-    $('#names').innerHTML = `<label class="f">${n > 1 ? 'Names' : 'Your name'}</label>` + Array.from({ length: n }, (_, i) => `<input type="text" data-nm="${i}" maxlength="14" placeholder="${n > 1 ? 'Player ' + (i + 1) : 'You'}" value="${esc(prefs.names[i] || '')}" style="margin-bottom:6px">`).join('');
+    $('#names').innerHTML = Array.from({ length: n }, (_, i) => `<label class="f">${n > 1 ? 'Player ' + (i + 1) : 'Your name'}</label><input type="text" data-nm="${i}" maxlength="14" placeholder="${n > 1 ? 'Player ' + (i + 1) : 'You'}" value="${esc(prefs.names[i] || '')}" style="margin-bottom:6px">`).join('');
     document.querySelectorAll('[data-nm]').forEach(inp => inp.oninput = () => { prefs.names[+inp.dataset.nm] = inp.value; store.set(PREFS, prefs); });
   };
   const pick = (id, key, num) => $('#' + id).onclick = e => { const b = e.target.closest('button'); if (!b) return; prefs[key] = num ? +b.dataset.v : b.dataset.v; store.set(PREFS, prefs); playSetup(); };
   pick('mode', 'mode'); pick('count', 'count', true); pick('level', 'level');
   playSetup();
    seg('target', 'target');
-  document.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { const k = b.dataset.t; prefs[k] = !prefs[k]; b.classList.toggle('on', prefs[k]); store.set(PREFS, prefs); Dice3D.sound = prefs.sound; });
+  const moreSum = () => { const n = ['entry', 'final', 'hot', 'three'].filter(k => prefs[k]).length; $('#moreSum').textContent = `${n} of 4 on${prefs.sound ? '' : ' · sound off'}`; };
+  if (window.GNLayout && GNLayout.desktop) $('#more').open = true;
+  moreSum();
+  document.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { const k = b.dataset.t; prefs[k] = !prefs[k]; b.classList.toggle('on', prefs[k]); store.set(PREFS, prefs); Dice3D.sound = prefs.sound; moreSum(); });
   $('#go').onclick = () => {
     const nm = i => String(prefs.names[i] || '').trim();
     const ps = prefs.mode === 'bots'
@@ -223,7 +227,8 @@ function startGame() {
     <div class="status" id="status"></div>
     <div class="chart" id="pts"></div>`;
   const desk = document.documentElement.classList.contains('gn-desktop');
-  tray = Dice3D.create($('#tray'), desk ? { count: 6, railLabel: 'set aside' } : { count: 6, railLabel: 'set aside', ratio: 0.4, rows: 3.2 });
+  // short phones get a shallower dice tray so the scoring chart still fits
+  tray = Dice3D.create($('#tray'), desk ? { count: 6, railLabel: 'set aside' } : (innerHeight < 720 ? { count: 6, railLabel: 'set aside', ratio: 0.3, rows: 2.4 } : { count: 6, railLabel: 'set aside', ratio: 0.4, rows: 3.2 }));
   tray.onTap = tap;
   sel = [];
   syncTray(false);

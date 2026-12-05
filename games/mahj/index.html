@@ -682,7 +682,7 @@ function sizeHand(){
   const n=Math.max(14,S?S.hands[0].length:14);let w;
   let pw;
   if(land){w=Math.floor((VW()-28)/n);w=Math.min(w,64,Math.floor(VH()*0.15));pw=Math.max(22,Math.min(30,Math.floor(VH()*0.075)));}
-  else{w=Math.min(60,Math.floor((Math.min(VW(),620)-22)/7));pw=Math.max(26,Math.min(34,Math.floor((Math.min(VW(),620)-30)/12)));}
+  else{const he=$('hand'),hcs=he&&getComputedStyle(he),hw=he&&he.clientWidth?he.clientWidth-parseFloat(hcs.paddingLeft)-parseFloat(hcs.paddingRight):(Math.min(VW(),620)-22);w=Math.min(60,Math.floor(Math.min(hw,620)/7));/* measure the real hand width so 7 tiles always fit a row */pw=Math.max(26,Math.min(34,Math.floor((Math.min(VW(),620)-30)/12)));}
   document.documentElement.style.setProperty('--hw',w+'px');document.documentElement.style.setProperty('--pw',pw+'px');
 }
 addEventListener('resize',()=>{sizeHand();if(S)render();});

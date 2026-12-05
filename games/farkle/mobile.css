@@ -1,0 +1,20 @@
+/* Farkle on phones: smaller title so the setup fits one screen */
+html.gn-mobile .logo{font-size:clamp(36px,11vw,46px);margin:6px 0 0}
+html.gn-mobile .tag{margin-bottom:8px;font-size:15px}
+html.gn-mobile .panel{padding:10px 12px;margin:8px 0}
+html.gn-mobile .wrap{padding-top:6px;padding-bottom:16px}
+html.gn-mobile .gn-more .tog small{font-size:13px;line-height:1.3}
+@media (max-height:600px){html.gn-mobile .tag{display:none}}
+/* In play: dice, buttons and the scoring chart on one screen */
+html.gn-mobile .pl{padding:5px 9px}
+html.gn-mobile .pl .s{font-size:19px;line-height:1.1}
+html.gn-mobile .pl .x{font-size:12px}
+html.gn-mobile .turn{margin-top:6px}
+html.gn-mobile .sel{min-height:0;margin:2px 0}
+html.gn-mobile .sel:empty{display:none}
+html.gn-mobile .chart{gap:3px}
+html.gn-mobile .chart div{padding:3px 8px;font-size:14px}
+html.gn-mobile .chart div b{font-size:14px}
+html.gn-mobile .chart .cap{font-size:13px}
+html.gn-mobile .status{margin-top:4px}
+@media (max-height:600px){html.gn-mobile .turn .pts{font-size:24px}html.gn-mobile .chart div{padding:2px 8px}}
