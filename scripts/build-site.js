@@ -68,6 +68,9 @@ const layoutTags = g => `<script>window.GN_FIT=${JSON.stringify(g.fit || null)};
 // GNMotion helpers, for every game but Doomlings (which bundles its own copy).
 const MOTION_TAGS = `<script>${read('shared/vendor/gsap.min.js')}\n${read('shared/vendor/Flip.min.js')}\n${read('shared/motion.js')}</script>\n`;
 const desktopCss = g => { const f = `games/${g.id}/desktop.css`; return fs.existsSync(path.join(root, f)) ? `<style>\n${read(f)}</style>\n` : ''; };
+// Phone baseline (shared/mobile.css, all scoped to html.gn-mobile) + each game's games/<id>/mobile.css
+const MOBILE_CSS = read('shared/mobile.css');
+const mobileCss = g => { const f = `games/${g.id}/mobile.css`; return `<style>\n${MOBILE_CSS}${fs.existsSync(path.join(root, f)) ? read(f) : ''}</style>\n`; };
 
 fs.rmSync(out, { recursive: true, force: true });
 fs.mkdirSync(path.join(out, 'icons'), { recursive: true });
@@ -87,7 +90,7 @@ for (const g of GAMES) {
   let html = g.build();
   const head = (g.testing ? NOINDEX : '') + layoutTags(g) + (g.id.startsWith('doomlings') ? '' : MOTION_TAGS) + reportTags(g.id, '../') + `<link rel="manifest" href="manifest.webmanifest">\n<link rel="icon" href="../icons/${g.id}-192.png">\n<link rel="apple-touch-icon" href="../icons/${g.id}-180.png">\n`;
   html = html.replace(/<\/title>/i, m => m + '\n' + head);
-  html = html.replace(/<\/head>/i, m => desktopCss(g) + m);   // after the game's own styles so desktop rules win
+  html = html.replace(/<\/head>/i, m => mobileCss(g) + desktopCss(g) + m);   // after the game's own styles so desktop rules win
   // "Continue" on the home page links to <game>/index.html#continue: press the game's own resume button
   const cont = `<script>(function(){if(location.hash!=='#continue')return;history.replaceState(null,'',location.pathname+location.search);var n=0;(function go(){var b=document.querySelector('#tkResume,#resume,#resumeBtn');if(b)b.click();else if(++n<40)setTimeout(go,50);})();})();</script>\n`;
   const sw = cont + `<script>if('serviceWorker' in navigator && location.protocol.startsWith('http'))navigator.serviceWorker.register('../sw.js',{scope:'../'}).catch(()=>{});</script>\n`;

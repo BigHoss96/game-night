@@ -36,5 +36,12 @@
   {"date": "2026-12-01T03:16:10Z", "game": "doomlings", "issue": 45, "text": "Doomlings: when you turn on expansions, their ages and catastrophes are dealt first and base-game ones only fill the gaps, so you actually get to play them."},
   {"date": "2026-12-01T03:19:10Z", "game": "doomlings", "issue": 46, "text": "Doomlings: your traits, each opponent and every card now show their class, so you can see at a glance how many Fish, Corals and Shells (and Dinos, Myths and more) everyone has."},
   {"date": "2026-12-02T03:17:10Z", "game": "doomlings", "issue": 47, "text": "Doomlings: Age of the Last Dragons now shows the cards you drew and the rest of your hand, so you can see what you are choosing to discard."},
-  {"date": "2026-12-02T03:18:35Z", "game": "monopoly", "issue": 48, "text": "Monopoly: if you go bankrupt while the bots play on, a Skip to the end button finishes the game right away and shows who won."}
+  {"date": "2026-12-02T03:18:35Z", "game": "monopoly", "issue": 48, "text": "Monopoly: if you go bankrupt while the bots play on, a Skip to the end button finishes the game right away and shows who won."},
+  {"date": "2026-12-05T14:18:37Z", "game": "uno", "text": "Uno, Phase 10, Skip-Bo, Monopoly and Bananagrams: the new-game screen now fits on one phone screen, with options and house rules tucked into a section you can open."},
+  {"date": "2026-12-05T14:18:37Z", "game": "yahtzee", "text": "Yahtzee: the setup screen fits a phone without scrolling, and the whole scorecard stays on screen with the dice, even on small iPhones."},
+  {"date": "2026-12-05T14:18:37Z", "game": "farkle", "text": "Farkle: the setup screen fits a phone, house rules fold away, and the scoring chart stays on screen with the dice on smaller phones."},
+  {"date": "2026-12-05T14:18:37Z", "game": "paydirt", "text": "Paydirt: the setup menu is more compact and easier to read on phones."},
+  {"date": "2026-12-05T14:18:37Z", "game": "tap4", "text": "Tap 4: on phones the top opponent is no longer cut off at the edge of the table, and the stack stays clear of your hand on small screens."},
+  {"date": "2026-12-05T14:18:37Z", "game": "mahj", "text": "Mahj: your hand fits in two rows of seven on phones, so the table fits on screen."},
+  {"date": "2026-12-05T14:18:37Z", "game": "monopoly", "text": "Monopoly: bigger lettering on the board and a slimmer player strip on phones, so everything fits without scrolling."}
 ]

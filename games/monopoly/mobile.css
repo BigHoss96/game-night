@@ -1,0 +1,19 @@
+/* Monopoly on phones: bigger board lettering (tap any space for the full deed), and the player
+   cards squeezed into one strip so the board, players and actions fit without scrolling. */
+html.gn-mobile .t .nm{font-size:calc(var(--c) * .23);letter-spacing:-.02em;line-height:1.02}
+html.gn-mobile .t.N .nm,html.gn-mobile .t.S .nm{white-space:normal;overflow-wrap:normal;letter-spacing:-.045em}
+html.gn-mobile .t .pr{font-size:calc(var(--c) * .23);color:#334}
+html.gn-mobile .t.W .ic,html.gn-mobile .t.E .ic{display:none}
+html.gn-mobile .main{gap:6px}
+html.gn-mobile .players{flex-wrap:nowrap;gap:4px}
+html.gn-mobile .pl{flex:1 1 0;min-width:0;max-width:none;padding:4px 6px}
+html.gn-mobile .pl::after{width:12px;height:12px;right:4px;top:4px}
+html.gn-mobile .pl .n{font-size:13px;gap:4px}
+html.gn-mobile .pl .n i{width:9px;height:9px;border-width:1.5px}
+html.gn-mobile .pl .m{font-size:16px;white-space:nowrap}
+html.gn-mobile .pl .m small{display:block;font-size:12px;line-height:1.1}
+html.gn-mobile .players:has(.pl:nth-child(5)){flex-wrap:wrap}
+html.gn-mobile .players:has(.pl:nth-child(5)) .pl{flex:1 1 30%}
+html.gn-mobile .acts{padding:8px}
+html.gn-mobile .acts .msg{font-size:16px;margin-bottom:6px}
+html.gn-mobile .top .r{font-size:14px}

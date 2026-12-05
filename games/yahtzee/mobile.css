@@ -1,0 +1,16 @@
+/* Yahtzee on phones: smaller title so the setup fits one screen */
+html.gn-mobile .logo{font-size:clamp(36px,11vw,46px);margin:6px 0 0}
+html.gn-mobile .tag{margin-bottom:8px;font-size:14px}
+html.gn-mobile .panel{padding:10px 12px;margin:8px 0}
+html.gn-mobile .wrap{padding-top:6px;padding-bottom:16px}
+@media (max-height:600px){html.gn-mobile .tag{display:none}}
+/* In play: the whole scorecard and the dice on one screen, even on an iPhone SE */
+html.gn-mobile .sc td.cat small{font-size:11px}
+@media (max-height:720px){
+  html.gn-mobile .sc td{height:calc((100dvh - 300px) / 9.6);min-height:30px}
+  html.gn-mobile .sc tr.sub td{height:24px}
+  html.gn-mobile .sc th{padding:4px 2px}
+  html.gn-mobile .sc td:not(:first-child){font-size:21px}
+  html.gn-mobile .sc td.opt{font-size:16px}
+  html.gn-mobile .sc tr.sub td{font-size:12px}
+}

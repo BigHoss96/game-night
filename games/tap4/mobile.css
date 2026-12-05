@@ -1,0 +1,7 @@
+/* Tap 4 on short phones (iPhone SE, small Androids): slightly smaller cards in your tray and in
+   the centre stack, so the seats, the stack and your hand all fit on the table without overlapping. */
+@media (max-height:620px){
+  html.gn-mobile .tray .card{zoom:.84}
+  html.gn-mobile .tray{padding:6px 8px 8px}
+  html.gn-mobile .trow{margin-top:5px}
+}

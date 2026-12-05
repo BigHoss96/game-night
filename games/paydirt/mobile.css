@@ -1,0 +1,7 @@
+/* Paydirt on phones: smaller title so the setup fits one screen */
+html.gn-mobile h1.logo{font-size:clamp(36px,11vw,46px);margin:6px 0 0}
+html.gn-mobile .sub{margin:0 0 8px;font-size:14px}
+html.gn-mobile .card.gn-setup{padding:16px 12px 10px;margin:8px 0;overflow:visible}
+html.gn-mobile .gn-setup select{padding:9px 8px;font-size:15px}
+html.gn-mobile .wrap{padding-top:6px}
+@media (max-height:600px){html.gn-mobile .sub{display:none}}

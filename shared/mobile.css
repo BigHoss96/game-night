@@ -1,0 +1,35 @@
+/* Phone readability baseline. build-site.js inlines this into every game after the game's own
+   styles (and games/<id>/mobile.css after it). Everything is scoped to html.gn-mobile so the
+   desktop layout is untouched. Goals: setup fits one screen without scrolling, nothing you need
+   to read is smaller than ~11px, buttons stay thumb-sized. */
+
+/* Setup panels built by hand (Yahtzee, Farkle, Paydirt): mark the panel .gn-setup and each
+   label sits beside its control instead of above it. Wrapper divs (#lvlRow, #names) are
+   flattened with display:contents so their label/control pairs join the grid. */
+html.gn-mobile .gn-setup{display:grid;grid-template-columns:92px 1fr;align-items:center;gap:8px 10px}
+html.gn-mobile .gn-setup>h3,
+html.gn-mobile .gn-setup>.big,
+html.gn-mobile .gn-setup>.gn-more,
+html.gn-mobile .gn-setup>.gn-full,
+html.gn-mobile .gn-setup>.tog{grid-column:1/-1}
+html.gn-mobile .gn-setup>h3{margin:0}
+html.gn-mobile .gn-setup>div:not(.seg):not(.tog):not(.gn-more):not(.gn-full){display:contents}
+html.gn-mobile .gn-setup label.f{margin:0!important;line-height:1.2}
+html.gn-mobile .gn-setup input[type=text]{margin:0!important}
+html.gn-mobile .gn-setup .seg button{min-height:40px;padding:8px 2px}
+html.gn-mobile .gn-setup .big{margin-top:4px;position:sticky;bottom:calc(8px + env(safe-area-inset-bottom));z-index:5}
+
+/* Collapsible "House rules / Options" block */
+.gn-more{border-top:1px solid rgba(0,0,0,.12);margin-top:2px}
+.gn-more>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:8px;padding:10px 2px 6px;font-weight:800}
+.gn-more>summary::-webkit-details-marker{display:none}
+.gn-more>summary small{margin-left:auto;font-weight:600;opacity:.7;font-size:13px}
+.gn-more>summary:after{content:'▾';font-size:18px;transition:transform .2s}
+.gn-more[open]>summary:after{transform:rotate(180deg)}
+
+/* A row of secondary buttons under a setup panel */
+.gn-foot{display:flex;gap:6px;margin-top:8px}
+.gn-foot>*{flex:1;margin:0!important;padding:11px 4px!important;font-size:14px!important;white-space:nowrap;text-align:center}
+
+/* Sheets (menus, rules, scorecards) — comfortable reading size on phones */
+html.gn-mobile .sheet p,html.gn-mobile .sheet li,html.gn-mobile .tk-sheet p,html.gn-mobile .tk-sheet li{font-size:16px;line-height:1.5}

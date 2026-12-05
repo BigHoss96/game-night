@@ -63,6 +63,12 @@ out on a virtual landscape screen (`fit` in `GAMES`) and scale it up to fill the
 To test either layout on any device, add `?layout=desktop` or `?layout=mobile` to the URL; the choice is
 remembered until you use `?layout=auto`.
 
+Phone styles: `shared/mobile.css` is inlined into every game (after the game's own styles), then
+`games/<id>/mobile.css` if the game has one. Keep every rule scoped to `html.gn-mobile`. Goals: the
+setup screen fits one phone screen (iPhone SE, 375×547, is the smallest we check), nothing you need to
+read is under ~11px, and the in-game table fits without scrolling. Hand-built setup panels get the
+`gn-setup` class (label beside its control); option lists fold into a `<details class="gn-more">`.
+
 ## Testing area
 Games still in development go on `testing.html` (linked from the home page footer)
 instead of the main grid. Mark the `GAMES` entry `testing: true` — that adds a

@@ -345,8 +345,47 @@ const slotsFor = n => ((window.GNLayout && GNLayout.desktop) ? DESK_SLOTS : SLOT
 // Switching between desktop and phone layout (e.g. resizing the window) moves the seats
 window.addEventListener('gn-layout', () => {
   const pods = [...document.querySelectorAll('.ring .pod')], s = slotsFor(pods.length);
-  pods.forEach((p, i) => { if (s[i]) { p.style.left = s[i][0] + '%'; p.style.top = s[i][1] + '%'; } });
+  pods.forEach((p, i) => { if (s[i]) { p.style.left = p.dataset.x = s[i][0] + '%'; p.dataset.y = s[i][1]; } });
+  clampPods();
 });
+// Seats are centred on a % of the table height. On short phone screens a top seat could poke out
+// past the table edge and get its name clipped, so keep every seat fully inside the ring.
+function clampPods() {
+  const ring = document.querySelector('.ring'); if (!ring) return;
+  const rh = ring.clientHeight, pods = [...ring.querySelectorAll('.pod')];
+  pods.forEach(p => { p.style.width = ''; if (p.dataset.x) p.style.left = p.dataset.x; });
+  const place = () => pods.forEach(p => {
+    const h = p.offsetHeight, y = rh * (+p.dataset.y || 50) / 100;
+    p.style.top = Math.max(h / 2 + 10, Math.min(rh - h / 2 - 4, y)) + 'px';
+  });
+  place();
+  // Short screen (e.g. iPhone SE): the seats collide once they are pulled down onto the table.
+  // Then line up to three of them in one row, sharing the width evenly.
+  const box = p => p.getBoundingClientRect();
+  const hit = (a, b) => a.left < b.right - 2 && b.left < a.right - 2 && a.top < b.bottom - 2 && b.top < a.bottom - 2;
+  const crowded = pods.some((p, i) => pods.slice(i + 1).some(q => hit(box(p), box(q))));
+  ring.classList.toggle('tight', crowded && pods.length <= 3);
+  if (crowded && pods.length <= 3) {
+    const order = pods.slice().sort((p, q) => parseFloat(p.style.left) - parseFloat(q.style.left));
+    order.forEach((p, i) => { p.dataset.x = p.dataset.x || p.style.left; p.style.left = ((i + .5) / order.length * 100) + '%'; p.style.width = `calc(${100 / order.length}% - 8px)`; });
+    order.forEach(p => { p.style.top = (p.offsetHeight / 2 + 10) + 'px'; });
+  }
+  // Keep the centre stack and its caption below the seats.
+  const c = ring.querySelector('.center');
+  if (c && pods.length) {
+    c.dataset.y = c.dataset.y || parseFloat(c.style.top);
+    c.style.top = c.dataset.y + '%';
+    const r0 = ring.getBoundingClientRect(), cb = box(c);
+    const above = pods.map(box).filter(b => b.left < cb.right && cb.left < b.right);   // only seats directly above the stack
+    const podsBottom = above.length ? Math.max(...above.map(b => b.bottom)) - r0.top : 0;
+    // If the gap between the seats and your tray is shorter than the stack + caption, shrink it a bit
+    const ch = c.offsetHeight, cy = rh * c.dataset.y / 100, gap = rh - podsBottom - 10;
+    const k = Math.max(.72, Math.min(1, gap / ch));
+    c.style.transform = k < 1 ? `translate(-50%,-50%) scale(${k.toFixed(3)})` : '';
+    c.style.top = Math.min(Math.max(cy, podsBottom + ch * k / 2 + 6), rh - ch * k / 2) + 'px';
+  }
+}
+let podRO = null;
 function seatEl(p) { return document.querySelector(`[data-seat="${p.id}"]`); }
 
 function buildTable() {
@@ -357,7 +396,7 @@ function buildTable() {
   $('#felt').innerHTML = `
     <div class="ring">
       ${others.map((p, i) => `
-        <div class="pod" data-seat="${p.id}" style="left:${slots[i][0]}%;top:${slots[i][1]}%">
+        <div class="pod" data-seat="${p.id}" data-x="${slots[i][0]}%" data-y="${slots[i][1]}" style="left:${slots[i][0]}%;top:${slots[i][1]}%">
           <div class="ph"><span class="nm">${esc(p.name)}</span><span class="dl hidden">1st</span><span class="tot">0</span></div>
           <div class="prow"></div>
           <div class="hc"><div class="card back mini"></div><span><span class="n">0</span> in hand</span><span class="outb"></span></div>
@@ -375,6 +414,9 @@ function buildTable() {
       <div class="trow"><span class="lab">Hand</span><div class="hand"></div></div>
     </div>`;
   $('#felt').onclick = onFeltClick;
+  if (podRO) podRO.disconnect();
+  if (window.ResizeObserver) { podRO = new ResizeObserver(() => clampPods()); podRO.observe(document.querySelector('.ring')); document.querySelectorAll('.ring .pod').forEach(p => podRO.observe(p)); }
+  else clampPods();
 }
 
 function onFeltClick(e) {
