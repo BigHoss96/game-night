@@ -43,5 +43,7 @@
   {"date": "2026-12-05T14:18:37Z", "game": "paydirt", "text": "Paydirt: the setup menu is more compact and easier to read on phones."},
   {"date": "2026-12-05T14:18:37Z", "game": "tap4", "text": "Tap 4: on phones the top opponent is no longer cut off at the edge of the table, and the stack stays clear of your hand on small screens."},
   {"date": "2026-12-05T14:18:37Z", "game": "mahj", "text": "Mahj: your hand fits in two rows of seven on phones, so the table fits on screen."},
-  {"date": "2026-12-05T14:18:37Z", "game": "monopoly", "text": "Monopoly: bigger lettering on the board and a slimmer player strip on phones, so everything fits without scrolling."}
+  {"date": "2026-12-05T14:18:37Z", "game": "monopoly", "text": "Monopoly: bigger lettering on the board and a slimmer player strip on phones, so everything fits without scrolling."},
+  {"date": "2026-12-05T14:27:00Z", "game": "site", "text": "Monopoly, Bananagrams and Paydirt are out of testing and on the main shelf."},
+  {"date": "2026-12-05T14:27:00Z", "game": "doomlings", "text": "Doomlings now includes every expansion, picked at setup, and Back to Game Night in its menu returns to the main shelf."}
 ]

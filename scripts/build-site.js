@@ -44,19 +44,16 @@ const GAMES = [
   { id: 'mahj', name: 'Mahj', fit: { w: 1100, h: 680, max: 1.6 }, color: '#0f3f22', bg: '#0d3a26', build: () => read('games/mahj/index.html') },
   { id: 'tally', name: 'Tally', color: '#f4efe6', bg: '#f4efe6', build: () => read('games/tally/index.html') },
   // testing: true → listed only on testing.html (not the home page), kept out of search engines
-  // The live Doomlings stays on stable.html (a frozen build) while the all-expansions
-  // build is tried out in the testing area. When it's approved, point this back at index.html.
-  { id: 'doomlings', name: 'Doomlings', color: '#1b1650', bg: '#1b1650', build: () => read('games/doomlings/stable.html') },
-  { id: 'doomlings-beta', name: 'Doomlings: all expansions', testing: true, color: '#1b1650', bg: '#1b1650', build: () => read('games/doomlings/index.html') },
+  { id: 'doomlings', name: 'Doomlings', color: '#1b1650', bg: '#1b1650', build: () => read('games/doomlings/index.html') },
   { id: 'yahtzee', name: 'Yahtzee', color: '#14213d', bg: '#14213d', build: () => read('games/yahtzee/src.html').replace('/*DICE3D*/', () => read('shared/dice3d.js')).replace('/*ENGINE*/', () => read('games/yahtzee/engine.js')) },
   { id: 'farkle', name: 'Farkle', color: '#3b1d12', bg: '#3b1d12', build: () => read('games/farkle/src.html').replace('/*DICE3D*/', () => read('shared/dice3d.js')).replace('/*ENGINE*/', () => read('games/farkle/engine.js')) },
   { id: 'uno', name: 'Uno', color: '#7a1010', bg: '#7a1010', build: () => read('games/uno/src.html').replace('/*TABLEKIT*/', () => read('shared/tablekit.js')).replace('/*ENGINE*/', () => read('games/uno/engine.js')) },
   { id: 'phase10', name: 'Phase 10', color: '#13275e', bg: '#13275e', build: () => read('games/phase10/src.html').replace('/*TABLEKIT*/', () => read('shared/tablekit.js')).replace('/*ENGINE*/', () => read('games/phase10/engine.js')) },
   { id: 'skipbo', name: 'Skip-Bo', color: '#0b4a52', bg: '#0b4a52', build: () => read('games/skipbo/src.html').replace('/*TABLEKIT*/', () => read('shared/tablekit.js')).replace('/*ENGINE*/', () => read('games/skipbo/engine.js')) },
-  { id: 'monopoly', name: 'Monopoly', testing: true, color: '#123d2a', bg: '#123d2a', build: () => read('games/monopoly/src.html').replace('/*TABLEKIT*/', () => read('shared/tablekit.js')).replace('/*ENGINE*/', () => read('games/monopoly/engine.js')) },
+  { id: 'monopoly', name: 'Monopoly', color: '#123d2a', bg: '#123d2a', build: () => read('games/monopoly/src.html').replace('/*TABLEKIT*/', () => read('shared/tablekit.js')).replace('/*ENGINE*/', () => read('games/monopoly/engine.js')) },
   // words.js (~1.8 MB of word lists) is inlined; GitHub Pages serves it gzipped (~500 KB) and the service worker keeps it offline
-  { id: 'bananagrams', name: 'Bananagrams', testing: true, color: '#17324d', bg: '#17324d', build: () => read('games/bananagrams/src.html').replace('/*TABLEKIT*/', () => read('shared/tablekit.js')).replace('/*WORDS*/', () => read('games/bananagrams/words.js')).replace('/*ENGINE*/', () => read('games/bananagrams/engine.js')) },
-  { id: 'paydirt', name: 'Paydirt', testing: true, color: '#1f3d24', bg: '#1f3d24', build: () => read('games/paydirt/src.html').replace('/*TEAMS*/', () => read('games/paydirt/teams.js')).replace('/*ENGINE*/', () => read('games/paydirt/engine.js')) },
+  { id: 'bananagrams', name: 'Bananagrams', color: '#17324d', bg: '#17324d', build: () => read('games/bananagrams/src.html').replace('/*TABLEKIT*/', () => read('shared/tablekit.js')).replace('/*WORDS*/', () => read('games/bananagrams/words.js')).replace('/*ENGINE*/', () => read('games/bananagrams/engine.js')) },
+  { id: 'paydirt', name: 'Paydirt', color: '#1f3d24', bg: '#1f3d24', build: () => read('games/paydirt/src.html').replace('/*TEAMS*/', () => read('games/paydirt/teams.js')).replace('/*ENGINE*/', () => read('games/paydirt/engine.js')) },
 ];
 const GAME_NAMES = Object.fromEntries(GAMES.map(g => [g.id, g.name]).concat([['site', 'Home page']]));
 const NOINDEX = '<meta name="robots" content="noindex">\n';
@@ -103,6 +100,9 @@ for (const g of GAMES) {
     icons: [192, 512].map(s => ({ src: `../icons/${g.id}-${s}.png`, sizes: `${s}x${s}`, type: 'image/png', purpose: 'any' })),
   }, null, 2));
 }
+// Doomlings' all-expansions beta graduated into Doomlings itself: send old links and home-screen installs there
+fs.mkdirSync(path.join(out, 'doomlings-beta'), { recursive: true });
+fs.writeFileSync(path.join(out, 'doomlings-beta', 'index.html'), '<!DOCTYPE html><meta charset="utf-8"><meta name="robots" content="noindex"><title>Doomlings</title><meta http-equiv="refresh" content="0;url=../doomlings/index.html"><script>location.replace("../doomlings/index.html"+location.search+location.hash)</script><a href="../doomlings/index.html">Doomlings has moved — tap here</a>\n');
 // home page and testing area get the report sheet too
 for (const page of ['index.html', 'classic.html', 'testing.html', 'issues.html']) {
   const f = path.join(out, page);
