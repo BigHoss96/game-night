@@ -9,7 +9,7 @@ html.gn-mobile .players{flex-wrap:nowrap;gap:4px}
 html.gn-mobile .pl{flex:1 1 0;min-width:0;max-width:none;padding:4px 6px}
 html.gn-mobile .pl::after{width:12px;height:12px;right:4px;top:4px}
 html.gn-mobile .pl .n{font-size:13px;gap:4px}
-html.gn-mobile .pl .n i{width:9px;height:9px;border-width:1.5px}
+html.gn-mobile .pl .n i{width:17px;height:17px;border-width:1.5px;font-size:10px}
 html.gn-mobile .pl .m{font-size:16px;white-space:nowrap}
 html.gn-mobile .pl .m small{display:block;font-size:12px;line-height:1.1}
 html.gn-mobile .players:has(.pl:nth-child(5)){flex-wrap:wrap}

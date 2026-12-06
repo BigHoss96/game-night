@@ -140,7 +140,10 @@ const groupBuilt = (g, grp) => GROUP_OF[grp].some(i => g.houses[i] > 0);
 function rrCount(g, pi) { return GROUP_OF.rr.filter(i => g.owner[i] === pi).length; }
 function utilCount(g, pi) { return GROUP_OF.util.filter(i => g.owner[i] === pi).length; }
 const money = n => (n < 0 ? '-$' : '$') + Math.abs(n).toLocaleString('en-US');
-function say(g, ev, text, extra) { const e = Object.assign({ t: 'msg', text }, extra || {}); ev.push(e); g.log.push(text); if (g.log.length > 200) g.log.shift(); return e; }
+// What the table looks like right after this event: the UI shows money and deeds as of the event it's
+// animating, so a payment doesn't show up before the token reaches the square.
+const snap = g => ({ cash: g.players.map(p => p.cash), out: g.players.map(p => p.out), owner: g.owner.slice(), houses: g.houses.slice(), mortgaged: g.mortgaged.slice(), pot: g.pot });
+function say(g, ev, text, extra) { const e = Object.assign({ t: 'msg', text }, extra || {}); e.snap = snap(g); ev.push(e); g.log.push(text); if (g.log.length > 200) g.log.shift(); return e; }
 function actor(g) {
   if (g.over) return null;
   if (g.offer) return g.offer.to;
@@ -746,7 +749,7 @@ function playOut(g, rng, limit = 200000) {
   return n;
 }
 
-const api = { SPACES, GROUPS, GROUP_OF, OWNABLE, CHANCE, CHEST, DEFAULTS, JAIL, JAIL_FINE, HOUSES, HOTELS, TOKENS, RR_RENT,
+const api = { snap, SPACES, GROUPS, GROUP_OF, OWNABLE, CHANCE, CHEST, DEFAULTS, JAIL, JAIL_FINE, HOUSES, HOTELS, TOKENS, RR_RENT,
   newGame, act, actor, botAction, botAccepts, autoRaise, playOut, rent, rentNow, worth, liquid, debtOf, owned, ownsGroup, groupBuilt,
   canBuild, canSell, canMortgage, canUnmortgage, mortgageValue, unmortgageCost, tradeError, describe, alive, money, reserve };
 if (typeof module !== 'undefined') module.exports = api; else root.MONO = api;

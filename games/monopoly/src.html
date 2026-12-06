@@ -39,9 +39,11 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 .t.W{flex-direction:row-reverse}.t.W .bd{width:calc(var(--c) * .3);height:100%;flex-direction:column}
 .t.E{flex-direction:row}.t.E .bd{width:calc(var(--c) * .3);height:100%;flex-direction:column}
 .t.W .tx,.t.E .tx{justify-content:center;gap:2px}
-.t .own{position:absolute;background:var(--oc)}
-.t.S .own{left:0;right:0;bottom:0;height:calc(var(--c) * .13)}.t.N .own{left:0;right:0;top:0;height:calc(var(--c) * .13)}
-.t.W .own{top:0;bottom:0;left:0;width:calc(var(--c) * .13)}.t.E .own{top:0;bottom:0;right:0;width:calc(var(--c) * .13)}
+.t .own{position:absolute;z-index:3;width:calc(var(--c) * .34);height:calc(var(--c) * .34);border-radius:50%;display:grid;place-items:center;font-size:calc(var(--c) * .19);line-height:1;
+  background:radial-gradient(circle,#fff 0 52%,transparent 53%),var(--oc);border:1.5px dashed rgba(255,255,255,.9);box-shadow:0 0 0 1.5px var(--oc),0 1px 2px rgba(0,0,0,.4);transform:rotate(-14deg);pointer-events:none}
+.t:has(.own){overflow:visible}
+/* the stamp sits just inside the board, off the tile's text: below the top row, above the bottom row, beside the side columns */
+.t.S .own{left:50%;bottom:100%;margin:0 0 1px calc(var(--c) * -.17)}.t.N .own{left:50%;top:100%;margin:1px 0 0 calc(var(--c) * -.17)}.t.W .own{top:50%;left:100%;margin:calc(var(--c) * -.17) 0 0 1px}.t.E .own{top:50%;right:100%;margin:calc(var(--c) * -.17) 1px 0 0}
 .t.mort .tx{opacity:.45}.t.mort:after{content:'';position:absolute;inset:0;background:repeating-linear-gradient(45deg,rgba(0,0,0,.14) 0 3px,transparent 3px 7px);pointer-events:none}
 .hs{width:calc(var(--c) * .17);height:calc(var(--c) * .17);background:#1f9e4a;border:1px solid #0c4f24;border-radius:1px}
 .ht{width:calc(var(--c) * .44);height:calc(var(--c) * .2);background:#d8402f;border:1px solid #7a160d;border-radius:2px}
@@ -62,10 +64,10 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 .mini div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:calc(var(--c) * 8.4)}
 .pot{font-size:calc(var(--c) * .3);font-weight:800;color:#7a5a10}
 .tokens{position:absolute;inset:0;pointer-events:none}
-.tok{position:absolute;width:calc(var(--c) * .46);height:calc(var(--c) * .46);margin:calc(var(--c) * -.23) 0 0 calc(var(--c) * -.23);border-radius:50%;background:var(--pc);border:2px solid #fff;
-  box-shadow:0 2px 4px rgba(0,0,0,.5);transition:left .13s ease,top .13s ease;display:flex;align-items:center;justify-content:center;font-size:calc(var(--c) * .24);font-weight:900;color:#fff;z-index:5}
+.tok{position:absolute;width:calc(var(--c) * .56);height:calc(var(--c) * .56);margin:calc(var(--c) * -.28) 0 0 calc(var(--c) * -.28);border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#e9e4d6 70%);border:3px solid var(--pc);
+  box-shadow:0 2px 4px rgba(0,0,0,.5);transition:left .13s ease,top .13s ease;display:flex;align-items:center;justify-content:center;font-size:calc(var(--c) * .34);line-height:1;z-index:5}
 .tok.jailed{box-shadow:0 0 0 2px #333,0 2px 4px rgba(0,0,0,.5)}.tok.jailed:after{content:'';position:absolute;inset:-3px;border-radius:50%;background:repeating-linear-gradient(90deg,#222 0 2px,transparent 2px 5px)}
-.tok.me{z-index:6}
+.tok.me{z-index:6;box-shadow:0 0 0 2px #fff,0 0 10px 3px var(--pc),0 2px 4px rgba(0,0,0,.5)}
 .cardpop{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) scale(.6);opacity:0;width:calc(var(--c) * 6.6);border-radius:10px;padding:calc(var(--c) * .35);color:#1d2a22;
   box-shadow:0 10px 30px rgba(0,0,0,.45);transition:transform .25s cubic-bezier(.3,1.4,.5,1),opacity .2s;z-index:20;text-align:center;pointer-events:auto}
 .cardpop.on{transform:translate(-50%,-50%);opacity:1}
@@ -79,7 +81,7 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 .pl{flex:1 1 30%;min-width:96px;max-width:200px;background:rgba(0,0,0,.28);border-radius:10px;padding:5px 7px;border:2px solid transparent;cursor:pointer;text-align:left}
 .pl.on{border-color:#ffd23a;background:rgba(0,0,0,.4)}.pl.out{opacity:.35}
 .pl .n{display:flex;align-items:center;gap:5px;font-weight:800;font-size:13px;white-space:nowrap;overflow:hidden}
-.pl .n i{width:12px;height:12px;border-radius:50%;background:var(--pc);border:2px solid #fff;flex:none}
+.pl .n i{width:20px;height:20px;border-radius:50%;background:#fff;border:2px solid var(--pc);flex:none;display:grid;place-items:center;font-style:normal;font-size:12px;line-height:1}
 .pl .m{font-size:15px;font-weight:900;color:#ffe9a6}.pl .m small{font-size:11px;color:#cfe6d2;font-weight:700}
 .pl .m.flash{animation:fl .8s}@keyframes fl{0%{color:#fff;transform:scale(1.2)}100%{transform:none}}
 .acts{background:rgba(0,0,0,.28);border-radius:14px;padding:10px;min-height:64px}
@@ -253,15 +255,15 @@ function tileHtml(pos) {
       parking: `<span class="big">🅿</span>FREE<br>PARKING${g.opts.parking ? `<br><span style="color:#7a5a10">${money(g.pot)}</span>` : ''}`, gotojail: '<span class="big">👮</span>GO TO<br>JAIL' }[s.type];
     return `<div class="t corner ${s.type}" data-pos="${pos}" style="${st}">${inner}</div>`;
   }
-  const o = g.owner[pos], h = g.houses[pos];
+  const v = V(), o = v.owner[pos], h = v.houses[pos];
   let band = '';
   if (s.type === 'prop') band = `<div class="bd" style="background:${M.GROUPS[s.group].color}">${h === 5 ? '<span class="ht"></span>' : '<span class="hs"></span>'.repeat(h)}</div>`;
   const icon = s.type === 'util' ? (pos === 12 ? '💡' : '🚰') : ICON[s.type] || '';
   const label = s.type === 'chest' ? 'Chest' : s.type === 'chance' ? 'Chance' : s.short;
   const price = s.price ? money(s.price) : s.type === 'tax' ? 'pay ' + money(s.amount) : '';
-  return `<div class="t ${c.dir} ${g.mortgaged[pos] ? 'mort' : ''}" data-pos="${pos}" style="${st}">${band}
+  return `<div class="t ${c.dir} ${v.mortgaged[pos] ? 'mort' : ''}" data-pos="${pos}" style="${st}">${band}
     <div class="tx"><span class="nm">${esc(label)}</span>${icon ? `<span class="ic" ${s.type === 'chance' ? 'style="color:#e07b00;font-weight:900"' : ''}>${icon}</span>` : ''}<span class="pr">${price}</span></div>
-    ${o != null ? `<span class="own" style="--oc:${g.players[o].color}"></span>` : ''}</div>`;
+    ${o != null ? `<span class="own" style="--oc:${g.players[o].color}" title="Owned by ${esc(g.players[o].name)}">${piece(o)}</span>` : ''}</div>`;
 }
 function dieHtml(v, roll) {
   const P = { 1: [5], 2: [1, 9], 3: [1, 5, 9], 4: [1, 3, 7, 9], 5: [1, 3, 5, 7, 9], 6: [1, 3, 4, 6, 7, 9] }[v || 1];
@@ -276,6 +278,16 @@ function you(t) {
     (m, v) => 'You ' + (VERB[v] || (v.endsWith('s') ? v.slice(0, -1) : v))).replace(/^(You rolled doubles and) walks/, '$1 walk');
 }
 let lastSay = '';
+// While a move animates, money and deeds are shown as of the event being played (view), not the end
+// result, so you see the payment after your token lands. null = show the live game.
+let view = null;
+const V = () => view || G;
+const cashOf = i => view ? view.cash[i] : G.players[i].cash;
+const outOf = i => view ? view.out[i] : G.players[i].out;
+const lotsOf = i => V().owner.filter(o => o === i).length;
+// Each seat's playing piece (classic-style tokens), shown on the board, the player list and ownership stamps
+const PIECES = ['🚗', '🎩', '🐶', '🚢', '🦖', '🐱', '🦆', '👢'];
+const piece = i => PIECES[i % PIECES.length];
 function render(sayText) {
   const g = G;
   if (sayText != null) lastSay = sayText;
@@ -297,8 +309,8 @@ function render(sayText) {
       </div>
       <div class="side">
         <div class="players">${g.players.map((p, i) => `<button class="pl ${i === g.turn && !g.over ? 'on' : ''} ${p.out ? 'out' : ''}" data-pl="${i}" style="--pc:${p.color}">
-          <div class="n"><i></i>${esc(p.name)}${p.jail ? ' 🔒' : ''}${p.cards.length ? ' 🎟'.repeat(p.cards.length) : ''}</div>
-          <div class="m" id="cash${i}" data-v="${p.out ? '' : p.cash}">${p.out ? 'bankrupt' : money(p.cash)} <small>${p.out ? '' : M.owned(g, i).length + ' lots'}</small></div></button>`).join('')}</div>
+          <div class="n"><i>${piece(i)}</i>${esc(p.name)}${p.jail ? ' 🔒' : ''}${p.cards.length ? ' 🎟'.repeat(p.cards.length) : ''}</div>
+          <div class="m" id="cash${i}" data-v="${outOf(i) ? '' : cashOf(i)}">${outOf(i) ? 'bankrupt' : money(cashOf(i))} <small>${outOf(i) ? '' : lotsOf(i) + ' lots'}</small></div></button>`).join('')}</div>
         <div class="acts" id="acts">${actsHtml(a)}</div>
         <div class="log logl" id="log">${g.log.slice(-30).reverse().map(l => `<div>${esc(you(l))}</div>`).join('')}</div>
       </div>
@@ -313,12 +325,12 @@ function render(sayText) {
 function monoMotion(prevCash, prevDev) {
   const MO = window.GNMotion; if (!MO || !MO.on || !G) return;
   G.players.forEach((p, i) => {
-    const el = document.getElementById('cash' + i); if (!el || p.out) return;
-    const was = prevCash[i]; if (was === undefined || was === '' || +was === p.cash) return;
-    const d = p.cash - +was, num = el.firstChild;
+    const el = document.getElementById('cash' + i); if (!el || outOf(i)) return;
+    const now = cashOf(i), was = prevCash[i]; if (was === undefined || was === '' || +was === now) return;
+    const d = now - +was, num = el.firstChild;
     if (num && num.nodeType === 3) {
       const o = { v: +was };
-      gsap.to(o, { v: p.cash, duration: .7, ease: 'power2.out', onUpdate: () => { num.textContent = money(Math.round(o.v)) + ' '; } });
+      gsap.to(o, { v: now, duration: .7, ease: 'power2.out', onUpdate: () => { num.textContent = money(Math.round(o.v)) + ' '; } });
     }
     const r = el.getBoundingClientRect(), f = document.createElement('div');
     f.className = 'cashfx'; f.textContent = (d > 0 ? '+' : '−') + money(Math.abs(d));
@@ -342,9 +354,9 @@ function placeTokens() {
     const [x, y] = centerOf(+pos);
     list.forEach((i, j) => {
       const n = list.length, cols = n > 3 ? 3 : n, r = Math.floor(j / cols), cI = j % cols, rows = Math.ceil(n / cols);
-      const dx = (cI - (cols - 1) / 2) * 0.36, dy = (r - (rows - 1) / 2) * 0.38;
+      const dx = (cI - (cols - 1) / 2) * 0.44, dy = (r - (rows - 1) / 2) * 0.46;
       const p = G.players[i];
-      html += `<div class="tok ${p.jail && +pos === M.JAIL ? 'jailed' : ''} ${i === G.turn ? 'me' : ''}" id="tok${i}" style="--pc:${p.color};left:${(x + dx) * unit}px;top:${(y + dy) * unit}px">${esc(p.name[0].toUpperCase())}</div>`;
+      html += `<div class="tok ${p.jail && +pos === M.JAIL ? 'jailed' : ''} ${i === G.turn ? 'me' : ''}" id="tok${i}" style="--pc:${p.color};left:${(x + dx) * unit}px;top:${(y + dy) * unit}px">${piece(i)}</div>`;
     });
   }
   // keep existing elements so moves slide instead of jumping
@@ -363,7 +375,7 @@ function flashCash(i) { const el = $('#cash' + i); if (el) { el.classList.remove
 // ---------- what the human can do right now ----------
 function actsHtml(a) {
   const g = G;
-  if (g.over) return `<div class="msg">${esc(g.players[g.winner].name)} wins!</div><div class="row"><button class="btn go" id="again">Play again</button><button class="btn alt" id="home">Menu</button></div>`;
+  if (g.over) return `<div class="msg">${g.players[g.winner].bot || pnp() ? esc(g.players[g.winner].name) + ' wins!' : 'You win!'}</div><div class="row"><button class="btn go" id="again">Play again</button><button class="btn alt" id="home">Menu</button></div>`;
   if (a == null) return '';
   const p = g.players[a], who = pnp() ? esc(p.name) + ': ' : '';
   if (allHumansOut()) return `<div class="msg">${humans().length > 1 ? 'Everyone' : 'You'}'re out — the bots play on<small>${esc(g.players[g.turn].name)}'s turn</small></div>
@@ -437,9 +449,10 @@ function wireActs(a) {
 // ---------- doing things ----------
 async function doAct(a) {
   if (busy) return;
+  const pre = M.snap(G);
   const ev = M.act(G, a);
   if (ev[0] && ev[0].t === 'err') { TK.toast(ev[0].text); return; }
-  busy = true; render();
+  view = pre; busy = true; render();
   try { await play(ev); } finally { busy = false; }
   after();
 }
@@ -465,16 +478,18 @@ async function play(ev) {
     } else if (e.t === 'card') {
       await showCard(e);
     } else if (e.text) {
+      if (e.snap) view = e.snap;
       setSay(e.text); refreshNumbers(e);
       await sleep(({ pay: 650, gain: 550, buy: 600, owe: 900, bankrupt: 1400, jail: 700, auction: 500, bid: 260, drop: 220, build: 300, sell: 260, mortgage: 300, unmortgage: 300, trade: 900, decline: 700, offer: 400 }[e.t] || 500) * speed);
       if (e.t === 'bankrupt') TK.banner('BANKRUPT');
     }
   }
   G.players.forEach((p, i) => shown[i] = p.pos);
+  view = null;
 }
 function setSay(t) { lastSay = t; const el = $('#say'); if (el) el.textContent = you(t); const mini = $('#mini'); if (mini) mini.innerHTML = G.log.slice(-4).map(l => `<div>${esc(you(l))}</div>`).join(''); }
 function refreshNumbers(e) {
-  G.players.forEach((p, i) => { const el = $('#cash' + i); if (el) el.innerHTML = `${p.out ? 'bankrupt' : money(p.cash)} <small>${p.out ? '' : M.owned(G, i).length + ' lots'}</small>`; });
+  G.players.forEach((p, i) => { const el = $('#cash' + i); if (el) { el.dataset.v = outOf(i) ? '' : cashOf(i); el.innerHTML = `${outOf(i) ? 'bankrupt' : money(cashOf(i))} <small>${outOf(i) ? '' : lotsOf(i) + ' lots'}</small>`; } });
   [e.pi, e.to].forEach(i => typeof i === 'number' && flashCash(i));
   if (['buy', 'build', 'sell', 'mortgage', 'unmortgage', 'trade', 'bankrupt'].includes(e.t)) {
     const b = $('#board'); if (!b) return;
@@ -518,11 +533,13 @@ async function stepOnce() {
     const m = M.botAction(g);
     const quick = ['bid', 'pass', 'build', 'sell', 'mortgage', 'unmortgage'].includes(m.a);
     await sleep((quick ? 320 : m.a === 'roll' ? 550 : 450) * speed);
+    const pre = M.snap(g);
     const ev = M.act(g, m);
-    if (ev[0] && ev[0].t === 'err') { console.warn('bot move refused', m, ev[0].text); if (g.phase === 'done') M.act(g, { a: 'end' }); }
+    view = pre;
+    if (ev[0] && ev[0].t === 'err') { view = null; console.warn('bot move refused', m, ev[0].text); if (g.phase === 'done') M.act(g, { a: 'end' }); }
     else await play(ev);
     if (m.a === 'answer' && !G.players[g.turn].bot) TK.toast(m.yes ? `${p.name} accepted your trade!` : `${p.name} turned down your trade`, 2400);
-  } finally { busy = false; }
+  } finally { busy = false; view = null; }
   after();
 }
 function rematch() {
