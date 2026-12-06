@@ -31,7 +31,7 @@ const CSS = `
 html.gn-desktop .tk-scrim{align-items:center}html.gn-desktop .tk-sheet{border-radius:18px}
 .tk-hand{position:fixed;inset:0;z-index:70;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:30px;background:var(--tk-bg);color:#fff}
 .tk-hand h2{font-size:30px;margin:0 0 8px}.tk-hand p{color:rgba(255,255,255,.75);margin:0 0 18px}.tk-hand .tk-big{max-width:320px}
-.tk-toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#111;color:#fff;padding:10px 16px;border-radius:10px;font-weight:800;z-index:80;max-width:90vw;text-align:center}
+.tk-toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 54px);width:max-content;transform:translateX(-50%);pointer-events:none;box-shadow:0 6px 18px rgba(0,0,0,.4);font-size:14px;background:#111;color:#fff;padding:10px 16px;border-radius:10px;font-weight:800;z-index:80;max-width:90vw;text-align:center}
 .tk-banner{position:fixed;left:50%;top:40%;z-index:75;font-weight:900;font-size:60px;color:#fff;white-space:nowrap;pointer-events:none;opacity:0;text-shadow:0 5px 0 var(--tk-accent),0 12px 30px rgba(0,0,0,.6)}
 .tk-banner.show{animation:tkban 1.5s ease forwards}
 @keyframes tkban{0%{opacity:0;transform:translate(-50%,-50%) scale(.4) rotate(-6deg)}15%{opacity:1;transform:translate(-50%,-50%) scale(1.12) rotate(2deg)}25%{transform:translate(-50%,-50%) scale(1)}80%{opacity:1}100%{opacity:0;transform:translate(-50%,-62%)}}

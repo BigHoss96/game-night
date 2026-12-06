@@ -298,6 +298,12 @@ async function stepOnce() {
 }
 function roundOver() {
   const g = G, w = g.roundWinner;
+  if (window.GNAch && g.over && !g.achDone) {
+    g.achDone = true;
+    const h = g.players.find(p => !p.bot);
+    GNAch.record({ players: g.players.map(p => ({ name: p.name, bot: p.bot, level: p.level, score: p.score })), winners: [g.winner],
+      facts: h ? { missed: g.round - (h.phase - 1) } : {} });
+  }
   save(); render();
   TK.banner(g.over ? (g.players[g.winner].bot || pnp() ? `${g.players[g.winner].name} WINS` : 'YOU WIN!') : `${g.players[w].name.toUpperCase()} IS OUT`);
   if (window.GNMotion) GNMotion.burst(innerWidth / 2, innerHeight * 0.4, ['#e23b2e', '#2e6fd8', '#2fa35a', '#e9a810', '#ffe14d'], g.over ? 110 : 50);

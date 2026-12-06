@@ -1851,6 +1851,17 @@ function renderScores() {
   show("scScore");
   const final = topAge(g);
   const winners = scoreWinners(g.scores);
+  if (window.GNAch && !g.achDone) {
+    g.achDone = true;
+    const tot = (id) => { const r = (g.scores || []).find((x) => x.id === id); return r ? r.total : 0; };
+    const me = humanSeat();
+    const others = g.players.filter((p) => p !== me).map((p) => tot(p.id));
+    window.GNAch.record({
+      players: g.players.map((p) => ({ name: p.name, bot: !!p.isBot, level: S.level, score: tot(p.id) })),
+      winners: winners.length === 1 ? [g.players.findIndex((p) => p.id === winners[0])] : [],
+      facts: { second: others.length ? Math.max(...others) : 0 },
+    });
+  }
   const lede = final ? `${final.name} ended the world.` : "The world ended.";
   $("#scoreLede").textContent = winners.length > 1
     ? `${lede} Tie at ${g.scores[0].total}! Tap a player to check their score.`
@@ -1943,8 +1954,16 @@ $("#btnMenu").addEventListener("click", () => {
     nw.addEventListener("click", () => { closeSheet(); show("scSetup"); });
     list.appendChild(nw);
     // Game Night site hooks — only present when served from the website build.
+    if (window.GNAch) {
+      const ach = el("button", "prow");
+      ach.dataset.gna = "btn";
+      ach.appendChild(el("b", null, "🏆 Achievements"));
+      ach.addEventListener("click", () => { closeSheet(); window.GNAch.open(); });
+      list.appendChild(ach);
+    }
     if (window.GNReport) {
       const bug = el("button", "prow");
+      bug.dataset.gna = "bug";
       bug.appendChild(el("b", null, "⚑ Report a bug"));
       bug.addEventListener("click", () => { closeSheet(); window.GNReport.open(); });
       list.appendChild(bug);

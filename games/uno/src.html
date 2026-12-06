@@ -405,6 +405,13 @@ function pickSwap(me) {
 }
 function roundOver() {
   const g = G, w = g.roundWinner;
+  if (window.GNAch && g.achRound !== g.round) {
+    g.achRound = g.round;
+    const top = g.discard[g.discard.length - 1];
+    if (top && top.v === 'W4') GNAch.moment('uno.wild4', g.players[w], g.players);
+    if (g.roundPoints >= 100) GNAch.moment('uno.haul', g.players[w], g.players);
+    if (g.over) GNAch.record({ players: g.players.map(p => ({ name: p.name, bot: p.bot, level: p.level, score: p.score })), winners: [g.winner] });
+  }
   save(); render();
   TK.banner(g.over ? (g.players[w].bot || pnp() ? `${g.players[w].name} WINS` : 'YOU WIN!') : `${g.players[w].name.toUpperCase()} IS OUT`);
   if (window.GNMotion) GNMotion.burst(innerWidth / 2, innerHeight * 0.42, [HEX.R, HEX.Y, HEX.G, HEX.B, '#fff'], g.over ? 110 : 60);

@@ -75,7 +75,7 @@ table.sc{width:100%;border-collapse:separate;border-spacing:0;background:var(--c
 .rank{display:flex;justify-content:space-between;padding:10px 4px;border-bottom:1px solid var(--line);font-size:18px;font-weight:800}
 .rank:first-of-type{color:var(--green)}
 .rules p,.rules li{line-height:1.5;font-size:15px}
-.toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:10px;font-weight:800;z-index:60;border:1px solid rgba(255,255,255,.2)}
+.toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 54px);width:max-content;pointer-events:none;max-width:90vw;text-align:center;box-shadow:0 6px 18px rgba(0,0,0,.4);transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:10px;font-weight:800;z-index:60;border:1px solid rgba(255,255,255,.2)}
 
 /* ==========================================================================
    YAHTZEE — facelift. Two real objects: the red dice cup the table is made
@@ -375,6 +375,12 @@ function finish() {
   const newBest = me && me.t > best;
   if (newBest) store.set(BEST, me.t);
   const won = ranks[0] === me && (ranks.length === 1 || ranks[1].t < me.t);
+  if (window.GNAch) {
+    const ts = G.players.map(p => YZ.totals(p.card).total), top = Math.max(...ts);
+    const h = G.players.find(p => !p.bot);
+    GNAch.record({ players: G.players.map((p, i) => ({ name: p.name, bot: p.bot, skill: p.skill, score: ts[i] })), winners: ts.filter(t => t === top).length === 1 ? [ts.indexOf(top)] : [],
+      facts: h ? { yahtzee: h.card.yahtzee === 50, ybonus: h.card.ybonus || 0 } : {} });
+  }
   if (won && ranks.length > 1) celebrate('You win!');
   else if (people() > 1) celebrate(`${ranks[0].name} wins!`);
   setTimeout(() => sheet(`<h2>Final score</h2>${ranks.map((r, i) => `<div class="rank"><span>${i + 1}. ${esc(r.name)}</span><span>${r.t}</span></div>`).join('')}

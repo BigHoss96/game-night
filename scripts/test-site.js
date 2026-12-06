@@ -76,3 +76,40 @@ console.log('site checks passed (' + log.length + ' changelog entries)');
   }
   console.log(`page scripts parse (${n} scripts in ${pages.length} pages)`);
 }
+
+// achievements (site/achievements.js): every game reports its result, ids are unique, and the totals logic works
+{
+  const A = require('../site/achievements.js');
+  const ids = A.defs.map(d => d.id);
+  assert.strictEqual(new Set(ids).size, ids.length, 'achievement ids must be unique');
+  A.defs.forEach(d => assert(d.game === 'all' || A.games.some(g => g[0] === d.game), `${d.id}: unknown game`));
+  // every game file must call GNAch.record when a game ends, and every GNAch.unlock/moment id must exist
+  const SRC = { flip7: 'games/flip7/src.html', tap4: 'games/tap4/app.js', mahj: 'games/mahj/index.html', doomlings: 'games/doomlings/src/mobile/ui.js' };
+  for (const [g] of A.games) {
+    const f = SRC[g] || `games/${g}/src.html`, src = fs.readFileSync(path.join(root, f), 'utf8');
+    assert(/GNAch\.record\(/.test(src), `${f} must call GNAch.record() when a game ends`);
+    for (const m of src.matchAll(/GNAch\.(?:unlock|moment)\('([^']+)'/g)) assert(ids.includes(m[1]), `${f}: unknown achievement ${m[1]}`);
+  }
+  assert(/GNAch\.record\(/.test(fs.readFileSync(path.join(root, 'games/doomlings/index.html'), 'utf8')), 'rebuild Doomlings (node games/doomlings/build.js)');
+  // instant-only achievements must be unlockable from some game
+  const all = Object.values(SRC).concat(A.games.filter(([g]) => !SRC[g]).map(([g]) => `games/${g}/src.html`)).map(f => fs.readFileSync(path.join(root, f), 'utf8')).join('\n');
+  A.defs.filter(d => !d.test).forEach(d => assert(all.includes(`'${d.id}'`), `${d.id} has no test and nothing unlocks it`));
+  // totals
+  const st = A.blank(), t = new Date(2026, 0, 2, 20).getTime();
+  const ev = (game, won, extra) => Object.assign({ game, t, level: 'normal', facts: {}, solo: true, vsBots: true, won, score: 10 }, extra);
+  let got = A.apply(st, ev('yahtzee', true, { score: 310, facts: { yahtzee: true, ybonus: 0 } }));
+  assert(got.includes('yahtzee.win1') && got.includes('yahtzee.yahtzee') && got.includes('yahtzee.300') && !got.includes('yahtzee.bonus') && !got.includes('yahtzee.top'), 'yahtzee unlocks: ' + got);
+  A.apply(st, ev('farkle', true, { facts: { farkles: 0 }, level: 'hard' }));
+  assert(st.unlocked['farkle.clean'] && st.unlocked['farkle.top'], 'farkle unlocks');
+  got = A.apply(st, ev('uno', true));
+  assert(got.includes('all.hat') && got.includes('all.day'), 'three wins in a row, three games in a day: ' + got);
+  A.apply(st, ev('uno', false, { draw: true }));
+  assert.strictEqual(st.streak, 3, 'a draw keeps the streak');
+  A.apply(st, ev('uno', false));
+  assert.strictEqual(st.streak, 0, 'a loss ends the streak');
+  assert.strictEqual(st.played, 5); assert.strictEqual(st.games.uno.won, 1);
+  assert.deepStrictEqual(A.apply(st, Object.assign(ev('uno', true), { solo: false })), [], 'pass-and-play earns nothing');
+  assert.strictEqual(A.level([{ bot: true, skill: 'sharp' }, { name: 'me' }]), 'hard');
+  assert.strictEqual(A.level([{ kind: 'bot', level: 'easy' }]), 'easy');
+  console.log(`achievements OK (${ids.length} achievements)`);
+}

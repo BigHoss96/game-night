@@ -750,6 +750,7 @@ async function onEvent(type, e) {
       caption(`Second Chance saves ${esc(e.p.name)}<small>The extra ${e.card.v} is discarded</small>`);
       await sleep(1000); break;
     case 'flip7':
+      if (window.GNAch) GNAch.moment('flip7.seven', e.p, G.players);
       update(); toast(`${esc(e.p.name)} flipped 7! +15`, 'big'); burst(); buzz([50, 50, 50, 50, 150]);
       await sleep(1700); break;
     case 'action': {
@@ -761,8 +762,8 @@ async function onEvent(type, e) {
       await flyTo(rowFor(e.to, e.card), scaleFor(e.to)); update();
       await sleep(700); break;
     }
-    case 'frozen': update(); caption(`${esc(e.p.name)} is frozen<small>Banks ${e.score}</small>`); await sleep(600); break;
-    case 'stay': update(); caption(`${esc(e.p.name)} stays<small>Banks ${e.score}</small>`); await sleep(600); break;
+    case 'frozen': if (window.GNAch && e.score >= 40) GNAch.moment('flip7.haul', e.p, G.players); update(); caption(`${esc(e.p.name)} is frozen<small>Banks ${e.score}</small>`); await sleep(600); break;
+    case 'stay': if (window.GNAch && e.score >= 40) GNAch.moment('flip7.haul', e.p, G.players); update(); caption(`${esc(e.p.name)} stays<small>Banks ${e.score}</small>`); await sleep(600); break;
     case 'flip3Start': cur = e.p; update(); if (!fastForward()) controlsWait(`${esc(e.p.name)} flips three…`); await sleep(350); break;
     case 'flip3Count': break;
     case 'deferred':
@@ -779,7 +780,9 @@ async function onEvent(type, e) {
     case 'reshuffle': caption('Deck empty<small>Shuffling the discards</small>'); update(); await sleep(800); break;
     case 'roundEnd': cur = null; dropFloater(); update(); controlsWait(''); await sleep(800); await roundSummary(e); break;
     case 'tableCleared': between = true; save(G.over ? 'over' : 'between'); update(); caption(''); break;
-    case 'gameEnd': store.del(SAVE_KEY); await gameOver(e.winner); break;
+    case 'gameEnd': store.del(SAVE_KEY);
+      if (window.GNAch) GNAch.record({ players: G.players.map(p => ({ name: p.name, kind: p.kind, level: p.level, score: p.total })), winners: [G.players.indexOf(e.winner)] });
+      await gameOver(e.winner); break;
   }
 }
 

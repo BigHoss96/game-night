@@ -55,6 +55,15 @@ python3 -m http.server -d _site 8000
 Put it in `games/<id>/` (optionally with a `desktop.css`), add an entry to `GAMES` in `scripts/build-site.js`, add
 `icons/<id>-{180,192,512}.png`, and add a card to `site/index.html`.
 
+## Achievements
+`site/achievements.js` (loaded into every app next to `report.js`) holds the achievement list and the
+🏆 sheet. Each game calls `GNAch.record({ players, winners, facts })` when a game ends (Mahj: each hand)
+and `GNAch.moment(id, player, players)` for in-game moments. Only one human vs bots earns achievements;
+pass-and-play games are just logged (`gn.stats.v1`) for future scoreboards. A 🏆 button is added next to
+every "Report a bug" button automatically; the home page shows the Trophy shelf. `npm test` checks every
+game records its results and that every achievement id used in a game exists.
+**Adding a game:** add it to `GAMES` in `site/achievements.js` and call `GNAch.record` at game end.
+
 ## Desktop vs. phone layout
 `shared/layout.js` is inlined into every game at build time. On a computer (mouse or trackpad, and
 a window at least 900×560) it adds `gn-desktop` to `<html>`; phones and tablets get `gn-mobile`.

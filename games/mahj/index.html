@@ -136,7 +136,7 @@ label.row input{width:20px;height:20px;flex:none}
 .skinbtn.on{border-color:#14532d;background:#eef7f0}
 .skinbtn .sw{display:flex;gap:0}
 .skinbtn .tile{width:26px;height:35px;font-size:17px}
-#toast{position:fixed;left:50%;bottom:30%;transform:translateX(-50%);background:#222;color:#fff;padding:9px 15px;border-radius:20px;font-size:15px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:20;max-width:90%;text-align:center}
+#toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 10px);width:max-content;transform:translateX(-50%);background:#222;color:#fff;padding:9px 15px;border-radius:20px;font-size:15px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:20;max-width:90%;text-align:center}
 #toast.on{opacity:.95}
 
 /* ---------- landscape ---------- */
@@ -828,6 +828,7 @@ function settle(winner,from,inst,extra){
   const val=inst.h.v*(jokerless?2:1);const pay=[0,0,0,0];
   for(let s=0;s<4;s++){if(s===winner)continue;const amt=from===null?2*val:(s===from?2*val:val);pay[s]-=amt;pay[winner]+=amt;}
   pay.forEach((p,s)=>scores[s]+=p);save('mahj-scores',scores);
+  if(window.GNAch){if(winner===0&&from===null)GNAch.unlock('mahj.self');if(window.GNAch)GNAch.record({players:[0,1,2,3].map(i=>({name:i?NAMES[i]:'You',bot:i>0,level:botLevel(),score:scores[i]})),winners:[winner]});}
   if(window.GNMotion)GNMotion.burst(innerWidth/2,innerHeight*.4,['#d6a948','#b5221a','#1d7a35','#1f5fbf','#fbf6ea'],winner===0?120:50);
   const {c,j}=countsOf(tiles);
   const how=from===null?'self-drawn: everyone pays double':`on ${from===0?'your':NAMES[from]+'’s'} discard: ${from===0?'you pay':NAMES[from]+' pays'} double`;
@@ -841,7 +842,7 @@ function settle(winner,from,inst,extra){
     <button class="primary wide" onclick="nextHand()">Next hand</button>`,false);
 }
 function revealHTML(skip){return`<details><summary>Show everyone’s tiles</summary>${[0,1,2,3].filter(s=>s!==skip).map(s=>`<div class="small"><b>${NAMES[s]}</b></div><div class="xs reveal">${S.hands[s].slice().sort((a,b)=>a.t-b.t).map(x=>tileHTML(x.t)).join('')}</div>`).join('')}</details>`;}
-function wallGame(){S.phase='over';render();
+function wallGame(){S.phase='over';render();if(window.GNAch)GNAch.record({players:[0,1,2,3].map(i=>({name:i?NAMES[i]:'You',bot:i>0,level:botLevel(),score:scores[i]})),winners:[]});
   openModal(`<h2>Wall game</h2><p>The wall ran out with no winner. Nobody pays.</p>${revealHTML(-1)}<button class="primary wide" onclick="nextHand()">Next hand</button>`,false);}
 function nextHand(){dealer=(dealer+1)%4;save('mahj-dealer',dealer);playHand();}
 

@@ -468,6 +468,12 @@ function peek(i) {
 function gameOver() {
   const g = G; stopClock(); store.del(SAVE); cursor = null; sel = null; renderAll();
   const w = g.winner, wp = w != null ? g.players[w] : null, youWin = w === ME;
+  if (window.GNAch && !g.achDone) {
+    g.achDone = true;
+    const mine = BG.words(g.players[ME].grid || {});
+    GNAch.record({ players: g.players.map(p => ({ name: p.name, bot: p.bot, level: p.level })), winners: w != null ? [w] : [], ms: g.clock,
+      facts: { longest: mine.reduce((a, x) => Math.max(a, x.w.length), 0) } });
+  }
   if (wp) TK.banner(youWin ? 'BANANAS!' : `${wp.name.toUpperCase()} WINS`);
   if (youWin && window.GNMotion) GNMotion.burst(innerWidth / 2, innerHeight * 0.4, ['#ffd23f', '#fff07a', '#e2a91b', '#ffffff', '#7cc4ff'], 120);
   const rank = BG.standings(g).map(r => `<div class="rk ${r.i === w ? 'win' : ''}"><span>${esc(r.i === ME ? 'You' : r.name)}</span><small>${r.i === w ? (g.players[r.i].hand.length ? 'last one standing' : 'Bananas!') : r.out ? 'rotten banana' : r.left + ' tile' + (r.left === 1 ? '' : 's') + ' left'}</small></div>`).join('');

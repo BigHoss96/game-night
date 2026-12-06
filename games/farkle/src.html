@@ -75,7 +75,7 @@ input[type=text]{width:100%;font:inherit;font-size:16px;padding:11px;border:1px 
 .rank:first-of-type{color:var(--green)}
 table.pts{width:100%;border-collapse:collapse;font-size:15px}table.pts td{padding:6px 4px;border-bottom:1px solid var(--line)}table.pts td:last-child{text-align:right;font-weight:800}
 .rules p,.rules li{line-height:1.5;font-size:15px}
-.toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:10px;font-weight:800;z-index:60}
+.toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 54px);width:max-content;pointer-events:none;max-width:90vw;text-align:center;box-shadow:0 6px 18px rgba(0,0,0,.4);transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:10px;font-weight:800;z-index:60}
 
 /* ==========================================================================
    FARKLE — facelift. A saloon table: dark wood planks, a green baize dice
@@ -330,6 +330,7 @@ async function onBank() {
 }
 async function banked(ev) {
   const p = G.players[ev.player];
+  if (window.GNAch && ev.pts >= 2000) GNAch.moment('farkle.big', p, G.players);
   busy = true;
   for (let i = 0; i < 6; i++) tray.setState(i, G.dice && G.state && G.state[i] === 'locked' ? 'locked' : 'free');
   if (Dice3D.sound) Dice3D.clack(0.6);
@@ -385,6 +386,11 @@ function finish() {
   store.del(SAVE); render();
   const ranks = G.players.map(p => ({ name: p.name, bot: p.bot, s: p.score })).sort((a, b) => b.s - a.s);
   const w = G.players[G.winner];
+  if (window.GNAch) {
+    const hi = G.players.findIndex(p => !p.bot);
+    GNAch.record({ players: G.players.map(p => ({ name: p.name, bot: p.bot, skill: p.skill, score: p.score })), winners: [G.winner],
+      facts: { farkles: (G.log || []).filter(e => e.type === 'farkle' && e.player === hi).length } });
+  }
   const youWon = !w.bot && people() === 1;
   banner(youWon ? 'YOU WIN!' : `${w.name.toUpperCase()} WINS`);
   if (window.GNMotion && GNMotion.on()) GNMotion.burst(innerWidth / 2, innerHeight * 0.38, ['#e7b54a', '#f3d27a', '#a8321f', '#f6ecd6', '#1f5b3a'], youWon ? 120 : 50);

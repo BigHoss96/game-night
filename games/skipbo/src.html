@@ -299,6 +299,8 @@ async function stepOnce() {
 }
 function gameOver() {
   const g = G, w = g.winner;
+  if (window.GNAch) GNAch.record({ players: g.players.map(p => ({ name: p.name, bot: p.bot, level: p.level, score: -p.stock.length })), winners: [w],
+    facts: { minLeft: Math.min(...g.players.filter((p, i) => i !== w).map(p => p.stock.length)) } });
   store.del(SAVE); render();
   TK.banner(g.players[w].bot || pnp() ? `${g.players[w].name} WINS` : 'SKIP-BO!');
   if (window.GNMotion) GNMotion.burst(innerWidth / 2, innerHeight * 0.4, ['#2e6fd8', '#2fa35a', '#e23b2e', '#ffd23a', '#fff'], 110);

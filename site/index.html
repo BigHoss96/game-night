@@ -74,6 +74,17 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 .carton .stk{position:absolute;right:8px;bottom:8px;background:#fff7d6;font-size:10px;font-weight:800;padding:3px 6px;transform:rotate(4deg);box-shadow:0 1px 2px rgba(0,0,0,.3)}
 .carton:hover{filter:brightness(1.05)}
 
+/* ---------- trophy shelf ---------- */
+.trophy{min-width:0;position:relative;margin-top:14px;border-radius:6px;padding:12px 12px 0;background:linear-gradient(#2c1d14,#3d2a1d 40%,#4a3424);
+  box-shadow:inset 0 10px 18px rgba(0,0,0,.55),0 14px 30px rgba(0,0,0,.45);text-align:left;width:100%;display:block}
+.trophy .hd{display:flex;align-items:baseline;gap:8px;color:#ffe2a8}
+.trophy .hd b{font-family:'Permanent Marker',cursive;font-weight:400;font-size:22px;flex:1}
+.trophy .hd span{font-size:13px;font-weight:800;color:#e8b84a}
+.trophy .row{display:flex;gap:8px;align-items:flex-end;min-height:58px;padding:8px 2px 6px;overflow:hidden}
+.trophy .cup{flex:none;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-size:22px;background:radial-gradient(circle at 35% 30%,#ffe7a0,#d39a26);box-shadow:0 3px 0 #8a5a12,0 6px 10px rgba(0,0,0,.45)}
+.trophy .empty{color:#cdb393;font-size:13px;font-weight:700;align-self:center}
+.trophy .plank{height:12px;margin:0 -12px;border-radius:0 0 6px 6px;background:linear-gradient(#a8784a,#7a5230);box-shadow:inset 0 2px 0 rgba(255,255,255,.2)}
+.trophy:hover .cup{transform:translateY(-2px)}
 /* ---------- corkboard ---------- */
 .cork{position:relative;border-radius:8px;padding:18px 14px 20px;
   background:radial-gradient(circle at 20% 30%,rgba(0,0,0,.08) 1px,transparent 2px) 0 0/7px 7px,radial-gradient(circle at 60% 70%,rgba(255,255,255,.08) 1px,transparent 2px) 0 0/9px 9px,linear-gradient(135deg,#c89a62,#b5854f);
@@ -143,7 +154,7 @@ footer a{color:#ffe6a6;font-weight:700;text-decoration:none}
 <body>
 <div class="room">
   <div class="sign"><h1>Game <span>Night</span></h1><p>Pick a box off the shelf</p></div>
-  <section aria-label="Game shelf"><div class="case" id="case"></div></section>
+  <section aria-label="Game shelf"><div class="case" id="case"></div><button class="trophy" id="trophy" aria-label="Achievements" hidden></button></section>
   <section class="cork" aria-label="Bug board"><h2>Bug board</h2><div class="pins" id="pins"></div><a class="all" href="issues.html">All known issues &amp; recent fixes ›</a></section>
   <footer><b>Play offline like an app:</b> open a game, then use your browser's menu → <b>Add to Home Screen</b>.<br>
     Fan-made versions for friends and family. Not affiliated with the publishers of the original games.<br>Your games and scores are saved only in your browser.<br><a href="#" id="reqLink">Request a game</a> · <a href="testing.html">Testing area</a> · <a href="issues.html">Known issues</a> · <a href="classic.html">Classic home page</a></footer>
@@ -231,7 +242,7 @@ function pullOut(g, fromEl) {
       <div class="face side" style="width:${D}px;height:${H}px;transform:translateX(${(W - D) / 2}px) rotateY(90deg) translateZ(${W / 2}px)"></div>
       <div class="face side" style="width:${D}px;height:${H}px;transform:translateX(${(W - D) / 2}px) rotateY(-90deg) translateZ(${W / 2}px)"></div>
     </div>
-    <div class="details"><p>${esc(g.desc)}</p><div class="meta">${esc(g.meta)}</div>
+    <div class="details"><p>${esc(g.desc)}</p><div class="meta">${esc(g.meta)}${window.GNAch && GNAch.games.some(x => x[0] === g.id) ? ` · 🏆 ${GNAch.counts(GNAch.summary().st, g.id).join('/')}` : ''}</div>
       ${saved ? '<div class="saved-note">● You have a game in progress</div>' : ''}
       <div class="row"><button class="back">Put back</button>${saved && !g.play ? '<button class="fresh">New game</button>' : ''}<a class="play" href="${g.id}/index.html${saved && !g.play ? '#continue' : ''}">${g.play || (saved ? 'Continue' : 'Play')}</a></div></div>`;
   document.body.appendChild(st);
@@ -308,6 +319,18 @@ function renderBoard(list, msg) {
 function requestGame(e) { if (e) e.preventDefault(); window.GNReport ? GNReport.open({ kind: 'request' }) : alert('Game requests aren\'t available on this copy of the site.'); }
 $('#reqLink').onclick = requestGame;
 renderShelf();
+// ---------- trophy shelf (achievements earned in this browser) ----------
+function renderTrophies() {
+  const t = $('#trophy'); if (!t || !window.GNAch) return;
+  const sm = GNAch.summary(), defById = Object.fromEntries(GNAch.defs.map(d => [d.id, d]));
+  const got = Object.entries(sm.st.unlocked).filter(([id]) => defById[id]).sort((a, b) => b[1] - a[1]).slice(0, 12).map(([id]) => defById[id]);
+  t.hidden = false;
+  t.innerHTML = `<div class="hd"><b>Trophy shelf</b><span>🏆 ${sm.have} / ${sm.total}</span></div>
+    <div class="row">${got.length ? got.map(d => `<span class="cup" title="${esc(d.title)}">${d.icon}</span>`).join('') : '<span class="empty">Win games against the bots to earn trophies. Tap to see them all.</span>'}</div><div class="plank"></div>`;
+  t.onclick = () => GNAch.open('all');
+}
+renderTrophies();
+addEventListener('pageshow', () => renderTrophies());
 renderBoard(null, 'Checking the board…');
 if (window.GNIssues) GNIssues.load().then(l => renderBoard(l)).catch(() => renderBoard(null, "Couldn't reach the board right now."));
 else renderBoard(null, 'Known issues show up here on the live site.');

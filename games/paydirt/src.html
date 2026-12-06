@@ -144,7 +144,7 @@ select{width:100%;font:inherit;font-size:16px;padding:11px;border-radius:10px;bo
 .tcwrap{overflow:auto;max-height:60vh;border-radius:8px;border:1px solid var(--line)}
 .box{width:100%;border-collapse:collapse;font-size:14px}.box td,.box th{padding:6px 4px;border-bottom:1px solid var(--line);text-align:right}.box td:first-child,.box th:first-child{text-align:left}
 .rules p,.rules li{font-size:14px;line-height:1.5}
-.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--cream);padding:10px 16px;border-radius:10px;font-weight:700;z-index:40}
+.toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 54px);width:max-content;pointer-events:none;max-width:90vw;text-align:center;box-shadow:0 6px 18px rgba(0,0,0,.4);transform:translateX(-50%);background:var(--ink);color:var(--cream);padding:10px 16px;border-radius:10px;font-weight:700;z-index:40}
 
 /* ---- facelift: Sunday under the lights, 1970s ---- */
 :root{--serif:'Alfa Slab One',Georgia,serif;--sans:'Saira Semi Condensed',system-ui,sans-serif;--orange:#d9662b;--brown:#5a3417}
@@ -513,6 +513,12 @@ function boxSheet() { sheet(`<h2>Box score</h2>${boxRows(S.g)}`); }
 function finalSheet() {
   const g = S.g; const w = g.score[0] === g.score[1] ? null : g.score[0] > g.score[1] ? 0 : 1;
   store.del(SAVE);
+  if (window.GNAch && !g.achDone) {
+    g.achDone = true;
+    const me = S.human.indexOf(true);
+    GNAch.record({ players: [0, 1].map(i => ({ name: T(g.teams[i]).name, bot: !S.human[i], level: prefs.level, score: g.score[i] })), winners: w === null ? [] : [w],
+      facts: me >= 0 ? { against: g.score[1 - me] } : {} });
+  }
   sheet(`<h2>Final${g.qtr >= 5 ? ' (OT)' : ''}</h2><p style="font-family:var(--serif);font-size:20px;font-weight:900">${esc(fullName(g.teams[0]))} ${g.score[0]}<br>${esc(fullName(g.teams[1]))} ${g.score[1]}</p>
     <p>${w === null ? 'A tie!' : esc(T(g.teams[w]).name) + ' win.'}</p>${boxRows(g)}<button class="big" id="again">New game</button>`, s => { s.querySelector('#again').onclick = () => { s.remove(); setup(); }; });
 }

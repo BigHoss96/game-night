@@ -572,10 +572,12 @@ async function onEvent(type, e) {
       if (s) { s.classList.remove('shake'); void s.offsetWidth; s.classList.add('shake'); }
       await sleep(800); endHumanTurn(e.p); break;
     }
-    case 'wentOut': update(); toast(`${esc(Say.who(e.p))} ${Say.is(e.p)} out!`, 'big'); burst(); await sleep(1500); break;
+    case 'wentOut': if (window.GNAch) GNAch.moment('tap4.out', e.p, G.players); update(); toast(`${esc(Say.who(e.p))} ${Say.is(e.p)} out!`, 'big'); burst(); await sleep(1500); break;
     case 'stalled': toast('Nobody could finish — round called'); await sleep(1000); break;
-    case 'roundEnd': cur = null; between = true; update(); controlsWait(''); await sleep(500); await roundSummary(e); break;
-    case 'gameEnd': store.del(SAVE_KEY); await gameOver(e.winners); break;
+    case 'roundEnd': if (window.GNAch) G.players.forEach(p => { if (p.lastScore === 0) GNAch.moment('tap4.clean', p, G.players); }); cur = null; between = true; update(); controlsWait(''); await sleep(500); await roundSummary(e); break;
+    case 'gameEnd': store.del(SAVE_KEY);
+      if (window.GNAch) GNAch.record({ players: G.players.map(p => ({ name: p.name, kind: p.kind, level: p.level, score: p.total })), winners: e.winners.map(w => G.players.indexOf(w)) });
+      await gameOver(e.winners); break;
   }
   // a number play or Tap In ends a human's turn unless they continue
   if ((type === 'play' || type === 'tapOutOther') && e.p && e.p.kind === 'human') { /* continues or ends via next agent call */ }

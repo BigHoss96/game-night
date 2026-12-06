@@ -443,7 +443,13 @@ async function doAct(a) {
   try { await play(ev); } finally { busy = false; }
   after();
 }
-function after() { save(); render(); setTimeout(step, 80); }
+function after() { save(); render(); checkHotel(); setTimeout(step, 80); }
+// 🏨 Hotelier: the lone human at a table of bots owns a hotel
+function checkHotel() {
+  if (!window.GNAch || !G || checkHotel.got) return;
+  const hi = G.players.findIndex(p => !p.bot);
+  if (hi >= 0 && G.houses.some((h, i) => h === 5 && G.owner[i] === hi)) { checkHotel.got = true; GNAch.moment('monopoly.hotel', G.players[hi], G.players); }
+}
 // Animate a list of engine events
 async function play(ev) {
   for (const e of ev) {
@@ -527,6 +533,11 @@ function gameOver() {
   const g = G, w = g.winner;
   store.del(SAVE);
   if (gameOver.done === g) return; gameOver.done = g;
+  if (window.GNAch) {
+    const hi = g.players.findIndex(p => !p.bot);
+    GNAch.record({ players: g.players.map((p, i) => ({ name: p.name, bot: p.bot, level: p.level, score: p.out ? 0 : M.worth(g, i) })), winners: [w],
+      facts: hi >= 0 ? { cash: g.players[hi].cash } : {} });
+  }
   render();
   TK.banner(g.players[w].bot || pnp() ? `${g.players[w].name.toUpperCase()} WINS` : 'YOU WIN!');
   const rank = g.players.map((p, i) => ({ p, i, v: p.out ? -1 : M.worth(g, i) })).sort((a, b) => b.v - a.v);
