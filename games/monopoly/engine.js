@@ -599,9 +599,23 @@ function tradeScore(g, pi, t, k) {
   return mine + cashIn + cardsIn - fee - k * theirs;
 }
 const SHREWD = { easy: 0.25, normal: 0.55, hard: 0.6 };
+// Colour groups a trade would complete for a player that they don't already have
+function newGroups(g, pi, t) {
+  const ov = {}; t.give.props.forEach(i => ov[i] = t.to); t.get.props.forEach(i => ov[i] = t.from);
+  return Object.keys(GROUP_OF).filter(grp => grp !== 'rr' && grp !== 'util' && !ownsGroup(g, pi, grp)
+    && GROUP_OF[grp].every(i => (i in ov ? ov[i] : g.owner[i]) === pi)).length;
+}
+// How much a player weighs what the other side gains. Handing someone a monopoly without getting one
+// back costs more, and handing one to whoever is ahead costs nearly all of it (no kingmaking).
+function wariness(g, pi, t, lv) {
+  const other = pi === t.from ? t.to : t.from;
+  if (lv === 'easy' || newGroups(g, other, t) <= newGroups(g, pi, t)) return SHREWD[lv];
+  const leader = alive(g).every(i => i === other || worth(g, i) <= worth(g, other));
+  return leader ? 0.9 : SHREWD[lv] + 0.15;
+}
 function botAccepts(g, pi, t) {
   const lv = g.players[pi].level;
-  const s = tradeScore(g, pi, t, SHREWD[lv]);
+  const s = tradeScore(g, pi, t, wariness(g, pi, t, lv));
   if (g.players[pi].cash + (pi === t.to ? t.give.cash - t.get.cash : 0) < 0) return false;
   return s > (lv === 'hard' ? 40 : lv === 'normal' ? 15 : -20);
 }
@@ -617,18 +631,19 @@ function botFindTrade(g, pi, rng) {
     const want = missing[0], q = g.owner[want];
     if (q == null || g.players[q].out || groupBuilt(g, grp)) continue;
     const key = pi + '>' + q + ':' + want;
-    if (g.memo[key] != null && g.turns - g.memo[key] < (g.players[q].bot ? 6 : 12) * g.players.length) continue;
+    // the same wait before asking again, whether the other side is a bot or a person
+    if (g.memo[key] != null && g.turns - g.memo[key] < 6 * g.players.length) continue;
     // candidate sweeteners: lots of ours that help them (complete or extend one of their groups)
     const mineFree = owned(g, pi).filter(i => i !== want && !(sp(i).type === 'prop' && (groupBuilt(g, sp(i).group) || ownsGroup(g, pi, sp(i).group))) && GROUP_OF[sp(i).group].some(j => g.owner[j] === q));
     const sweet = [[]].concat(mineFree.map(i => [i]));
-    const k = g.players[q].bot ? SHREWD[g.players[q].level] : 0.3;      // a person is easier to talk into a fair-looking deal
+    // Every other player is sized up the same way — a bot doesn't get to read another bot's mind:
+    // offer what a sharp player would call fair, and let them decide.
     for (const give of sweet) {
       for (let cash = 0; cash <= Math.max(0, spare); cash += 20) {
         const t = { from: pi, to: q, give: { cash, props: give, cards: 0 }, get: { cash: 0, props: [want], cards: 0 } };
         if (tradeError(g, t)) break;
         if (tradeScore(g, pi, t, SHREWD[lv]) <= 30) break;                 // no longer worth it to us
-        const theirs = tradeScore(g, q, t, k);
-        if (g.players[q].bot ? botAccepts(g, q, t) : theirs > 0) return t;
+        if (tradeScore(g, q, t, wariness(g, q, t, 'hard')) > 40) return t;   // what a sharp player would take
       }
     }
   }

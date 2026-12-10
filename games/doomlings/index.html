@@ -7830,6 +7830,22 @@ function botEstimate(g, registry) {
   while (!r.done && k++ < 200) r = gen.next(botAnswer(c, r.value, r.value.playerId != null ? r.value.playerId : c.activeSeat, "easy"));
   return c.scores || [];
 }
+/**
+ * A copy of the game as player `seatId` could know it: the trait deck's order
+ * and the other players' hands are unknown, so they're pooled, reshuffled and
+ * dealt back out at the same sizes. Simulating on the real game would let a
+ * bot see which cards it will draw and what everyone else is holding.
+ */
+function botViewClone(g, seatId, rnd) {
+  const c = botClone(g);
+  const others = c.players.filter((q) => q.id !== seatId);
+  // sorted first, so the guess depends only on which cards are unseen, never on where they really are
+  const pool = c.traitDeck.concat(...others.map((q) => q.hand)).sort((a, b) => (a.uid < b.uid ? -1 : a.uid > b.uid ? 1 : 0));
+  for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
+  for (const q of others) q.hand = pool.splice(0, q.hand.length);
+  c.traitDeck = pool;
+  return c;
+}
 /** Which trait to play (uid), or null to declare "can't play". */
 function botChoosePlay(g, registry, level, rnd) {
   rnd = rnd || Math.random;
@@ -7837,17 +7853,21 @@ function botChoosePlay(g, registry, level, rnd) {
   const legal = playableCards(g, p, registry);
   if (!legal.length) return null;
   if (level === "easy") return (rnd() < 0.5 ? legal.slice().sort((a, b) => botVal(b) - botVal(a))[0] : legal[Math.floor(rnd() * legal.length)]).uid;
+  // Guess at what it can't see; Hard averages two guesses. Every card is tried against the same guesses.
+  const views = Array.from({ length: level === "hard" ? 2 : 1 }, () => botViewClone(g, p.id, rnd));
   let best = null;
   for (const card of legal) {
-    let v;
-    try {
-      const c = botClone(g);
-      playTrait(c, card.uid, registry); botSettle(c, registry);
-      const sc = botEstimate(c, registry);
-      const mine = (sc.find((r) => r.id === p.id) || { total: 0 }).total;
-      const rival = Math.max(-99, ...sc.filter((r) => r.id !== p.id).map((r) => r.total));
-      v = level === "hard" ? mine - rival * 0.8 : mine;
-    } catch (e) { v = botVal(card); }
+    let v = 0;
+    for (const view of views) {
+      try {
+        const c = botClone(view);
+        playTrait(c, card.uid, registry); botSettle(c, registry);
+        const sc = botEstimate(c, registry);
+        const mine = (sc.find((r) => r.id === p.id) || { total: 0 }).total;
+        const rival = Math.max(-99, ...sc.filter((r) => r.id !== p.id).map((r) => r.total));
+        v += (level === "hard" ? mine - rival * 0.8 : mine) / views.length;
+      } catch (e) { v += botVal(card) / views.length; }
+    }
     v += botVal(card) * 0.15 + rnd() * (level === "hard" ? 0.2 : 0.8);
     if (!best || v > best.v) best = { v, uid: card.uid };
   }

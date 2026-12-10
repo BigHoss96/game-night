@@ -550,6 +550,60 @@ var __botRun = function (cards, seed, levels) {
 }
 
 // ---------------------------------------------------------------------------
+// Bots don't peek: with the same random seeds, reshuffling only what a bot can't
+// see (the trait deck's order and the other players' hands) must never change
+// the card it plays.
+// ---------------------------------------------------------------------------
+{
+  const pctx = vm.createContext({ console });
+  vm.runInContext(engineSrc + `
+var __peek = function (cards, seed, levels) {
+  resetUids();
+  const g = dealGame(cards, { names: levels.map((l, i) => l + i), seed, bots: levels.map(() => true) });
+  const lv = (id) => levels[id];
+  const pump = () => { let k = 0; while (g.pending) { if (k++ > 500) throw new Error('runaway pending'); const r = g.pending.request; const who = r.playerId != null ? r.playerId : g.activeSeat; answer(g, botAnswer(g, r, who, lv(who))); } };
+  const drive = (gen) => { let r = gen.next(), k = 0; while (!r.done) { if (k++ > 500) throw new Error('runaway effect'); const who = r.value.playerId != null ? r.value.playerId : g.activeSeat; r = gen.next(botAnswer(g, r.value, who, lv(who))); } };
+  const out = { checked: 0, changed: 0 };
+  let steps = 0, fails = 0;
+  while (g.phase !== 'over' && steps++ < 4000) {
+    if (g.phase === 'age') { flipAge(g, EFFECTS); pump(); drive(resolveAgeReveal(g, EFFECTS)); if (g.phase === 'worldsEnd') { drive(resolveWorldsEnd(g, EFFECTS)); drive(scoreGame(g, EFFECTS)); } continue; }
+    const p = seatOf(g);
+    if (g.playsLeft > 0 && !g.stabilizeWaived) {
+      let uid = null;
+      if (fails < 3) {
+        const k = seed * 1000 + steps;
+        Math.random = makeRng(k); uid = botChoosePlay(g, EFFECTS, lv(p.id), makeRng(k));
+        if (playableCards(g, p, EFFECTS).length > 1) {
+          const h = botClone(g), opp = h.players.filter((q) => q.id !== p.id);
+          const pool = h.traitDeck.concat(...opp.map((q) => q.hand)), rr = makeRng(k + 7);
+          for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(rr() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
+          for (const q of opp) q.hand = pool.splice(0, q.hand.length);
+          h.traitDeck = pool;
+          Math.random = makeRng(k); const alt = botChoosePlay(h, EFFECTS, lv(p.id), makeRng(k));
+          out.checked++; if (alt !== uid) out.changed++;
+        }
+      }
+      if (uid) { playTrait(g, uid, EFFECTS); pump(); if (g.playsLeft > 0) fails++; } else { cantPlay(g); fails = 0; }
+      continue;
+    }
+    fails = 0;
+    const t = targetHand(g, p);
+    while (p.hand.length < t && drawCard(g, p));
+    if (!activeRestrict(topAge(g)).stabilizeOptional) for (const uid of botStabilizeDiscards(g, p, t)) discardFromHand(g, p, uid);
+    const r = beginEndTurn(g, EFFECTS); pump();
+    if (r.ok === false && !r.request) throw new Error('bot could not end turn');
+  }
+  return out;
+};`, pctx, { filename: 'doomlings-peek' });
+  const peek = vm.runInContext('__peek', pctx);
+  let checked = 0, changed = 0;
+  for (let seed = 1; seed <= 8; seed++) { const r = peek(cards, seed, ['hard', 'normal', 'hard']); checked += r.checked; changed += r.changed; }
+  assert(checked > 50, `too few bot decisions checked (${checked})`);
+  assert.strictEqual(changed, 0, `bots changed ${changed} of ${checked} plays when only hidden cards were reshuffled`);
+  console.log(`Doomlings bots: ${checked} plays unchanged when hidden cards are reshuffled`);
+}
+
+// ---------------------------------------------------------------------------
 // The other expansions (Upgrade Pack, Legends of Enderas, Ancient Fates,
 // Imaginary Ends, Shadow Puppets, Mokoko Village, Nightflower Island, Castle
 // Glass): every card scripted, then fuzzed games per set and with everything in.

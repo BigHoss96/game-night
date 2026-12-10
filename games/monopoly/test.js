@@ -171,3 +171,21 @@ assert(wins.hard + wins.normal > wins.easy * 1.5, 'smarter bots should win more'
   assert(h.over && h.winner === 2, '#48: the move cap ends the game for the richest player');
   console.log(`monopoly #48: ${done} games skipped to the end after the human went bankrupt`);
 }
+
+// Bots treat a person exactly like another bot: with the same seed, flagging seat 0 as a
+// person must not change a single trade, offer or result.
+{
+  const playOne = (seed, person) => {
+    const r = rngs(seed);
+    const g = M.newGame([0, 1, 2, 3].map(i => ({ name: 'p' + i, bot: !(person && i === 0), level: ['hard', 'normal', 'hard', 'normal'][i] })), { rounds: 40 }, r);
+    const log = []; let guard = 0;
+    while (!g.over && guard++ < 200000) { const a = M.botAction(g, r); if (a.a === 'offer' || a.a === 'answer') log.push(JSON.stringify(a)); M.act(g, a, r); }
+    return { winner: g.winner, log: log.join('|') };
+  };
+  for (let s = 1; s <= 12; s++) {
+    const a = playOne(900 + s, false), b = playOne(900 + s, true);
+    assert.strictEqual(b.log, a.log, `seed ${s}: bots traded differently with a person in seat 0`);
+    assert.strictEqual(b.winner, a.winner, `seed ${s}: a different winner with a person in seat 0`);
+  }
+  console.log('monopoly: bots trade with a person exactly as with a bot');
+}
