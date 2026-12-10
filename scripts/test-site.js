@@ -113,3 +113,27 @@ console.log('site checks passed (' + log.length + ' changelog entries)');
   assert.strictEqual(A.level([{ kind: 'bot', level: 'easy' }]), 'easy');
   console.log(`achievements OK (${ids.length} achievements)`);
 }
+
+// home page ledges (site/played.js): sessions, log seeding, and the three lists
+{
+  const P = require('../site/played.js');
+  const t0 = Date.UTC(2026, 11, 1, 20);
+  let st = {};
+  P.visit(st, 'uno', t0); P.visit(st, 'uno', t0 + 60e3);                  // a refresh is the same session
+  assert.strictEqual(st.uno.n, 1); assert.strictEqual(st.uno.last, t0 + 60e3);
+  P.visit(st, 'uno', t0 + P.SESSION_MS + 61e3);                              // coming back later is a new one
+  assert.strictEqual(st.uno.n, 2);
+  P.visit(st, 'yahtzee', t0 + 3600e3);
+  const merged = P.withLog(st, [{ game: 'farkle', t: t0 }, { game: 'farkle', t: t0 + 1 }, { game: 'farkle', t: t0 + 2 }, { game: 'uno', t: t0 }]);
+  assert.deepStrictEqual(merged.farkle, { n: 3, last: t0 + 2 }, 'finished games seed the counts');
+  assert.strictEqual(merged.uno.n, 2, 'log never lowers a count');
+  assert(!st.farkle, 'withLog does not touch its input');
+  const L = P.ledges(merged, ['uno', 'yahtzee', 'farkle', 'flip7'], ['flip7', 'uno'], t0 + 7200e3);
+  assert.deepStrictEqual(L.recent, ['yahtzee', 'uno', 'farkle']);
+  assert.deepStrictEqual(L.most, ['farkle', 'uno', 'yahtzee']);
+  assert.deepStrictEqual(L.open, ['uno', 'flip7'], 'open games: most recently played first');
+  assert.strictEqual(P.ago(t0, t0 + 30e3), 'Just now');
+  assert.strictEqual(P.ago(t0, t0 + 2 * 3600e3), '2 hr ago');
+  assert.strictEqual(P.ago(t0, t0 + 86400e3), 'Yesterday');
+  console.log('played ledges OK');
+}
