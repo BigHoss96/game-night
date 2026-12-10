@@ -230,6 +230,48 @@ b += ('<g transform="translate(300,52) rotate(-10)"><path d="M-70,10 C-40,46 40,
       '<path d="M70,6 l9,-9 l4,5 z" fill="#6b4a1c"/><path d="M-70,10 l-6,2 l2,5 z" fill="#3b2a12"/></g>')
 covers['bananagrams'] = svg(b, '<radialGradient id="bg" cx="50%" cy="25%" r="85%"><stop offset="0" stop-color="#2a5a88"/><stop offset="1" stop-color="#0c1d2e"/></radialGradient>')
 
+# ---- Qwixx: six dice (two white, four colours) tumbling over a torn-off score sheet
+b = '<rect width="400" height="320" fill="url(#bg)"/>' + burst(200, 140, 20, 420, '#ffffff', .04)
+ROWC = [('#d7262e', '#a3161d'), ('#f2bd00', '#b88f00'), ('#1f9a4b', '#136b32'), ('#2161b8', '#143f80')]
+b += '<g transform="translate(200,150) rotate(-6)"><rect x="-170" y="-58" width="340" height="132" rx="6" fill="#000" opacity=".3" transform="translate(5,7)"/><rect x="-170" y="-58" width="340" height="132" rx="6" fill="#fbfaf6"/>'
+for r, (c, c2) in enumerate(ROWC):
+    y = -50 + r * 31
+    b += f'<rect x="-162" y="{y}" width="324" height="27" rx="4" fill="{c}"/>'
+    nums = list(range(2, 13)) if r < 2 else list(range(12, 1, -1))
+    for k, n in enumerate(nums[:9]):
+        x = -158 + k * 36
+        b += f'<rect x="{x}" y="{y + 3}" width="32" height="21" rx="3" fill="#fff" opacity=".9"/><text x="{x + 16}" y="{y + 19}" text-anchor="middle" font-family="Arial Black,Arial,sans-serif" font-weight="900" font-size="14" fill="{c2}">{n}</text>'
+        if (r, k) in [(0, 1), (0, 3), (0, 4), (1, 0), (1, 2), (2, 2), (2, 3), (2, 5), (3, 1)]:
+            b += f'<path d="M{x + 5},{y + 5} L{x + 27},{y + 22} M{x + 27},{y + 5} L{x + 5},{y + 22}" stroke="#1f232b" stroke-width="3.5" stroke-linecap="round"/>'
+b += '</g>'
+for (x, y, s, t, f, r_, rot, face, pip) in [(52, 46, 28, 5, 3, 1, 0, '#ffffff', '#1a1f2e'), (350, 40, 26, 6, 2, 4, 0, '#ffffff', '#1a1f2e'), (70, 214, 30, 4, 1, 3, 0, '#d7262e', '#ffffff'),
+                                             (150, 236, 26, 3, 5, 2, 0, '#f2bd00', '#1a1f2e'), (262, 232, 28, 2, 6, 1, 0, '#1f9a4b', '#ffffff'), (342, 208, 30, 1, 4, 5, 0, '#2161b8', '#ffffff')]:
+    b += die(x, y, s, t, f, r_, rot, face, pip, red1=False)
+covers['qwixx'] = svg(b, '<radialGradient id="bg" cx="50%" cy="20%" r="85%"><stop offset="0" stop-color="#3b414e"/><stop offset="1" stop-color="#121418"/></radialGradient>')
+
+# ---- Azul: a corner of a glazed palace wall, and a ceramic plate holding four tiles
+AZC = [('#1f57b8', 'flower'), ('#eab02a', 'diamond'), ('#c9402d', 'ring'), ('#23262f', 'dots'), ('#f3ede0', 'star')]
+def aztile(x, y, s, c, rot=0, op=1):
+    col, m = AZC[c]
+    h = s / 2
+    inner = ''
+    if m == 'flower': inner = ''.join(f'<ellipse cx="{dx * s * .22:.1f}" cy="{dy * s * .22:.1f}" rx="{s * (.12 if dx else .2):.1f}" ry="{s * (.2 if dx else .12):.1f}" fill="#fff" opacity=".85"/>' for dx, dy in [(0, 1), (0, -1), (1, 0), (-1, 0)]) + f'<circle r="{s * .09:.1f}" fill="#f2c94c"/>'
+    if m == 'diamond': inner = f'<path d="M0,{-s * .36:.1f} L{s * .36:.1f},0 L0,{s * .36:.1f} L{-s * .36:.1f},0Z" fill="none" stroke="#7a4a05" stroke-width="{s * .08:.1f}"/><path d="M0,{-s * .14:.1f} L{s * .14:.1f},0 L0,{s * .14:.1f} L{-s * .14:.1f},0Z" fill="#7a4a05"/>'
+    if m == 'ring': inner = f'<circle r="{s * .3:.1f}" fill="none" stroke="#ffe6c7" stroke-width="{s * .09:.1f}"/><circle r="{s * .09:.1f}" fill="#ffe6c7"/>'
+    if m == 'dots': inner = ''.join(f'<circle cx="{dx * s * .24:.1f}" cy="{dy * s * .24:.1f}" r="{s * .09:.1f}" fill="#7fd1c8"/>' for dx, dy in [(-1, -1), (1, -1), (-1, 1), (1, 1)]) + f'<circle r="{s * .12:.1f}" fill="#7fd1c8"/>'
+    if m == 'star': inner = f'<path d="M0,{-s * .42:.1f} L{s * .09:.1f},{-s * .09:.1f} L{s * .42:.1f},0 L{s * .09:.1f},{s * .09:.1f} L0,{s * .42:.1f} L{-s * .09:.1f},{s * .09:.1f} L{-s * .42:.1f},0 L{-s * .09:.1f},{-s * .09:.1f}Z" fill="#2a5cb0"/>'
+    return (f'<g transform="translate({x},{y}) rotate({rot})" opacity="{op}"><rect x="{-h + 2}" y="{-h + 4}" width="{s}" height="{s}" rx="{s * .12:.1f}" fill="#000" opacity=".3"/>'
+            f'<rect x="{-h}" y="{-h}" width="{s}" height="{s}" rx="{s * .12:.1f}" fill="{col}"/><rect x="{-h}" y="{-h}" width="{s}" height="{s * .45:.1f}" rx="{s * .12:.1f}" fill="#fff" opacity=".14"/>{inner}</g>')
+b = '<rect width="400" height="320" fill="url(#bg)"/>'
+for r in range(-1, 7):
+    for c in range(-1, 10):
+        if (r + c) % 3 != 0: b += aztile(c * 46 + 10, r * 46 + 12, 40, (c - r) % 5, 0, .22)
+b += '<g transform="translate(270,170)"><circle r="96" fill="#000" opacity=".3" transform="translate(6,9)"/><circle r="96" fill="url(#plate)"/><circle r="96" fill="none" stroke="#c8b386" stroke-width="6"/>'
+b += aztile(-27, -27, 48, 2, -4) + aztile(27, -25, 48, 2, 3) + aztile(-25, 29, 48, 0, 2) + aztile(29, 27, 48, 4, -3) + '</g>'
+b += aztile(78, 250, 54, 1, -14) + aztile(118, 196, 46, 3, 10)
+covers['azul'] = svg(b, '<radialGradient id="bg" cx="40%" cy="20%" r="90%"><stop offset="0" stop-color="#2a5aa0"/><stop offset="1" stop-color="#0b1d40"/></radialGradient>'
+                         '<radialGradient id="plate" cx="40%" cy="30%" r="80%"><stop offset="0" stop-color="#fdf9ef"/><stop offset=".7" stop-color="#e9dcbd"/><stop offset="1" stop-color="#d2c09a"/></radialGradient>')
+
 for k, v in covers.items():
     with open(os.path.join(OUT, f'cover-{k}.svg'), 'w') as f: f.write(v)
 print('wrote', ', '.join(covers))

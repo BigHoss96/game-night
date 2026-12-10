@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#14305e">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800&family=Figtree:wght@500;700;800&display=swap" rel="stylesheet">
+<title>Azul</title>
+<style>
+/* Azul: glazed ceramic tiles on a cobalt table, boards like a palace wall in cream plaster. */
+:root{--tk-bg:#14305e;--tk-panel:#f7f1e3;--tk-ink:#1b2a44;--tk-mute:#6c7487;--tk-line:#e0d6bf;--tk-accent:#e0a526;--tk-accent-ink:#1b2a44;
+  --plaster:#f4ecd9;--plaster2:#e8dcc0;--ink:#1b2a44;--ts:26px;--gap:3px}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;min-height:100%;color:#fff;font-family:Figtree,system-ui,sans-serif}
+body{padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+html{background-color:#14305e;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'%3E%3Cg fill='none' stroke='%23ffffff' stroke-opacity='.05' stroke-width='2'%3E%3Cpath d='M32 4 L60 32 L32 60 L4 32Z'/%3E%3Ccircle cx='32' cy='32' r='10'/%3E%3Cpath d='M0 0 L12 0 L0 12Z M64 0 L52 0 L64 12Z M0 64 L12 64 L0 52Z M64 64 L52 64 L64 52Z'/%3E%3C/g%3E%3C/svg%3E"),
+    radial-gradient(120% 70% at 50% 0%,#24508f,#14305e 60%,#0d2147) fixed}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+.tk-logo{font-family:Fraunces,serif;font-weight:800;letter-spacing:.01em}
+.tk-panel h3,.tk-sheet h2{font-family:Fraunces,serif}
+
+/* tiles: glazed squares with a motif per colour (so colours are told apart by pattern too) */
+.t{display:inline-block;width:var(--ts);height:var(--ts);border-radius:4px;flex:none;position:relative;
+  background:var(--m) center/78% no-repeat,radial-gradient(circle at 30% 25%,rgba(255,255,255,.35),transparent 55%),var(--tc);
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.25),inset 0 -2px 0 rgba(0,0,0,.25),0 2px 3px rgba(0,0,0,.35)}
+.t.c0{--tc:#1f57b8;--m:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cg fill='%23fff' fill-opacity='.85'%3E%3Cellipse cx='10' cy='5' rx='2.6' ry='4'/%3E%3Cellipse cx='10' cy='15' rx='2.6' ry='4'/%3E%3Cellipse cx='5' cy='10' rx='4' ry='2.6'/%3E%3Cellipse cx='15' cy='10' rx='4' ry='2.6'/%3E%3C/g%3E%3Ccircle cx='10' cy='10' r='2' fill='%23f2c94c'/%3E%3C/svg%3E")}
+.t.c1{--tc:#eab02a;--m:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M10 2 L18 10 L10 18 L2 10Z' fill='none' stroke='%237a4a05' stroke-width='2'/%3E%3Cpath d='M10 7 L13 10 L10 13 L7 10Z' fill='%237a4a05'/%3E%3C/svg%3E")}
+.t.c2{--tc:#c9402d;--m:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Ccircle cx='10' cy='10' r='6.5' fill='none' stroke='%23ffe6c7' stroke-width='2.2'/%3E%3Ccircle cx='10' cy='10' r='2' fill='%23ffe6c7'/%3E%3C/svg%3E")}
+.t.c3{--tc:#23262f;--m:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cg fill='%237fd1c8'%3E%3Ccircle cx='5' cy='5' r='2'/%3E%3Ccircle cx='15' cy='5' r='2'/%3E%3Ccircle cx='5' cy='15' r='2'/%3E%3Ccircle cx='15' cy='15' r='2'/%3E%3Ccircle cx='10' cy='10' r='2.6'/%3E%3C/g%3E%3C/svg%3E")}
+.t.c4{--tc:#f3ede0;--m:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M10 1 L12 8 L19 10 L12 12 L10 19 L8 12 L1 10 L8 8Z' fill='%232a5cb0'/%3E%3C/svg%3E")}
+.t.f1{--tc:#fbf7ee;--m:none;display:inline-grid;place-items:center;color:var(--ink);font:800 calc(var(--ts) * .6) Fraunces,serif;box-shadow:inset 0 0 0 2px #1b2a44,0 2px 3px rgba(0,0,0,.35)}
+.t.ghost{opacity:.2;box-shadow:none;filter:saturate(.6)}
+.slot{display:inline-block;width:var(--ts);height:var(--ts);border-radius:4px;background:rgba(27,42,68,.1);box-shadow:inset 0 1px 2px rgba(0,0,0,.18);flex:none}
+
+.wrap{max-width:560px;margin:0 auto;padding:8px 10px 14px;display:flex;flex-direction:column;gap:8px}
+.top{display:flex;align-items:center}
+.top .lg{font-family:Fraunces,serif;font-weight:800;font-size:24px}
+.top .rd{margin-left:10px;font-size:12px;font-weight:700;color:#b8c8e6}
+.top .menu{margin-left:auto;font-size:24px;font-weight:900;padding:0 8px}
+.chips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
+.chip{flex:1;min-width:64px;display:flex;justify-content:space-between;align-items:center;gap:6px;padding:5px 10px;border-radius:999px;background:rgba(255,255,255,.08);border:2px solid transparent}
+.chip.on{border-color:#f2c94c}.chip.view{background:rgba(255,255,255,.2)}
+.chip .n{font-size:12px;font-weight:700;color:#d2ddf2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chip .s{font-family:Fraunces,serif;font-size:18px;font-weight:800}
+.chip .fp{font-size:10px;font-weight:800;color:#f2c94c}
+
+/* table */
+.table{display:flex;flex-direction:column;gap:8px;align-items:center}
+.facs{display:flex;flex-wrap:wrap;justify-content:center;gap:8px 8px}
+.fac{width:calc(var(--ts) * 2 + 22px);height:calc(var(--ts) * 2 + 22px);border-radius:50%;display:grid;grid-template-columns:var(--ts) var(--ts);grid-auto-rows:var(--ts);gap:4px;place-content:center;
+  background:radial-gradient(circle at 40% 30%,#fdf9ef,#e9dcbd 70%,#d2c09a);box-shadow:inset 0 0 0 3px #c8b386,inset 0 -4px 8px rgba(0,0,0,.15),0 4px 10px rgba(0,0,0,.35)}
+.fac.empty{opacity:.35}
+.center{min-height:calc(var(--ts) + 18px);width:100%;border-radius:14px;padding:7px 10px;display:flex;flex-wrap:wrap;gap:4px;align-items:center;justify-content:center;
+  background:rgba(0,0,0,.18);box-shadow:inset 0 2px 8px rgba(0,0,0,.3)}
+.center .lbl{font-size:11px;font-weight:700;color:#9fb3d6;margin-right:4px}
+.center .grp{display:flex;gap:2px;padding:2px;border-radius:6px}
+.pick{cursor:pointer;transition:transform .12s}
+.pick.sel{transform:translateY(-4px) scale(1.06);box-shadow:0 0 0 2px #fff,0 0 12px 3px rgba(242,201,76,.9),0 5px 6px rgba(0,0,0,.4)}
+.pick.mine{animation:nudge 1.6s ease-in-out infinite}
+@keyframes nudge{50%{transform:translateY(-1.5px)}}
+.taken{animation:taken .5s ease-in-out 2}
+@keyframes taken{50%{transform:translateY(-5px);box-shadow:0 0 0 2px #fff,0 0 12px 3px rgba(242,201,76,.9)}}
+
+.bar{display:flex;align-items:center;gap:8px;min-height:34px}
+.status{flex:1;font-weight:700;font-size:14px;line-height:1.25;color:#e6edf9}
+.act{flex:none;padding:9px 14px;border-radius:11px;font-weight:800;font-size:14px;background:rgba(255,255,255,.14)}
+
+/* the player board */
+.board{background:linear-gradient(var(--plaster),var(--plaster2));color:var(--ink);border-radius:10px;padding:10px 10px 8px;box-shadow:0 12px 28px rgba(0,0,0,.45),inset 0 0 0 1px rgba(255,255,255,.6)}
+.board .hd{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px}
+.board .hd b{font-family:Fraunces,serif;font-size:16px}
+.board .hd span{font-size:12px;font-weight:700;color:var(--tk-mute)}
+.board .hd .pts{font-family:Fraunces,serif;font-size:22px;color:var(--ink);font-weight:800}
+.main{display:flex;align-items:center;justify-content:center;gap:10px}
+.lines,.wall{display:grid;grid-template-columns:repeat(5,var(--ts));grid-auto-rows:var(--ts);gap:var(--gap)}
+.line{display:contents}
+.lines .cell{display:flex;justify-content:center;align-items:center}
+.lines .row{grid-column:1/-1;display:flex;justify-content:flex-end;gap:var(--gap);border-radius:6px;padding:0;transition:box-shadow .15s,background .15s}
+.lines .row.ok{cursor:pointer}
+.lines .row.ok .slot{background:#ffe9a8;box-shadow:0 0 0 2px #e0a526,0 0 10px rgba(242,201,76,.8)}
+.lines .row.ok .t{box-shadow:0 0 0 2px #e0a526,0 2px 3px rgba(0,0,0,.35)}
+.arrow{color:#b7a98a;font-weight:800;font-size:12px;writing-mode:vertical-rl;letter-spacing:.2em}
+.wall{padding:4px;border-radius:6px;background:rgba(27,42,68,.08)}
+.wall .t.new{animation:set .5s cubic-bezier(.3,1.5,.5,1) both}
+@keyframes set{from{transform:scale(1.6);opacity:0}to{transform:none;opacity:1}}
+.floor{display:flex;align-items:center;gap:var(--gap);margin-top:8px;padding:4px;border-radius:8px;justify-content:center}
+.floor.ok{cursor:pointer;background:rgba(201,64,45,.16);box-shadow:0 0 0 2px #c9402d}
+.floor .fs{display:flex;flex-direction:column;align-items:center;gap:1px}
+.floor .fs small{font-size:9px;font-weight:800;color:#a3412f}
+.floor .flbl{font-size:11px;font-weight:800;color:var(--tk-mute);margin-right:4px}
+.pop{position:fixed;z-index:70;pointer-events:none;font-family:Fraunces,serif;font-weight:800;font-size:20px;color:#1b7a3b;text-shadow:0 1px 0 #fff;animation:pop 1.1s ease-out forwards}
+.pop.neg{color:#b23a24}
+@keyframes pop{from{opacity:0;transform:translateY(4px)}20%{opacity:1}to{opacity:0;transform:translateY(-26px)}}
+.mini{display:grid;grid-template-columns:repeat(5,12px);gap:2px}
+.mini i{width:12px;height:12px;border-radius:2px;background:rgba(27,42,68,.12)}
+.tk-rank small{color:var(--tk-mute);font-weight:600;font-size:12px}
+html.gn-mobile .wrap{min-height:100dvh}
+@media (max-width:370px){:root{--ts:23px}}
+@media (min-width:420px){:root{--ts:28px}}
+html.gn-desktop :root,html.gn-desktop{--ts:34px;--gap:4px}
+html.gn-desktop .wrap{max-width:1060px;display:grid;grid-template-columns:1fr 1fr;gap:14px 28px;align-items:start;padding-top:18px}
+html.gn-desktop .wrap>.top,html.gn-desktop .wrap>.chips{grid-column:1/-1}
+html.gn-desktop .table{grid-column:1;grid-row:3 / span 2}
+html.gn-desktop .bar{grid-column:2;grid-row:3}
+html.gn-desktop .board{grid-column:2;grid-row:4}
+html.gn-desktop .facs{gap:14px}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+/*TABLEKIT*/
+</script>
+<script>
+/*ENGINE*/
+</script>
+<script>
+'use strict';
+const $ = s => document.querySelector(s);
+const esc = TK.esc, sleep = TK.sleep;
+const SAVE = 'azul.save.v1', PREFS = 'azul.prefs.v1';
+let G = null, view = 0, sel = null, waiting = null, runId = 0;
+const tile = (c, extra) => c === AZ.FIRST ? `<i class="t f1 ${extra || ''}">1</i>` : `<i class="t c${c} ${extra || ''}"></i>`;
+const people = () => G.players.filter(p => !p.bot).length;
+const cur = () => G.players[G.turn];
+const me = () => Math.max(0, G.players.findIndex(p => !p.bot));
+const save = () => { if (G && !G.over) TK.store.set(SAVE, G); };
+const who = i => G.players[i].bot || people() > 1 ? G.players[i].name : 'You';
+
+// ---------------- setup ----------------
+function setup() {
+  G = null; runId++;
+  const saved = TK.store.get(SAVE, null);
+  TK.setup({
+    el: $('#app'), title: 'Azul', tagline: 'Draft glazed tiles. Fill your lines. Tile the palace wall.', prefsKey: PREFS, minP: 2, maxP: 4, defaults: { count: 2 }, goLabel: 'Play',
+    resume: saved && !saved.over ? { text: `Round ${saved.round} · ` + saved.players.map(p => p.name + ' ' + p.score).join(' · '), onResume: () => { G = saved; start(); } } : null,
+    onStart: ps => { G = AZ.newGame(ps); save(); start(); },
+    rules,
+  });
+}
+
+// ---------------- game screen ----------------
+function start() {
+  view = me(); sel = null;
+  $('#app').innerHTML = `<div class="wrap">
+    <div class="top"><span class="lg">Azul</span><span class="rd" id="rd"></span><button class="menu" id="menu" aria-label="Menu">⋯</button></div>
+    <div class="chips" id="chips"></div>
+    <div class="table"><div class="facs" id="facs"></div><div class="center" id="center"></div></div>
+    <div class="bar"><div class="status" id="status"></div><button class="act" id="cancel" hidden>Cancel</button></div>
+    <div class="board" id="board"></div></div>`;
+  $('#menu').onclick = menu;
+  $('#cancel').onclick = () => { sel = null; render(); };
+  render();
+  loop(++runId);
+}
+
+function render() {
+  if (!G || !$('#board')) return;
+  $('#rd').textContent = 'Round ' + G.round;
+  $('#chips').innerHTML = G.players.map((p, i) => `<button class="chip ${i === G.turn && !G.over ? 'on' : ''} ${i === view ? 'view' : ''}" data-i="${i}"><span class="n">${esc(p.name)}${p.floor.includes(AZ.FIRST) ? ' <span class="fp">①</span>' : ''}</span><span class="s">${p.score}</span></button>`).join('');
+  document.querySelectorAll('.chip').forEach(c => c.onclick = () => { view = +c.dataset.i; if (sel && view !== G.turn) sel = null; render(); });
+  const myTurn = waiting && !G.over;
+  const isSel = (src, c) => sel && String(sel.src) === String(src) && sel.color === c;
+  $('#facs').innerHTML = G.factories.map((f, i) => `<div class="fac ${f.length ? '' : 'empty'}" data-f="${i}">${f.map(c => tile(c, myTurn ? 'pick' + (isSel(i, c) ? ' sel' : '') : '') .replace('<i ', `<i data-src="${i}" data-c="${c}" `)).join('')}</div>`).join('');
+  const groups = [0, 1, 2, 3, 4].map(c => [c, G.center.filter(t => t === c).length]).filter(x => x[1]);
+  $('#center').innerHTML = (G.centerFirst ? tile(AZ.FIRST) : '') + (groups.length ? groups.map(([c, n]) => `<span class="grp">${Array.from({ length: n }, () => tile(c, myTurn ? 'pick' + (isSel('c', c) ? ' sel' : '') : '').replace('<i ', `<i data-src="c" data-c="${c}" `)).join('')}</span>`).join('') : `<span class="lbl">${G.centerFirst ? 'Centre — first to take from here goes first next round' : 'Centre'}</span>`);
+  document.querySelectorAll('.pick').forEach(t => t.onclick = () => choose(t.dataset.src === 'c' ? 'c' : +t.dataset.src, +t.dataset.c));
+  renderBoard();
+  $('#cancel').hidden = !sel;
+}
+function renderBoard(fresh) {
+  const pi = view, p = G.players[pi];
+  const ok = sel && pi === G.turn && waiting ? new Set(AZ.moves(G).filter(m => String(m.src) === String(sel.src) && m.color === sel.color).map(m => m.line)) : new Set();
+  const lines = p.lines.map((L, r) => `<div class="row ${ok.has(r) ? 'ok' : ''}" data-line="${r}">${Array.from({ length: r + 1 }, (_, k) => k >= r + 1 - L.n ? tile(L.c) : '<i class="slot"></i>').join('')}</div>`).join('');
+  const wall = p.wall.map((row, r) => row.map((on, c) => tile(AZ.wallColor(r, c), on ? (fresh && fresh.some(f => f.r === r && f.c === c) ? 'new' : '') : 'ghost')).join('')).join('');
+  const floor = AZ.FLOOR.map((v, k) => `<span class="fs">${p.floor[k] != null ? tile(p.floor[k]) : '<i class="slot"></i>'}<small>−${v}</small></span>`).join('');
+  $('#board').innerHTML = `<div class="hd"><b>${esc(people() > 1 || p.bot ? p.name : 'Your board')}</b><span>${pi === G.turn && !G.over ? (p.bot ? 'thinking…' : 'your move') : ''}</span><span class="pts">${p.score}</span></div>
+    <div class="main"><div class="lines">${lines}</div><div class="arrow">▸▸</div><div class="wall">${wall}</div></div>
+    <div class="floor ${ok.has(-1) ? 'ok' : ''}" data-line="-1"><span class="flbl">Floor</span>${floor}</div>`;
+  document.querySelectorAll('#board [data-line]').forEach(el => el.onclick = () => { const r = +el.dataset.line; if (ok.has(r)) place(r); });
+}
+function status(html) { $('#status').innerHTML = html; }
+
+// ---------------- human turns ----------------
+function choose(src, color) {
+  if (!waiting) return;
+  view = G.turn;
+  sel = sel && sel.src === src && sel.color === color ? null : { src, color };
+  render();
+  if (sel) {
+    const n = (src === 'c' ? G.center : G.factories[src]).filter(t => t === color).length;
+    status(`${n} ${AZ.COLORS[color]} tile${n > 1 ? 's' : ''}${src === 'c' && G.centerFirst ? ' + the first-player marker' : ''}. Tap a pattern line, or the floor.`);
+  } else prompt();
+}
+function place(line) {
+  if (!waiting || !sel) return;
+  const m = { src: sel.src, color: sel.color, line };
+  const done = waiting; waiting = null; sel = null;
+  done(m);
+}
+function prompt() { status(people() > 1 ? `<b>${esc(cur().name)}</b>, take tiles of one colour from a plate or the centre.` : 'Your turn: take tiles of one colour from a plate or the centre.'); }
+
+// ---------------- the turn loop ----------------
+async function loop(id) {
+  const alive = () => id === runId && G;
+  if (G.pendingEnd) await tileWalls(id);
+  while (alive() && !G.over) {
+    const pi = G.turn, p = cur();
+    let m;
+    if (p.bot) {
+      if (people() === 1) view = me();
+      render(); status(`<b>${esc(p.name)}</b> is choosing…`);
+      await sleep(650);
+      if (!alive()) return;
+      m = AZ.botMove(G);
+      document.querySelectorAll(`[data-src="${m.src}"][data-c="${m.color}"], ${m.src === 'c' ? '#center' : `.fac[data-f="${m.src}"]`} .c${m.color}`).forEach(t => t.classList.add('taken'));
+      await sleep(900);
+    } else {
+      if (people() > 1 || view !== pi) view = pi;
+      render(); prompt();
+      m = await new Promise(res => { waiting = res; render(); });
+    }
+    if (!alive()) return;
+    await animateTake(pi, m);
+    const r = AZ.take(G, m, null, { hold: true });
+    const where = m.line < 0 ? 'the floor' : 'line ' + (m.line + 1);
+    if (p.bot) status(`<b>${esc(p.name)}</b> took ${r.n} ${AZ.COLORS[m.color]} → ${where}${r.toFloor && m.line >= 0 ? ` (${r.toFloor} to the floor)` : ''}`);
+    save(); render();
+    if (G.pendingEnd) { await sleep(500); await tileWalls(id); }
+  }
+  if (alive() && G.over) finish();
+}
+// tiles fly from their plate to the board on screen (or to the player's chip)
+async function animateTake(pi, m) {
+  const srcEls = [...document.querySelectorAll(m.src === 'c' ? `#center .c${m.color}` : `.fac[data-f="${m.src}"] .c${m.color}`)];
+  const target = view === pi ? (m.line >= 0 ? document.querySelector(`#board [data-line="${m.line}"]`) : document.querySelector('#board .floor')) : document.querySelector(`.chip[data-i="${pi}"]`);
+  if (!target || !srcEls.length) return;
+  const tr = target.getBoundingClientRect();
+  const dest = document.createElement('div'); dest.style.cssText = `position:fixed;left:${tr.right - 30}px;top:${tr.top + (tr.height - 26) / 2}px;width:26px;height:26px;pointer-events:none`;
+  document.body.appendChild(dest);
+  srcEls.forEach(e => e.style.visibility = 'hidden');
+  await Promise.all(srcEls.map((e, k) => sleep(k * 60).then(() => TK.fly(e, dest, tile(m.color).replace('class="t', 'style="--ts:26px" class="t'), 420))));
+  dest.remove();
+}
+// end of round: full lines move to the wall one by one with their points
+async function tileWalls(id) {
+  const before = G.players.map(p => p.wall.map(r => r.slice()));
+  const scores = G.players.map(p => p.score);
+  const showing = view;
+  AZ.endRound(G);
+  const rep = G.lastRound.report;
+  // the board on screen: animate its new tiles
+  const fresh = rep[showing].tiles;
+  const p = G.players[showing];
+  const saveWall = p.wall.map(r => r.slice()), saveScore = p.score;
+  for (let k = 0; k <= fresh.length; k++) {
+    if (id !== runId) return;
+    p.wall = before[showing].map(r => r.slice()); fresh.slice(0, k).forEach(f => { p.wall[f.r][f.c] = 1; });
+    p.score = Math.max(0, scores[showing] + fresh.slice(0, k).reduce((a, f) => a + f.pts, 0));
+    if (k === fresh.length) { p.wall = saveWall; p.score = saveScore; }
+    render(); renderBoard(fresh.slice(k - 1, k));
+    if (k > 0) { const f = fresh[k - 1]; const el = document.querySelectorAll('#board .wall .t')[f.r * 5 + f.c]; popAt(el, '+' + f.pts); }
+    if (k < fresh.length) await sleep(520);
+  }
+  if (rep[showing].floor) { popAt(document.querySelector('#board .floor'), '−' + rep[showing].floor, true); }
+  const line = G.players.map((q, i) => `${who(i)} ${q.score - scores[i] >= 0 ? '+' : ''}${q.score - scores[i]}`).join(' · ');
+  status(`Round ${G.lastRound.round} scored: ${esc(line)}`);
+  save(); await sleep(1500);
+  if (!G.over) { TK.toast('Round ' + G.round + ' — new tiles on the plates'); render(); await sleep(500); }
+}
+function popAt(el, text, neg) {
+  if (!el) return; const r = el.getBoundingClientRect();
+  const d = document.createElement('div'); d.className = 'pop' + (neg ? ' neg' : ''); d.textContent = text;
+  d.style.left = r.left + r.width / 2 - 10 + 'px'; d.style.top = r.top - 6 + 'px';
+  document.body.appendChild(d); setTimeout(() => d.remove(), 1200);
+}
+
+function finish() {
+  TK.store.del(SAVE); waiting = null; sel = null;
+  render();
+  const w = AZ.winners(G), m = G.players.findIndex(p => !p.bot);
+  status('Game over — a wall row is complete.');
+  if (window.GNAch) {
+    const b = m >= 0 ? AZ.bonuses(G.players[m]) : null;
+    GNAch.record({ players: G.players.map(p => ({ name: p.name, bot: p.bot, level: p.level, score: p.score })), winners: w.length === 1 ? w : [], facts: b ? { rows: b.rows, cols: b.cols, colors: b.colors } : {} });
+  }
+  if (w.length === 1) TK.banner(people() === 1 && w[0] === m ? 'You win!' : G.players[w[0]].name + ' wins!');
+  if (window.GNMotion && people() === 1 && w.includes(m)) GNMotion.burst(innerWidth / 2, innerHeight * .35, ['#1f57b8', '#eab02a', '#c9402d', '#23262f', '#f3ede0'], 110);
+  const ranks = G.players.map((p, i) => ({ p, i })).sort((a, b) => b.p.score - a.p.score);
+  setTimeout(() => TK.sheet(`<h2>Final score</h2>${ranks.map((r, k) => { const b = r.p.bonus || { rows: 0, cols: 0, colors: 0, pts: 0 };
+      return `<div class="tk-rank"><span>${k + 1}. ${esc(r.p.name)}<br><small>bonus +${b.pts}: ${b.rows} row${b.rows === 1 ? '' : 's'}, ${b.cols} column${b.cols === 1 ? '' : 's'}, ${b.colors} colour${b.colors === 1 ? '' : 's'}</small></span><span>${r.p.score}</span></div>`; }).join('')}
+    <button class="tk-big" id="again">Play again</button><button class="tk-ghost" id="see">See the boards</button><button class="tk-ghost" id="home">Main menu</button>`, s => {
+    s.querySelector('#again').onclick = () => { s.remove(); G = AZ.newGame(TK.nameBots(G.players.map(p => ({ name: p.name, bot: p.bot, level: p.level })))); save(); start(); };
+    s.querySelector('#see').onclick = () => s.remove();
+    s.querySelector('#home').onclick = () => { s.remove(); setup(); };
+  }), 1400);
+}
+
+function menu() {
+  TK.sheet(`<h2>Menu</h2>
+    <button class="tk-ghost" id="mRules">How to play</button>
+    ${window.GNReport ? '<button class="tk-ghost" id="mBug">⚑ Report a bug</button>' : ''}
+    <button class="tk-ghost" id="mQuit">Save &amp; quit to menu</button>`, s => {
+    s.querySelector('#mRules').onclick = () => { s.remove(); rules(); };
+    if (s.querySelector('#mBug')) s.querySelector('#mBug').onclick = () => { s.remove(); GNReport.open(); };
+    s.querySelector('#mQuit').onclick = () => { s.remove(); save(); runId++; waiting = null; setup(); };
+  });
+}
+function rules() {
+  TK.sheet(`<h2>How to play</h2>
+    <p><b>On your turn</b>, take <b>every tile of one colour</b> from one plate (the rest slide to the centre), or every tile of one colour from the centre. The first player to take from the centre also takes the <b>①</b> marker: it goes on your floor, and you start next round.</p>
+    <p><b>Place them</b> in one pattern line. Line 1 holds 1 tile, line 5 holds 5. A line holds one colour, and you can't start a colour your wall already has in that row. Tiles that don't fit fall to the <b>floor</b>.</p>
+    <p><b>When the plates and centre are empty</b>, each full line moves one tile to its spot on the wall. It scores 1, or 1 for every tile it touches in an unbroken line across, plus every tile in an unbroken line down. Leftover tiles in that line are discarded; unfinished lines wait for next round. Floor tiles cost 1, 1, 2, 2, 2, 3, 3.</p>
+    <p><b>The game ends</b> after the round in which someone completes a row on their wall. Bonuses: +2 per full row, +7 per full column, +10 for all five of a colour. Ties go to the player with more full rows.</p>`);
+}
+
+addEventListener('beforeunload', save);
+setup();
+</script>
+</body>
+</html>

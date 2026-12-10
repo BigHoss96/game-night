@@ -13,6 +13,7 @@
   const GAMES = [
     ['flip7', 'Flip 7'], ['tap4', 'Tap 4'], ['mahj', 'Mahj'], ['doomlings', 'Doomlings'], ['yahtzee', 'Yahtzee'], ['farkle', 'Farkle'],
     ['uno', 'Uno'], ['phase10', 'Phase 10'], ['skipbo', 'Skip-Bo'], ['monopoly', 'Monopoly'], ['bananagrams', 'Bananagrams'], ['paydirt', 'Paydirt'],
+    ['qwixx', 'Qwixx'], ['azul', 'Azul'],
   ];
   const NAME = Object.fromEntries(GAMES);
   // The toughest bots each game offers (Mahj only has easy/normal)
@@ -57,6 +58,12 @@
   def('bananagrams', 'fast', '⏱️', 'Speed peel', 'Win in under 3 minutes.', ev => is('bananagrams')(ev) && ev.won && ev.ms > 0 && ev.ms < 180000);
   def('bananagrams', 'long', '📏', 'Wordsmith', 'Finish with a word of 7+ letters.', ev => is('bananagrams')(ev) && ev.won && F(ev, 'longest') >= 7);
   def('paydirt', 'shutout', '🧱', 'Shutout', 'Win without giving up a point.', ev => is('paydirt')(ev) && ev.won && F(ev, 'against') === 0);
+  def('qwixx', 'lock', '🔒', 'Locked up', 'Lock a row.');
+  def('qwixx', 'clean', '✅', 'No penalties', 'Win without taking a penalty.', ev => is('qwixx')(ev) && ev.won && F(ev, 'pen') === 0);
+  def('qwixx', 'hundred', '💯', 'Triple digits', 'Score 100 or more.', ev => is('qwixx')(ev) && ev.score >= 100);
+  def('azul', 'column', '🏛️', 'Pillar', 'Finish a game with a full wall column.', ev => is('azul')(ev) && F(ev, 'cols') >= 1);
+  def('azul', 'color', '🎨', 'Full set', 'Finish a game with all five tiles of one colour on your wall.', ev => is('azul')(ev) && F(ev, 'colors') >= 1);
+  def('azul', 'eighty', '🧱', 'Master tiler', 'Score 80 or more.', ev => is('azul')(ev) && ev.score >= 80);
   def('paydirt', 'fifty', '🏈', 'Half a hundred', 'Score 50 or more points.', ev => is('paydirt')(ev) && ev.score >= 50);
   def('paydirt', 'rout', '📣', 'Blowout', 'Win by 28 or more.', ev => is('paydirt')(ev) && ev.won && ev.score - F(ev, 'against') >= 28);
   def('doomlings', '40', '🦕', 'Thriving species', 'Score 40 or more points.', ev => is('doomlings')(ev) && ev.score >= 40);

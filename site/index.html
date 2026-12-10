@@ -228,6 +228,10 @@ const GAMES = [
     tag: 'Peel, dump, Bananas', desc: 'Race the bots to build your own crossword from every tile. Peel, dump, and shout Bananas.', meta: '1 player vs 1–7 bots', save: 'bananagrams.save.v1' },
   { id: 'paydirt', name: 'Paydirt', bg: 'linear-gradient(90deg,#2f6b34,#1f3d24)', cover: 'repeating-linear-gradient(90deg,#2f6b34 0 12%,#2a6130 12% 24%)', band: '#e0a526', players: '1–2',
     tag: 'Dice & chart football', desc: 'Classic dice-and-chart pro football. Call plays against real 2025 team charts.', meta: '1–2 players · vs bot or pass-and-play', save: 'paydirt.save.v1' },
+  { id: 'qwixx', name: 'Qwixx', dev: true, bg: 'linear-gradient(90deg,#2b2f38,#1a1d23)', band: '#f2bd00', players: '2–5',
+    tag: 'Roll it, cross it, lock it', desc: 'Everyone can use the white dice every roll. Cross numbers left to right, lock a row, and dodge the penalties.', meta: '2–5 players · bots or pass-and-play', save: 'qwixx.save.v1' },
+  { id: 'azul', name: 'Azul', dev: true, bg: 'linear-gradient(90deg,#1f4f9a,#14305e)', band: '#eab02a', players: '2–4',
+    tag: 'Draft tiles, tile the wall', desc: 'Take tiles of one colour, fill your pattern lines, and tile the palace wall. Overflow costs you.', meta: '2–4 players · bots or pass-and-play', save: 'azul.save.v1' },
 ];
 const TALLY = { id: 'tally', name: 'Tally', bg: 'linear-gradient(90deg,#e9d98a,#d9c46a)', ink: '#3a2a10', cover: 'repeating-linear-gradient(#fff6a8 0 22px,#9cc3e8 22px 23px)', tag: 'Scorekeeper',
   desc: 'Keep score for real-life game night — any game, any players, who starts each round.', meta: 'Scorekeeper · saved players and rounds', save: null, play: 'Open Tally' };
@@ -237,7 +241,7 @@ const CUBBIES = [ // what sits in each cube of the bookcase, bottom of the stack
   { label: 'Dice', items: ['farkle', 'yahtzee'] },
   { label: 'Tiles & words', items: ['mahj', 'bananagrams', 'pad'] },
   { label: 'Board & field', items: ['monopoly', 'paydirt'] },
-  // { label: 'Workshop', items: ['carton'] },   // the In Development box: put back when a game is in testing (dev: true)
+  { label: 'Workshop', items: ['carton'] },   // the In Development box: take out when no game is in testing (dev: true)
 ];
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -365,8 +369,8 @@ function renderLedges() {
   const el = $('#ledges'), P = window.GNPlayed;
   if (!el || !P || open) return;
   const now = Date.now(), st = P.load();
-  const ids = GAMES.filter(g => !g.dev).map(g => g.id).concat('tally');
-  const L = P.ledges(st, ids, GAMES.filter(g => !g.dev && hasSave(g)).map(g => g.id), now);
+  const ids = GAMES.map(g => g.id).concat('tally');
+  const L = P.ledges(st, ids, GAMES.filter(g => hasSave(g)).map(g => g.id), now);
   const box = (id, stk) => { const g = byId(id); return `<button class="fbox" data-id="${id}" aria-label="${esc(g.name)}${stk ? ', ' + esc(stk[2]) : ''}" style="--bg:${g.cover || g.bg};--art:url(icons/cover-${id}.svg)"><span class="art"></span><span class="nm">${esc(g.name)}</span>${stk ? `<span class="stk ${stk[0]}">${stk[1]}</span>` : ''}</button>`; };
   const when = id => st[id] && st[id].last ? P.ago(st[id].last, now) : '';
   const shelves = [

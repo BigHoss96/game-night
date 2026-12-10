@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1d2026">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700;800;900&family=Permanent+Marker&display=swap" rel="stylesheet">
+<title>Qwixx</title>
+<style>
+/* Qwixx: a tear-off score pad on a dark table. Four printed colour rows, crosses in marker. */
+:root{--tk-bg:#1d2026;--tk-panel:#fbfaf6;--tk-ink:#1f232b;--tk-mute:#6b7080;--tk-line:#e2dfd6;--tk-accent:#d7262e;--tk-accent-ink:#fff;
+  --red:#d7262e;--red2:#a3161d;--yel:#f2bd00;--yel2:#b88f00;--grn:#1f9a4b;--grn2:#136b32;--blu:#2161b8;--blu2:#143f80;--pad:#fbfaf6;--ink:#1f232b}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;min-height:100%;color:#fff;font-family:Rubik,system-ui,sans-serif}
+body{padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+html{background:radial-gradient(120% 70% at 50% 0%,#353a45,#1d2026 60%,#14161b) fixed #14161b}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+#app{min-height:100vh}
+.tk-logo{font-weight:900;letter-spacing:.02em}
+.tk-logo span{display:inline-block;padding:0 .04em}
+.wrap{max-width:560px;margin:0 auto;padding:8px 10px 18px;display:flex;flex-direction:column;gap:8px;min-height:100dvh}
+.top{display:flex;align-items:center;gap:8px}
+.top .lg{font-weight:900;font-size:22px;letter-spacing:.02em}
+.top .menu{margin-left:auto;font-size:24px;font-weight:900;padding:0 8px}
+.chips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
+.chip{flex:1;min-width:64px;display:flex;justify-content:space-between;align-items:center;gap:6px;padding:5px 10px;border-radius:999px;background:rgba(255,255,255,.07);border:2px solid transparent;transition:border-color .2s}
+.chip.on{border-color:#ffd23a}.chip.view{background:rgba(255,255,255,.16)}
+.chip .n{font-size:12px;font-weight:700;color:#c9ccd6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chip .s{font-size:18px;font-weight:900}
+.chip .pen{font-size:10px;color:#ff8a8a;font-weight:800}
+#tray{margin:2px 0 0}
+.d3-die.qx-red .d3-face{background:radial-gradient(circle at 30% 25%,#ff6a6a,var(--red) 55%,var(--red2))}
+.d3-die.qx-yellow .d3-face{background:radial-gradient(circle at 30% 25%,#ffe680,var(--yel) 55%,var(--yel2))}
+.d3-die.qx-green .d3-face{background:radial-gradient(circle at 30% 25%,#5fd88a,var(--grn) 55%,var(--grn2))}
+.d3-die.qx-blue .d3-face{background:radial-gradient(circle at 30% 25%,#6ea2ff,var(--blu) 55%,var(--blu2))}
+.d3-die.qx-red .d3-pip,.d3-die.qx-green .d3-pip,.d3-die.qx-blue .d3-pip,.d3-die.qx-red .v1 .d3-pip,.d3-die.qx-green .v1 .d3-pip,.d3-die.qx-blue .v1 .d3-pip{background:radial-gradient(circle at 35% 30%,#fff,#e8e8e8 70%);width:62%;height:62%}
+.d3-die.qx-yellow .d3-pip,.d3-die.qx-yellow .v1 .d3-pip{background:radial-gradient(circle at 35% 30%,#555,#111 70%);width:62%;height:62%}
+.d3-die .d3-face.v1 .d3-pip{background:radial-gradient(circle at 35% 30%,#555,#111 70%);width:62%;height:62%}
+.d3-die.qx-dim{opacity:.35}
+.bar{display:flex;align-items:center;gap:8px}
+.status{flex:1;font-weight:700;font-size:14px;line-height:1.25;color:#e7e9ef;min-height:36px;display:flex;align-items:center}
+.status b.sum{display:inline-grid;place-items:center;min-width:28px;height:28px;margin:0 4px;border-radius:7px;background:#fff;color:var(--ink);font-weight:900;font-size:17px}
+.act{flex:none;padding:12px 16px;border-radius:12px;font-weight:900;font-size:16px;background:#fff;color:var(--ink);box-shadow:0 4px 0 #9aa0ad}
+.act:active{transform:translateY(2px);box-shadow:0 2px 0 #9aa0ad}
+.act.go{background:#ffd23a;box-shadow:0 4px 0 #b08c12}
+.act.pen{background:var(--red);color:#fff;box-shadow:0 4px 0 var(--red2)}
+.act:disabled{opacity:.4}
+.act[hidden]{display:none}
+
+/* the score pad */
+.pad{background:var(--pad);color:var(--ink);border-radius:6px;padding:8px 8px 10px;box-shadow:0 14px 30px rgba(0,0,0,.45),0 2px 0 #d8d4c8;position:relative}
+.pad:before{content:'';position:absolute;left:0;right:0;top:-5px;height:6px;background:radial-gradient(circle at 5px 6px,transparent 3px,var(--pad) 3.5px) 0 0/11px 6px repeat-x}
+.who{display:flex;justify-content:space-between;align-items:baseline;font-size:12px;font-weight:700;color:var(--tk-mute);margin:0 2px 6px}
+.who b{color:var(--ink);font-size:14px}
+.row{--c:var(--red);--c2:var(--red2);display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:3px;padding:4px;border-radius:6px;background:var(--c);margin-bottom:5px;position:relative}
+.row.yellow{--c:var(--yel);--c2:var(--yel2)}.row.green{--c:var(--grn);--c2:var(--grn2)}.row.blue{--c:var(--blu);--c2:var(--blu2)}
+.row:before{content:'';position:absolute;inset:0;border-radius:6px;box-shadow:inset 0 -3px 0 rgba(0,0,0,.18);pointer-events:none}
+.cell{position:relative;aspect-ratio:1/1.08;min-height:30px;border-radius:5px;background:rgba(255,255,255,.88);color:var(--c2);font-weight:900;font-size:clamp(14px,4.4vw,22px);display:grid;place-items:center;line-height:1;cursor:default}
+.row.yellow .cell{color:#8a6b00}
+.cell.lk{background:rgba(255,255,255,.35);color:#fff;border-radius:50%;font-size:clamp(13px,3.8vw,18px)}
+.cell.gone{opacity:.42}
+.cell.x:after{content:'';position:absolute;inset:8%;background:
+  linear-gradient(45deg,transparent 46%,rgba(31,35,43,.85) 46% 54%,transparent 54%),linear-gradient(-45deg,transparent 46%,rgba(31,35,43,.85) 46% 54%,transparent 54%);border-radius:2px}
+.cell.x.new:after{animation:pen .35s ease-out both}
+@keyframes pen{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0)}}
+.cell.lk.x{background:#fff;color:var(--c2)}
+.cell.opt{cursor:pointer;background:#fff;box-shadow:0 0 0 3px #ffd23a,0 0 14px 2px rgba(255,210,58,.8);animation:glow 1.2s ease-in-out infinite alternate;z-index:1}
+.cell.opt.cl{box-shadow:0 0 0 3px #fff,0 0 0 5px var(--ink),0 0 14px 4px rgba(255,255,255,.7)}
+@keyframes glow{to{transform:scale(1.07)}}
+.row.closed:after{content:'Locked';position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) rotate(-4deg);padding:3px 12px;border-radius:4px;background:var(--ink);color:#fff;font-weight:900;font-size:13px;letter-spacing:.06em;box-shadow:0 3px 8px rgba(0,0,0,.4)}
+.foot{display:flex;align-items:center;gap:6px;margin-top:6px;flex-wrap:wrap}
+.pens{display:flex;gap:4px;align-items:center;font-size:11px;font-weight:800;color:var(--tk-mute)}
+.pens i{position:relative;width:22px;height:22px;border-radius:4px;border:2px solid #b9b4a6;background:#fff}
+.pens i.x:after{content:'';position:absolute;inset:2px;background:linear-gradient(45deg,transparent 42%,var(--red) 42% 58%,transparent 58%),linear-gradient(-45deg,transparent 42%,var(--red) 42% 58%,transparent 58%)}
+.sum{margin-left:auto;display:flex;align-items:center;gap:3px;font-weight:900;font-size:14px}
+.sum span{min-width:28px;padding:3px 4px;text-align:center;border-radius:4px;color:#fff}
+.sum .r{background:var(--red)}.sum .y{background:var(--yel);color:#3a2d00}.sum .g{background:var(--grn)}.sum .b{background:var(--blu)}.sum .p{background:#fff;color:var(--red);border:2px solid var(--red)}
+.sum .t{background:var(--ink);min-width:38px;font-size:16px}
+.sum em{font-style:normal;color:var(--tk-mute)}
+.hint{font-size:12px;color:#aeb2bf;text-align:center}
+.tk-rank small{color:var(--tk-mute);font-weight:600}
+html.gn-desktop .wrap{max-width:720px;padding-top:18px}
+html.gn-desktop .cell{font-size:24px}
+@media (max-height:700px){html.gn-mobile .cell{min-height:26px}.status{font-size:13px}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+/*TABLEKIT*/
+</script>
+<script>
+/*DICE3D*/
+</script>
+<script>
+/*ENGINE*/
+</script>
+<script>
+'use strict';
+const $ = s => document.querySelector(s);
+const esc = TK.esc, sleep = TK.sleep;
+const SAVE = 'qwixx.save.v1', PREFS = 'qwixx.prefs.v1';
+const DIE = ['w1', 'w2', 'red', 'yellow', 'green', 'blue'];
+const CNAME = { red: 'red', yellow: 'yellow', green: 'green', blue: 'blue' };
+let G = null, tray = null, view = 0, asking = null, prefs = null, runId = 0;
+
+const cur = () => G.players[G.turn];
+const people = () => G.players.filter(p => !p.bot).length;
+const nameOf = (i, cap) => { const p = G.players[i]; return !p.bot && people() === 1 ? (cap ? 'You' : 'you') : p.name; };
+const save = () => { if (G && !G.over) TK.store.set(SAVE, G); };
+
+// ---------------- setup ----------------
+function setup() {
+  G = null; runId++;
+  const saved = TK.store.get(SAVE, null);
+  prefs = TK.setup({
+    el: $('#app'), title: '<span style="color:#ff5a5f">Q</span><span style="color:#ffd23a">w</span><span style="color:#3fcf75">i</span><span style="color:#5d9cff">x</span><span style="color:#fff">x</span>',
+    tagline: 'Roll six dice. Cross numbers left to right. Lock a row.', prefsKey: PREFS, minP: 2, maxP: 5, defaults: { count: 3, sound: true }, goLabel: 'Play',
+    options: [{ key: 'sound', label: 'Sound', type: 'toggle' }],
+    resume: saved && !saved.over ? { text: saved.players.map(p => p.name + ' ' + QX.score(p).total).join(' · '), onResume: () => { G = saved; start(); } } : null,
+    onStart: (ps, pr) => { G = QX.newGame(ps); save(); start(); },
+    rules,
+  });
+  Dice3D.sound = prefs.sound !== false;
+}
+
+// ---------------- game screen ----------------
+function start() {
+  Dice3D.sound = prefs ? prefs.sound !== false : true;
+  view = Math.max(0, G.players.findIndex(p => !p.bot));
+  $('#app').innerHTML = `<div class="wrap">
+    <div class="top"><span class="lg"><span style="color:#ff5a5f">Q</span><span style="color:#ffd23a">w</span><span style="color:#3fcf75">i</span><span style="color:#5d9cff">x</span>x</span><button class="menu" id="menu" aria-label="Menu">⋯</button></div>
+    <div class="chips" id="chips"></div>
+    <div id="tray"></div>
+    <div class="bar"><div class="status" id="status"></div><button class="act" id="skip" hidden></button><button class="act go" id="act" hidden></button></div>
+    <div class="pad" id="pad"></div>
+    <div class="hint" id="hint"></div></div>`;
+  const desk = document.documentElement.classList.contains('gn-desktop');
+  tray = Dice3D.create($('#tray'), { count: 6, row: true, max: desk ? 64 : 48 });
+  tray.setFrozen(true);
+  DIE.forEach((k, i) => { if (i > 1) tray.mark(i, 'qx-' + k, true); });
+  tray.lineup(DIE.map(k => G.dice[k] || 1), DIE.map(k => G.closed.includes(k) ? 'hidden' : 'free'));
+  $('#menu').onclick = menu;
+  render();
+  loop(++runId);
+}
+
+function render() {
+  if (!G || !$('#pad')) return;
+  $('#chips').innerHTML = G.players.map((p, i) => { const s = QX.score(p); return `<button class="chip ${i === G.turn && !G.over ? 'on' : ''} ${i === view ? 'view' : ''}" data-i="${i}"><span class="n">${esc(p.name)}${p.pen ? ` <span class="pen">${'✕'.repeat(p.pen)}</span>` : ''}</span><span class="s">${s.total}</span></button>`; }).join('');
+  document.querySelectorAll('.chip').forEach(c => c.onclick = () => { if (asking) { TK.toast('Finish your move first'); return; } view = +c.dataset.i; render(); });
+  renderPad();
+}
+function renderPad(fresh) {
+  const p = G.players[view], s = QX.score(p);
+  const opts = asking && asking.pi === view ? asking.opts : [];
+  const rows = QX.ROWS.map(r => {
+    const marked = p.rows[r], last = QX.lastIdx(p, r), closed = G.closed.includes(r);
+    const cells = QX.NUMS[r].map((n, i) => {
+      const o = opts.find(o => o.row === r && o.n === n);
+      const cls = ['cell', marked.includes(i) ? 'x' : '', !marked.includes(i) && (i < last || closed) ? 'gone' : '', o ? 'opt' + (asking.kind === 'color' ? ' cl' : '') : '', fresh && fresh.row === r && fresh.i === i ? 'new' : ''].join(' ');
+      return `<div class="${cls}" data-r="${r}" data-n="${n}"${o ? ' role="button" tabindex="0" aria-label="Cross ' + r + ' ' + n + '"' : ''}>${n}</div>`;
+    }).join('');
+    const lk = p.locked.includes(r);
+    return `<div class="row ${r} ${closed ? 'closed' : ''}">${cells}<div class="cell lk ${lk ? 'x' : ''} ${fresh && fresh.row === r && fresh.i === QX.LAST && lk ? 'new' : ''}" title="Lock">🔒</div></div>`;
+  }).join('');
+  $('#pad').innerHTML = `<div class="who"><span>${view === G.turn && !G.over ? 'Rolling: ' : ''}<b>${esc(G.players[view].bot || people() > 1 ? G.players[view].name : 'Your sheet')}</b></span><span>${(k => k + (k === 1 ? ' cross' : ' crosses'))(p.rows.red.length + p.rows.yellow.length + p.rows.green.length + p.rows.blue.length)}</span></div>${rows}
+    <div class="foot"><div class="pens">Penalties ${[0, 1, 2, 3].map(k => `<i class="${k < p.pen ? 'x' : ''}"></i>`).join('')}</div>
+    <div class="sum"><span class="r">${s.rows.red}</span><em>+</em><span class="y">${s.rows.yellow}</span><em>+</em><span class="g">${s.rows.green}</span><em>+</em><span class="b">${s.rows.blue}</span><em>−</em><span class="p">${s.pen}</span><em>=</em><span class="t">${s.total}</span></div></div>`;
+  document.querySelectorAll('.cell.opt').forEach(c => {
+    const pick = () => { if (asking) asking.done({ row: c.dataset.r, n: +c.dataset.n }); };
+    c.onclick = pick; c.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(); } };
+  });
+}
+function status(html, hint) { $('#status').innerHTML = html; $('#hint').textContent = hint || ''; }
+function buttons(act, skip) {
+  const a = $('#act'), s = $('#skip');
+  a.hidden = !act; s.hidden = !skip;
+  if (act) { a.textContent = act.text; a.className = 'act ' + (act.cls || 'go'); a.onclick = act.on; a.disabled = false; }
+  if (skip) { s.textContent = skip.text; s.className = 'act ' + (skip.cls || ''); s.onclick = skip.on; }
+}
+
+// Ask a human for a move. kind: 'roll' | 'white' | 'color'
+function ask(kind, pi) {
+  return new Promise(res => {
+    const opts = kind === 'white' ? QX.whiteOptions(G, pi) : kind === 'color' ? QX.colorOptions(G) : [];
+    asking = { kind, pi, opts, done: v => { asking = null; buttons(null, null); res(v); } };
+    view = pi; render();
+    const who = people() > 1 ? `<b>${esc(G.players[pi].name)}</b>: ` : '';
+    if (kind === 'roll') {
+      status(`${who}${people() > 1 ? 'your' : 'Your'} roll`);
+      buttons({ text: 'Roll dice', on: () => asking.done(true) });
+    } else if (kind === 'white') {
+      const roller = pi === G.turn;
+      status(`${who}White dice make <b class="sum">${QX.whiteSum(G)}</b>`, opts.length ? 'Tap a glowing box to cross it' + (roller ? ', then you get a coloured pair too' : '') + '.' : `No row can take a ${QX.whiteSum(G)} right now.`);
+      buttons(null, { text: opts.length ? 'Skip' : 'OK', on: () => asking.done(null) });
+    } else {
+      const none = !G.marked;
+      status(`${who}Pair a white die with a coloured die`, opts.length ? 'Tap a box ringed in white, or finish your turn.' : 'No coloured pair fits your sheet.');
+      let sure = false;
+      buttons(null, { text: none ? 'Take penalty' : 'End turn', cls: none ? 'pen' : '', on: () => {
+        if (none && !sure && opts.length) { sure = true; $('#skip').textContent = 'Sure? −5'; setTimeout(() => { sure = false; if (asking && asking.kind === 'color') $('#skip').textContent = 'Take penalty'; }, 3000); return; }
+        asking.done(null);
+      } });
+    }
+  });
+}
+
+async function doRoll() {
+  QX.roll(G);
+  const idx = DIE.map((k, i) => i).filter(i => !G.closed.includes(DIE[i]));
+  tray.setFrozen(false);
+  await tray.roll(idx, idx.map(i => G.dice[DIE[i]]));
+  tray.setFrozen(true);
+  save();
+}
+async function showCross(pi, row, n, step) {
+  const i = QX.idxOf(row, n), p = G.players[pi];
+  if (view === pi) renderPad({ row, i }); else render();
+  const chip = document.querySelector(`.chip[data-i="${pi}"]`);
+  if (window.GNMotion && chip) GNMotion.pop(chip, 1.08);
+  if (p.bot) status(`<span><b>${esc(p.name)}</b> crosses ${n} in ${row}${i === QX.LAST ? ' and locks it!' : ''}</span>`);
+  render();
+  if (view === pi) renderPad({ row, i });
+  if (p.bot) await sleep(prefs.fast ? 250 : 650);
+}
+async function afterLocks(before) {
+  const fresh = G.closed.filter(r => !before.includes(r));
+  for (const r of fresh) {
+    TK.banner(r[0].toUpperCase() + r.slice(1) + ' locked!');
+    tray.setState(DIE.indexOf(r), 'hidden');
+    G.players.forEach((p, i) => { if (!p.bot && p.locked.includes(r) && people() === 1 && window.GNAch) GNAch.unlock('qwixx.lock'); });
+    await sleep(900);
+  }
+}
+
+async function loop(id) {
+  const alive = () => id === runId && G && !G.over;
+  while (alive()) {
+    if (G.phase === 'roll') {
+      const p = cur();
+      if (p.bot) { view = people() === 1 ? G.players.findIndex(q => !q.bot) : view; render(); status(`<span><b>${esc(p.name)}</b> is rolling…</span>`); buttons(null, null); await sleep(700); }
+      else await ask('roll', G.turn);
+      if (!alive()) return;
+      await doRoll(); render();
+    }
+    if (G.phase === 'white') {
+      const before = G.closed.slice();
+      // people decide first (in seat order from the roller), then the bots
+      const order = G.players.map((_, k) => (G.turn + k) % G.players.length);
+      for (const pi of order.filter(i => !G.players[i].bot).concat(order.filter(i => G.players[i].bot))) {
+        if (!alive() || G.phase !== 'white' || G.acted.includes(pi)) continue;
+        const p = G.players[pi];
+        const c = p.bot ? QX.botWhite(G, pi) : await ask('white', pi);
+        if (!alive()) return;
+        const n = QX.whiteSum(G);
+        QX.white(G, pi, c ? { row: c.row } : null);
+        if (c) await showCross(pi, c.row, n, 'white');
+        save();
+      }
+      await afterLocks(before);
+    }
+    if (!alive()) break;
+    if (G.phase === 'color') {
+      const before = G.closed.slice(), pi = G.turn, p = cur();
+      const c = p.bot ? QX.botColor(G) : await ask('color', pi);
+      if (!alive()) return;
+      const r = QX.color(G, c);
+      if (c) await showCross(pi, c.row, c.n, 'color');
+      if (r.penalty) { TK.toast(`${nameOf(pi, true)} ${people() === 1 && !p.bot ? 'take' : 'takes'} a penalty (−5)`); render(); await sleep(p.bot ? 800 : 300); }
+      await afterLocks(before);
+      save(); render();
+    }
+  }
+  if (id === runId && G && G.over) finish();
+}
+
+function finish() {
+  TK.store.del(SAVE);
+  render(); buttons(null, null);
+  const sc = G.players.map(p => QX.score(p).total), w = QX.winners(G);
+  const why = G.closed.length >= 2 ? 'Two rows are locked.' : `${G.players.find(p => p.pen >= 4).name} took a fourth penalty.`;
+  status(`<span>Game over. ${esc(why)}</span>`);
+  if (window.GNAch) {
+    const h = G.players.findIndex(p => !p.bot);
+    GNAch.record({ players: G.players.map((p, i) => ({ name: p.name, bot: p.bot, level: p.level, score: sc[i] })), winners: w.length === 1 ? w : [],
+      facts: h >= 0 ? { pen: G.players[h].pen, locks: G.players[h].locked.length } : {} });
+  }
+  const me = G.players.findIndex(p => !p.bot);
+  if (w.length === 1 && people() === 1 && w[0] === me) TK.banner('You win!');
+  else if (w.length === 1) TK.banner(G.players[w[0]].name + ' wins!');
+  if (window.GNMotion && w.includes(me) && people() === 1) GNMotion.burst(innerWidth / 2, innerHeight * .35, ['#d7262e', '#f2bd00', '#1f9a4b', '#2161b8', '#ffffff'], 110);
+  const ranks = G.players.map((p, i) => ({ p, i, s: sc[i] })).sort((a, b) => b.s - a.s);
+  setTimeout(() => TK.sheet(`<h2>Final score</h2><div style="font-size:13px;color:var(--tk-mute);margin:-6px 0 8px">${esc(why)}</div>${ranks.map((r, k) => `<div class="tk-rank"><span>${k + 1}. ${esc(r.p.name)} <small>${r.p.pen ? r.p.pen + ' pen' : ''}</small></span><span>${r.s}</span></div>`).join('')}
+    <button class="tk-big" id="again">Play again</button><button class="tk-ghost" id="see">See the sheets</button><button class="tk-ghost" id="home">Main menu</button>`, s => {
+    s.querySelector('#again').onclick = () => { s.remove(); G = QX.newGame(TK.nameBots(G.players.map(p => ({ name: p.name, bot: p.bot, level: p.level })))); save(); start(); };
+    s.querySelector('#see').onclick = () => s.remove();
+    s.querySelector('#home').onclick = () => { s.remove(); setup(); };
+  }), 1300);
+  buttons({ text: 'New game', on: () => setup() }, null);
+}
+
+function menu() {
+  TK.sheet(`<h2>Menu</h2>
+    <button class="tk-ghost" id="mSound">Sound: ${Dice3D.sound ? 'on' : 'off'}</button>
+    <button class="tk-ghost" id="mRules">How to play</button>
+    ${window.GNReport ? '<button class="tk-ghost" id="mBug">⚑ Report a bug</button>' : ''}
+    <button class="tk-ghost" id="mQuit">Save &amp; quit to menu</button>`, s => {
+    s.querySelector('#mSound').onclick = () => { Dice3D.sound = !Dice3D.sound; prefs.sound = Dice3D.sound; TK.store.set(PREFS, Object.assign(TK.store.get(PREFS, {}), { sound: prefs.sound })); s.querySelector('#mSound').textContent = 'Sound: ' + (Dice3D.sound ? 'on' : 'off'); };
+    s.querySelector('#mRules').onclick = () => { s.remove(); rules(); };
+    if (s.querySelector('#mBug')) s.querySelector('#mBug').onclick = () => { s.remove(); GNReport.open(); };
+    s.querySelector('#mQuit').onclick = () => { s.remove(); save(); runId++; asking = null; setup(); };
+  });
+}
+function rules() {
+  TK.sheet(`<h2>How to play</h2>
+    <p>On your turn, roll all six dice. Then:</p>
+    <ol><li><b>Everyone</b> may cross off the total of the two <b>white</b> dice in any one row.</li>
+    <li>The <b>roller</b> may also cross off one white die plus one coloured die, in that colour's row.</li></ol>
+    <ul><li>Cross numbers <b>left to right</b>. You can skip boxes, but you can never go back to them.</li>
+    <li>To cross the last number in a row (red/yellow 12, green/blue 2) you need <b>5 crosses</b> in that row already. That also crosses the 🔒, counts as an extra cross, and <b>locks the row</b> for everyone. Its die leaves the game.</li>
+    <li>If you're the roller and cross nothing at all, you take a <b>penalty</b> (−5).</li>
+    <li>The game ends when a second row is locked or someone takes a fourth penalty.</li></ul>
+    <p><b>Scoring:</b> each row scores more the more crosses it has: 1, 3, 6, 10, 15, 21, 28, 36, 45, 55, 66, 78. Add the rows, subtract penalties.</p>`);
+}
+
+addEventListener('beforeunload', save);
+setup();
+</script>
+</body>
+</html>
