@@ -276,6 +276,20 @@ function starterIdx(g, r){
   return (((g.anchor.idx + g.dir * (r - g.anchor.round)) % n) + n) % n;
 }
 const curRound = g => g.rounds.length;
+// Take seat i out of the current game: drop their scores, fix round starter dots, and keep the
+// rotation on whoever starts next (if they were up next, the next seat in the rotation starts).
+function removePlayer(g, i){
+  const n = g.players.length; if(i < 0 || i >= n || n <= 1) return false;
+  const r = curRound(g), cur = starterIdx(g, r), m = n - 1;
+  g.players.splice(i, 1);
+  g.rounds.forEach(rd => {
+    rd.scores.splice(i, 1);
+    if(rd.starter === i) rd.starter = null; else if(rd.starter > i) rd.starter--;
+  });
+  const idx = cur > i ? cur - 1 : cur < i ? cur : (g.dir === -1 ? (i - 1 + m) % m : i % m);
+  g.anchor = { idx, round: r };
+  return true;
+}
 
 // ---------- Render ----------
 function render(){
@@ -436,7 +450,7 @@ function renderGame(){
         <button id="starterBtn">🎲 Change starter</button>
         ${g.rules?'<button id="rulesBtn">📖 Rules</button>':''}
         <button id="undoBtn" ${g.rounds.length?'':'disabled style="opacity:.5"'}>↶ Undo round</button>
-        <button id="addP">＋ Player</button>
+        <button id="addP">👥 Players</button>
         <button id="settings">⚙︎ Settings</button>
         <button id="endBtn">🏁 End game</button>
       </div>
@@ -576,7 +590,18 @@ function addPlayerSheet(){
   openSheet(`<h3>Add a player</h3>
     <div class="muted" style="font-size:13px;margin:4px 0 12px">They'll start at 0 for rounds already played.</div>
     ${avail.length?`<div class="chips" style="margin-bottom:12px">${avail.map(n=>`<button class="chip" data-addp="${esc(n)}">${esc(n)}</button>`).join('')}</div>`:''}
-    <form class="row" id="apf"><input class="field" id="apn" placeholder="New name" maxlength="24"><button class="btn primary">Add</button></form>`);
+    <form class="row" id="apf"><input class="field" id="apn" placeholder="New name" maxlength="24"><button class="btn primary">Add</button></form>
+    ${g.players.length > 1 ? `<h3 style="margin-top:18px">Remove a player</h3>
+    <div class="muted" style="font-size:13px;margin:4px 0 12px">Takes them and their scores out of this game. Tap twice to confirm.</div>
+    <div class="chips">${g.players.map((n,i)=>`<button class="chip" data-rmp="${i}">${esc(n)} <span style="color:var(--bad);font-weight:700">×</span></button>`).join('')}</div>` : ''}`);
+  document.querySelectorAll('[data-rmp]').forEach(b => b.onclick = () => {
+    const i = +b.dataset.rmp, n = g.players[i];
+    if(!b.dataset.armed){
+      document.querySelectorAll('[data-rmp]').forEach(x => { if(x.dataset.armed){ delete x.dataset.armed; x.innerHTML = `${esc(g.players[+x.dataset.rmp])} <span style="color:var(--bad);font-weight:700">×</span>`; } });
+      b.dataset.armed = '1'; b.innerHTML = `<b style="color:var(--bad)">Remove ${esc(n)}?</b>`; return;
+    }
+    if(removePlayer(g, i)){ save(); closeSheet(); renderGame(); toast(`${n} removed`); }
+  });
   const add = n => {
     n = n.trim(); if(!n || g.players.includes(n)) return;
     if(!S.roster.some(x=>x.toLowerCase()===n.toLowerCase())) S.roster.push(n);

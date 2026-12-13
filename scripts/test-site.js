@@ -137,3 +137,31 @@ console.log('site checks passed (' + log.length + ' changelog entries)');
   assert.strictEqual(P.ago(t0, t0 + 86400e3), 'Yesterday');
   console.log('played ledges OK');
 }
+
+// Tally: removing a player mid-game (#50) drops their scores and keeps the starter rotation sane
+{
+  const vm = require('vm');
+  const html = fs.readFileSync(path.join(root, 'games/tally/index.html'), 'utf8');
+  const grab = name => { const m = html.match(new RegExp(`\\nfunction ${name}\\([\\s\\S]*?\\n\\}\\n|\\nconst ${name} = [^\\n]*\\n`)); assert(m, `tally: ${name} not found`); return m[0]; };
+  const ctx = {};
+  vm.runInNewContext(['ensureRotation', 'starterIdx', 'curRound', 'removePlayer'].map(grab).join('\n') + '\nthis.removePlayer = removePlayer; this.starterIdx = starterIdx;', ctx);
+  const mk = () => ({ players: ['Ayden', 'Rob', 'Laura', 'Hannah'], dir: 1, anchor: { idx: 0, round: 0 },
+    rounds: [{ scores: [30, 0, 35, 26], starter: 0 }, { scores: [1, 2, 3, 4], starter: 1 }] });
+  let g = mk();                                             // round 3: Laura (2) starts
+  assert.strictEqual(ctx.starterIdx(g, 2), 2);
+  assert(ctx.removePlayer(g, 1));                           // remove Rob
+  assert.deepStrictEqual(g.players, ['Ayden', 'Laura', 'Hannah']);
+  assert.deepStrictEqual(g.rounds.map(r => r.scores), [[30, 35, 26], [1, 3, 4]]);
+  assert.deepStrictEqual(g.rounds.map(r => r.starter), [0, null]);
+  assert.strictEqual(g.players[ctx.starterIdx(g, 2)], 'Laura', 'starter unchanged');
+  assert.strictEqual(g.players[ctx.starterIdx(g, 3)], 'Hannah', 'rotation continues');
+  g = mk(); assert(ctx.removePlayer(g, 2));                  // remove the next starter → next seat starts
+  assert.strictEqual(g.players[ctx.starterIdx(g, 2)], 'Hannah');
+  g = mk(); g.dir = -1; g.anchor = { idx: 3, round: 2 }; assert(ctx.removePlayer(g, 3));
+  assert.strictEqual(g.players[ctx.starterIdx(g, 2)], 'Laura', 'counter-clockwise: previous seat starts');
+  g = mk(); g.anchor = { idx: 3, round: 2 }; assert(ctx.removePlayer(g, 3));
+  assert.strictEqual(g.players[ctx.starterIdx(g, 2)], 'Ayden', 'last seat wraps to the first');
+  g = { players: ['Solo'], rounds: [], dir: 1, anchor: { idx: 0, round: 0 } };
+  assert(!ctx.removePlayer(g, 0) && g.players.length === 1, 'keeps at least one player');
+  console.log('tally remove player OK');
+}
