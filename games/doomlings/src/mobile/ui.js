@@ -1583,31 +1583,19 @@ function openDiscard(g) {
   });
 }
 
-/** Gene Pool is adjusted by hand: ages and catastrophes instruct it directly
- *  ("-1 Gene Pool"), and nothing else in the base game moves it automatically. */
+/** Gene Pool display. Read-only: only cards change it (catastrophes, ages and
+ *  traits apply their own Gene Pool changes in the engine), so there is no
+ *  manual +/- here; that used to let anyone set their pool to anything (#52). */
 function renderGenePool(g, me) {
   const head = $(".pile-head");
   let box = head.querySelector(".gp");
   if (!box) {
     box = el("div", "gp");
-    box.innerHTML = `<button data-gp="-1" aria-label="Lower gene pool">\u2212</button>
-      <b></b><button data-gp="1" aria-label="Raise gene pool">+</button>`;
+    box.appendChild(el("b"));
     head.appendChild(box);
-    for (const btn of box.querySelectorAll("[data-gp]")) {
-      btn.addEventListener("click", () => {
-        const d = parseInt(btn.dataset.gp, 10);
-        const p = seatOf(S.g);
-        if (adjustGenePool(S.g, p, d)) {
-          S.g.log.unshift({ text: `${p.name} gene pool ${d > 0 ? "+" : ""}${d} \u2192 ${p.genePool}.` });
-          draw();
-        }
-      });
-    }
   }
   box.querySelector("b").textContent = `Pool ${me.genePool}`;
-  const [minus, plus] = box.querySelectorAll("[data-gp]");
-  minus.disabled = me.genePool <= RULES.genePoolMin || g.phase !== "turn";
-  plus.disabled = me.genePool >= RULES.genePoolMax || g.phase !== "turn";
+  box.setAttribute("aria-label", `Gene pool ${me.genePool}`);
 }
 
 const COL_ORDER = ["Blue", "Green", "Colorless", "Purple", "Red"];

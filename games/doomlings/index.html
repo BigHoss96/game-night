@@ -159,11 +159,7 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 /* Gene Pool: the printed gene pool card is gold, so is this. */
 .gp{display:flex;align-items:center;gap:3px;margin-left:auto;background:var(--gold);color:var(--ink);
   border:var(--line);border-radius:999px;padding:2px;box-shadow:0 3px 0 var(--ink)}
-.gp b{font-family:var(--display);font-size:16px;min-width:62px;text-align:center;text-shadow:none!important}
-.gp button{width:28px;height:28px;border-radius:50%;background:#fff;border:2px solid var(--ink);
-  color:var(--ink);font-size:17px;font-weight:700;line-height:1}
-.gp button:disabled{opacity:.35}
-.gp button:active:not(:disabled){background:var(--stock-2)}
+.gp b{font-family:var(--display);font-size:16px;min-width:62px;padding:4px 8px;text-align:center;text-shadow:none!important}
 
 .cols{display:flex;gap:10px;padding:2px 2px 8px;flex:0 0 auto;align-items:flex-start}
 .cols.is-empty{flex:1 1 auto;overflow:visible}
@@ -9700,31 +9696,19 @@ function openDiscard(g) {
   });
 }
 
-/** Gene Pool is adjusted by hand: ages and catastrophes instruct it directly
- *  ("-1 Gene Pool"), and nothing else in the base game moves it automatically. */
+/** Gene Pool display. Read-only: only cards change it (catastrophes, ages and
+ *  traits apply their own Gene Pool changes in the engine), so there is no
+ *  manual +/- here; that used to let anyone set their pool to anything (#52). */
 function renderGenePool(g, me) {
   const head = $(".pile-head");
   let box = head.querySelector(".gp");
   if (!box) {
     box = el("div", "gp");
-    box.innerHTML = `<button data-gp="-1" aria-label="Lower gene pool">\u2212</button>
-      <b></b><button data-gp="1" aria-label="Raise gene pool">+</button>`;
+    box.appendChild(el("b"));
     head.appendChild(box);
-    for (const btn of box.querySelectorAll("[data-gp]")) {
-      btn.addEventListener("click", () => {
-        const d = parseInt(btn.dataset.gp, 10);
-        const p = seatOf(S.g);
-        if (adjustGenePool(S.g, p, d)) {
-          S.g.log.unshift({ text: `${p.name} gene pool ${d > 0 ? "+" : ""}${d} \u2192 ${p.genePool}.` });
-          draw();
-        }
-      });
-    }
   }
   box.querySelector("b").textContent = `Pool ${me.genePool}`;
-  const [minus, plus] = box.querySelectorAll("[data-gp]");
-  minus.disabled = me.genePool <= RULES.genePoolMin || g.phase !== "turn";
-  plus.disabled = me.genePool >= RULES.genePoolMax || g.phase !== "turn";
+  box.setAttribute("aria-label", `Gene pool ${me.genePool}`);
 }
 
 const COL_ORDER = ["Blue", "Green", "Colorless", "Purple", "Red"];

@@ -903,3 +903,23 @@ var __peek = function (cards, seed, levels) {
   }
   console.log('Doomlings #47: Age of the Last Dragons shows both groups and discards the chosen one');
 }
+
+// #52: Gene Pool only changes through cards. There is no manual +/- in the UI, so every
+// age/catastrophe that prints "+N/-N Gene Pool" must apply it in the engine.
+{
+  assert(!/data-gp=/.test(html), 'Gene Pool must not have a manual +/- control (#52)');
+  const ageHandler = vm.runInContext('ageHandler', ctx);
+  const SPECIAL = new Set(['moonpocalypse']);   // applies its own floored change in each()
+  let checked = 0;
+  for (const c of allCards) {
+    if (c.card_type !== 'Age') continue;
+    const m = /^\s*([+-]\d+)\s*Gene Pool/i.exec(c.effect || '');
+    const h = ageHandler(c), key = c.key || c.name.toLowerCase();
+    if (m && SPECIAL.has(key)) { assert(h && h.each, `${c.name}: handler missing`); checked++; continue; }
+    const got = h && typeof h.gp === 'number' ? h.gp : 0;
+    assert.strictEqual(got, m ? +m[1] : 0, `${c.name} (${c.set}): printed Gene Pool change not applied`);
+    if (m) checked++;
+  }
+  assert(checked > 40, `only ${checked} gene-pool ages checked`);
+  console.log(`Doomlings: ${checked} age/catastrophe Gene Pool changes applied by the engine; no manual control`);
+}
