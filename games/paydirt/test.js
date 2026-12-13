@@ -31,6 +31,23 @@ assert.strictEqual(E.parse('INT 14').y, 14);
 assert.strictEqual(E.parse('F -2').y, -2);
 assert(E.parse('44†').dag && E.parse('7*').oob);
 
+// Sideline Pass only in the last 2:00 of each half (#51)
+{
+  const g = E.newGame({ teams: ['GB', 'CHI'], receiver: 1, rng: () => 0.3 });
+  g.phase = 'scrimmage'; g.ball = 56; g.down = 2; g.togo = 2;
+  const has9 = () => E.legalOff(g).indexOf('9') >= 0;
+  for (const [q, c, ok] of [[1, 730, false], [2, 121, false], [2, 120, true], [3, 60, false], [4, 300, false], [4, 120, true], [4, 5, true], [5, 100, true]]) {
+    g.qtr = q; g.clock = c;
+    assert.strictEqual(has9(), ok, `sideline pass legal Q${q} ${c}s`);
+    assert.strictEqual(E.sidelineOK(g), ok);
+    g.phase = 'pat'; assert.strictEqual(has9(), ok, `sideline 2-pt try Q${q} ${c}s`); g.phase = 'scrimmage';
+    for (const lvl of ['easy', 'normal', 'hard']) {
+      g.botLevel = lvl;
+      for (let i = 0; i < 200; i++) { const call = E.botOffense(g, Math.random); assert(ok || call !== '9', `bot (${lvl}) called sideline pass in Q${q} at ${c}s`); }
+    }
+  }
+}
+
 // field orientation (#28): fixed field, visitors (side 0) drive right, home (side 1) drives left
 assert.strictEqual(E.fieldX(0, 25), 25);
 assert.strictEqual(E.fieldX(1, 25), 75);

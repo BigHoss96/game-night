@@ -383,6 +383,7 @@ function resultHtml() {
 function playBtn(c, g, side) {
   const T0 = T(g.teams[side]);
   const pass = +c >= 5;
+  if (c === '9' && !PD.sidelineOK(g)) return `<button class="call pass" data-c="9" disabled><span class="n">9</span><span class="t">${PD.PLAYS[c]}</span><span class="e">last 2:00 of a half</span></button>`;
   return `<button class="call ${pass ? 'pass' : 'run'}" data-c="${c}"><span class="n">${c}</span><span class="t">${PD.PLAYS[c]}</span><span class="e">avg ${PD.colEV(T0, c).toFixed(1)} yds</span></button>`;
 }
 function panelHtml() {
@@ -408,7 +409,7 @@ function panelHtml() {
       const best = cs => Math.max(...cs.map(c => PD.colEV(T0, c))).toFixed(1);
       return `<div class="panel"><div class="who"><span>${name} offense · call a play</span>${toBtn}</div><div class="grp">
         <button class="call run" data-grp="run"><span class="n">Run</span><span class="t">4 plays</span><span class="e">best avg ${best(PD.SCRIM.slice(0, 4))} yds</span></button>
-        <button class="call pass" data-grp="pass"><span class="n">Pass</span><span class="t">5 plays</span><span class="e">best avg ${best(PD.SCRIM.slice(4))} yds</span></button>
+        <button class="call pass" data-grp="pass"><span class="n">Pass</span><span class="t">${PD.sidelineOK(g) ? 5 : 4} plays</span><span class="e">best avg ${best(PD.SCRIM.slice(4).filter(c => legal.indexOf(c) >= 0))} yds</span></button>
         <button class="call k kick" data-grp="kick"><span class="n">Kick</span><span class="t">Punt · FG · ${legal.indexOf('S') >= 0 ? 'Spike' : 'Kneel'}</span><span class="e">${fg === null ? 'FG out of range' : `FG ${fg}%`}</span></button>
       </div></div>`;
     }

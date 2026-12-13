@@ -63,5 +63,6 @@
   {"date": "2026-12-10T16:05:00Z", "game": "site", "text": "New home page shelves for Open games, Recently played and Most played, and a more realistic wood-and-cardboard bookcase."},
   {"date": "2026-12-10T17:30:00Z", "game": "site", "text": "Two new games in the In Development box: Qwixx and Azul, both with bots and pass-and-play."},
   {"date": "2026-12-10T21:30:00Z", "game": "doomlings", "text": "Normal and Hard bots no longer peek at the deck or your hand when deciding what to play."},
-  {"date": "2026-12-10T21:30:00Z", "game": "monopoly", "text": "Bots now trade with you exactly as they trade with each other, offer fairer deals, and won't hand the leader a monopoly."}
+  {"date": "2026-12-10T21:30:00Z", "game": "monopoly", "text": "Bots now trade with you exactly as they trade with each other, offer fairer deals, and won't hand the leader a monopoly."},
+  {"date": "2026-12-13T03:15:10Z", "game": "paydirt", "issue": 51, "text": "The Sideline Pass can only be called in the last two minutes of each half, for you and the bots."}
 ]

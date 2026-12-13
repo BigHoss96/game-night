@@ -48,6 +48,9 @@ const abbr = (g, side) => team(g, side).id;
 
 // ---------- helpers ----------
 const late = g => (g.qtr === 2 && g.clock <= 120) || (g.qtr >= 4 && g.clock <= 300);
+// Sideline Pass (9) may only be called in the last two minutes of each half (and of overtime).
+const sidelineOK = g => (g.qtr === 2 || g.qtr >= 4) && g.clock <= 120;
+const scrimCalls = g => sidelineOK(g) ? SCRIM.slice() : SCRIM.filter(c => c !== '9');
 function spotText(g, side, ball) {
   if (ball === 50) return '50';
   return ball < 50 ? `${abbr(g, side)} ${ball}` : `${abbr(g, 1 - side)} ${100 - ball}`;
@@ -393,8 +396,8 @@ function timeout(g, side) {
 
 function legalOff(g) {
   if (g.phase === 'kickoff') return ['KO', 'ONS'];
-  if (g.phase === 'pat') return ['XP'].concat(SCRIM);  // a play number = two-point try with that play
-  const c = SCRIM.slice(); c.push('P');
+  if (g.phase === 'pat') return ['XP'].concat(scrimCalls(g));  // a play number = two-point try with that play
+  const c = scrimCalls(g); c.push('P');
   if (100 - g.ball + 17 <= 68) c.push('FG');
   c.push('K');
   if (g.lastRunning && g.clock > 0) c.push('S');
@@ -447,7 +450,8 @@ function botOffense(g, rng) {
 // base play mix is roughly the NFL's; a team leans toward the columns its chart is best at
 const MIX = { 1: 0.15, 2: 0.11, 3: 0.11, 4: 0.06, 5: 0.11, 6: 0.24, 7: 0.10, 8: 0.06, 9: 0.06 };
 function pickPlay(g, T, togo, hurry, rng) {
-  if (g.botLevel === 'easy') return SCRIM[Math.floor(rng() * SCRIM.length)];   // easy: no game plan
+  const calls = scrimCalls(g);
+  if (g.botLevel === 'easy') return calls[Math.floor(rng() * calls.length)];   // easy: no game plan
   const ev = {}; let run = 0, pas = 0;
   for (const c of SCRIM) { ev[c] = Math.max(0.5, colEV(T, c)); if (+c >= 5) pas += ev[c] * MIX[c]; else run += ev[c] * MIX[c]; }
   const runAvg = run / 0.43, passAvg = pas / 0.57;
@@ -462,6 +466,7 @@ function pickPlay(g, T, togo, hurry, rng) {
     if (g.ball >= 92) x *= pass ? (c === '8' || c === '7' ? 0.1 : 0.8) : 1.5;
     if (hurry) x *= pass ? (c === '9' ? 3 : c === '5' ? 0.6 : 1.5) : 0.25;
     if (killClock) x *= pass ? 0.35 : 2;
+    if (calls.indexOf(c) < 0) x = 0;
     w[c] = x;
   }
   return wpick(w, rng);
@@ -529,7 +534,7 @@ function highlight(before, g, e) {
   return null;
 }
 
-const api = { PLAYS, fieldX, highlight, FORMS, SCRIM, OPROB, parse, newGame, setTeams, team, abbr, play, prepare, legalOff, needsDefense, canTimeout, timeout,
+const api = { PLAYS, sidelineOK, fieldX, highlight, FORMS, SCRIM, OPROB, parse, newGame, setTeams, team, abbr, play, prepare, legalOff, needsDefense, canTimeout, timeout,
   botOffense, botDefense, botTimeout, spotText, downText, clockText, fgChance, rollOff, rollDef, value, colEV };
 if (typeof module !== 'undefined') module.exports = api; else root.PD = api;
 })(this);
