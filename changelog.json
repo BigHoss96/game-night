@@ -66,5 +66,6 @@
   {"date": "2026-12-10T21:30:00Z", "game": "monopoly", "text": "Bots now trade with you exactly as they trade with each other, offer fairer deals, and won't hand the leader a monopoly."},
   {"date": "2026-12-13T03:15:10Z", "game": "paydirt", "issue": 51, "text": "The Sideline Pass can only be called in the last two minutes of each half, for you and the bots."},
   {"date": "2026-12-13T03:15:10Z", "game": "tally", "issue": 50, "text": "You can now remove a player from a game in progress: tap 👥 Players, then tap their name twice."},
-  {"date": "2026-12-13T03:15:10Z", "game": "doomlings", "issue": 52, "text": "Your Gene Pool can no longer be changed by hand. Only cards change it now, and the game still applies every catastrophe and card change for you."}
+  {"date": "2026-12-13T03:15:10Z", "game": "doomlings", "issue": 52, "text": "Your Gene Pool can no longer be changed by hand. Only cards change it now, and the game still applies every catastrophe and card change for you."},
+  {"date": "2026-12-14T03:16:34Z", "game": "qwixx", "issue": 53, "text": "Tap any name at the top to look at that player's sheet whenever you like, even while you're deciding. It stays put during bot turns, and \"Back to your move\" takes you home."}
 ]

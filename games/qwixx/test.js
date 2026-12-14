@@ -79,3 +79,9 @@ Object.keys(avg).forEach(k => avg[k] = Math.round(avg[k] / n[k]));
 console.log(`qwixx: ${N} games, ${(rolls / N).toFixed(1)} rolls/game, avg score ${JSON.stringify(avg)}, wins ${JSON.stringify(wins)}`);
 assert(wins.hard > wins.easy, 'hard beats easy');
 assert(avg.hard > 40, 'hard bots score like real players');
+
+// #53: you can peek at other sheets mid-move, and bot turns don't yank the view back
+{ const src = require('fs').readFileSync(require('path').join(__dirname, 'src.html'), 'utf8');
+  assert(!/Finish your move first/.test(src), 'name chips must stay tappable while deciding');
+  assert(!/view = people\(\) === 1 \? G\.players\.findIndex/.test(src), 'bot rolls must not reset the viewed sheet');
+  assert(/id="back"/.test(src) && /Peek anytime/.test(src), 'peek has a way back and is explained in How to play'); }

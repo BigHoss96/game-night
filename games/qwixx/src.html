@@ -52,6 +52,7 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 .pad:before{content:'';position:absolute;left:0;right:0;top:-5px;height:6px;background:radial-gradient(circle at 5px 6px,transparent 3px,var(--pad) 3.5px) 0 0/11px 6px repeat-x}
 .who{display:flex;justify-content:space-between;align-items:baseline;font-size:12px;font-weight:700;color:var(--tk-mute);margin:0 2px 6px}
 .who b{color:var(--ink);font-size:14px}
+.who .back{margin-left:6px;padding:2px 8px;border-radius:999px;background:#ffd23a;color:var(--ink);font-size:12px;font-weight:800}
 .row{--c:var(--red);--c2:var(--red2);display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:3px;padding:4px;border-radius:6px;background:var(--c);margin-bottom:5px;position:relative}
 .row.yellow{--c:var(--yel);--c2:var(--yel2)}.row.green{--c:var(--grn);--c2:var(--grn2)}.row.blue{--c:var(--blu);--c2:var(--blu2)}
 .row:before{content:'';position:absolute;inset:0;border-radius:6px;box-shadow:inset 0 -3px 0 rgba(0,0,0,.18);pointer-events:none}
@@ -148,7 +149,8 @@ function start() {
 function render() {
   if (!G || !$('#pad')) return;
   $('#chips').innerHTML = G.players.map((p, i) => { const s = QX.score(p); return `<button class="chip ${i === G.turn && !G.over ? 'on' : ''} ${i === view ? 'view' : ''}" data-i="${i}"><span class="n">${esc(p.name)}${p.pen ? ` <span class="pen">${'✕'.repeat(p.pen)}</span>` : ''}</span><span class="s">${s.total}</span></button>`; }).join('');
-  document.querySelectorAll('.chip').forEach(c => c.onclick = () => { if (asking) { TK.toast('Finish your move first'); return; } view = +c.dataset.i; render(); });
+  // Peek at any sheet at any time, even mid-move; your glowing boxes wait on your own sheet.
+  document.querySelectorAll('.chip').forEach(c => c.onclick = () => { view = +c.dataset.i; render(); });
   renderPad();
 }
 function renderPad(fresh) {
@@ -164,9 +166,11 @@ function renderPad(fresh) {
     const lk = p.locked.includes(r);
     return `<div class="row ${r} ${closed ? 'closed' : ''}">${cells}<div class="cell lk ${lk ? 'x' : ''} ${fresh && fresh.row === r && fresh.i === QX.LAST && lk ? 'new' : ''}" title="Lock">🔒</div></div>`;
   }).join('');
-  $('#pad').innerHTML = `<div class="who"><span>${view === G.turn && !G.over ? 'Rolling: ' : ''}<b>${esc(G.players[view].bot || people() > 1 ? G.players[view].name : 'Your sheet')}</b></span><span>${(k => k + (k === 1 ? ' cross' : ' crosses'))(p.rows.red.length + p.rows.yellow.length + p.rows.green.length + p.rows.blue.length)}</span></div>${rows}
+  const peek = asking && view !== asking.pi;
+  $('#pad').innerHTML = `<div class="who"><span>${view === G.turn && !G.over ? 'Rolling: ' : ''}<b>${esc(G.players[view].bot || people() > 1 ? G.players[view].name : 'Your sheet')}</b>${peek ? ` <button class="back" id="back">↩ Back to ${people() > 1 ? esc(G.players[asking.pi].name) + '’s' : 'your'} move</button>` : ''}</span><span>${(k => k + (k === 1 ? ' cross' : ' crosses'))(p.rows.red.length + p.rows.yellow.length + p.rows.green.length + p.rows.blue.length)}</span></div>${rows}
     <div class="foot"><div class="pens">Penalties ${[0, 1, 2, 3].map(k => `<i class="${k < p.pen ? 'x' : ''}"></i>`).join('')}</div>
     <div class="sum"><span class="r">${s.rows.red}</span><em>+</em><span class="y">${s.rows.yellow}</span><em>+</em><span class="g">${s.rows.green}</span><em>+</em><span class="b">${s.rows.blue}</span><em>−</em><span class="p">${s.pen}</span><em>=</em><span class="t">${s.total}</span></div></div>`;
+  if (peek) $('#back').onclick = () => { view = asking.pi; render(); };
   document.querySelectorAll('.cell.opt').forEach(c => {
     const pick = () => { if (asking) asking.done({ row: c.dataset.r, n: +c.dataset.n }); };
     c.onclick = pick; c.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(); } };
@@ -239,7 +243,7 @@ async function loop(id) {
   while (alive()) {
     if (G.phase === 'roll') {
       const p = cur();
-      if (p.bot) { view = people() === 1 ? G.players.findIndex(q => !q.bot) : view; render(); status(`<span><b>${esc(p.name)}</b> is rolling…</span>`); buttons(null, null); await sleep(700); }
+      if (p.bot) { render(); /* keep whichever sheet you're looking at */ status(`<span><b>${esc(p.name)}</b> is rolling…</span>`); buttons(null, null); await sleep(700); }
       else await ask('roll', G.turn);
       if (!alive()) return;
       await doRoll(); render();
@@ -321,6 +325,7 @@ function rules() {
     <li>To cross the last number in a row (red/yellow 12, green/blue 2) you need <b>5 crosses</b> in that row already. That also crosses the 🔒, counts as an extra cross, and <b>locks the row</b> for everyone. Its die leaves the game.</li>
     <li>If you're the roller and cross nothing at all, you take a <b>penalty</b> (−5).</li>
     <li>The game ends when a second row is locked or someone takes a fourth penalty.</li></ul>
+    <p><b>Peek anytime:</b> tap a name at the top to see that player's sheet, even while you're deciding. Tap your own name (or “Back to your move”) to return.</p>
     <p><b>Scoring:</b> each row scores more the more crosses it has: 1, 3, 6, 10, 15, 21, 28, 36, 45, 55, 66, 78. Add the rows, subtract penalties.</p>`);
 }
 
