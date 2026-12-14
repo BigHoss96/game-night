@@ -272,6 +272,34 @@ b += aztile(78, 250, 54, 1, -14) + aztile(118, 196, 46, 3, 10)
 covers['azul'] = svg(b, '<radialGradient id="bg" cx="40%" cy="20%" r="90%"><stop offset="0" stop-color="#2a5aa0"/><stop offset="1" stop-color="#0b1d40"/></radialGradient>'
                          '<radialGradient id="plate" cx="40%" cy="30%" r="80%"><stop offset="0" stop-color="#fdf9ef"/><stop offset=".7" stop-color="#e9dcbd"/><stop offset="1" stop-color="#d2c09a"/></radialGradient>')
 
+# ---- Monopoly Deal: a fanned hand on a dark card table — a property, a money card, a rent card, an action
+MDC = {'dblue': '#1f4fa8', 'green': '#1f9e4a', 'red': '#e2272c', 'yellow': '#f2d82b', 'orange': '#f39324', 'pink': '#d6409f'}
+def mdcard(x, y, rot, kind, s=1.0):
+    w, h = 104 * s, 146 * s
+    g = f'<g transform="translate({x},{y}) rotate({rot})"><rect x="{-w/2+4}" y="{-h/2+7}" width="{w}" height="{h}" rx="{10*s}" fill="#000" opacity=".35"/>'
+    if kind == 'money':
+        g += f'<rect x="{-w/2}" y="{-h/2}" width="{w}" height="{h}" rx="{10*s}" fill="#b6a2e0"/><rect x="{-w/2+7*s}" y="{-h/2+7*s}" width="{w-14*s}" height="{h-14*s}" rx="{7*s}" fill="none" stroke="#fff" stroke-width="{2.5*s}" opacity=".6"/>'
+        g += f'<text y="{14*s}" text-anchor="middle" font-family="Arial Black,Arial,sans-serif" font-weight="900" font-size="{38*s}" fill="#43277a">$5M</text>'
+    elif kind == 'rent':
+        g += f'<rect x="{-w/2}" y="{-h/2}" width="{w}" height="{h}" rx="{10*s}" fill="#fffdf6"/><circle cy="{-12*s}" r="{32*s}" fill="{MDC["red"]}"/><path d="M0,{-44*s} A{32*s},{32*s} 0 0 1 0,{20*s}Z" fill="{MDC["yellow"]}"/><circle cy="{-12*s}" r="{32*s}" fill="none" stroke="#fff" stroke-width="{4*s}"/>'
+        g += f'<text y="{48*s}" text-anchor="middle" font-family="Arial Black,Arial,sans-serif" font-weight="900" font-size="{18*s}" letter-spacing="2" fill="#1f2230">RENT</text>'
+    elif kind == 'action':
+        g += f'<rect x="{-w/2}" y="{-h/2}" width="{w}" height="{h}" rx="{10*s}" fill="#f6efdc"/><rect x="{-w/2+6*s}" y="{-h/2+6*s}" width="{w-12*s}" height="{h-12*s}" rx="{7*s}" fill="none" stroke="#d8402f" stroke-width="{3*s}"/>'
+        g += f'<circle cy="{-10*s}" r="{26*s}" fill="none" stroke="#d8402f" stroke-width="{7*s}"/><path d="M{-18*s},{8*s} L{18*s},{-28*s}" stroke="#d8402f" stroke-width="{7*s}"/>'
+        g += f'<text y="{44*s}" text-anchor="middle" font-family="Arial Black,Arial,sans-serif" font-weight="900" font-size="{13*s}" fill="#1f2230">JUST SAY NO</text>'
+    else:
+        col = MDC[kind]
+        g += f'<rect x="{-w/2}" y="{-h/2}" width="{w}" height="{h}" rx="{10*s}" fill="#fffdf6"/><path d="M{-w/2},{-h/2+10*s} Q{-w/2},{-h/2} {-w/2+10*s},{-h/2} L{w/2-10*s},{-h/2} Q{w/2},{-h/2} {w/2},{-h/2+10*s} L{w/2},{-h/2+46*s} L{-w/2},{-h/2+46*s}Z" fill="{col}"/>'
+        g += ''.join(f'<rect x="{-30*s + k * 22*s}" y="{6*s}" width="{16*s}" height="{12*s}" rx="{2*s}" fill="{col}" opacity="{.35 + .3 * k}"/>' for k in range(3))
+        g += f'<path d="M{-20*s},{42*s} L0,{24*s} L{20*s},{42*s}Z" fill="#c0392b"/><rect x="{-13*s}" y="{41*s}" width="{26*s}" height="{18*s}" fill="#2f9a5a"/>'
+    return g + '</g>'
+b = '<rect width="400" height="320" fill="url(#bg)"/>'
+b += '<ellipse cx="200" cy="300" rx="230" ry="70" fill="#24603f" opacity=".55"/>'
+for k, (c, x) in enumerate([('orange', 40), ('pink', 362), ('green', 18)]):
+    b += f'<rect x="{x - 20}" y="{30 + k * 90}" width="40" height="56" rx="5" fill="{MDC[c]}" opacity=".18" transform="rotate({-12 + k * 10} {x} {58 + k * 90})"/>'
+b += mdcard(112, 178, -24, 'money') + mdcard(170, 160, -8, 'rent') + mdcard(232, 160, 8, 'dblue') + mdcard(292, 180, 24, 'action')
+covers['monopolydeal'] = svg(b, '<radialGradient id="bg" cx="50%" cy="25%" r="90%"><stop offset="0" stop-color="#363b58"/><stop offset="1" stop-color="#141624"/></radialGradient>')
+
 for k, v in covers.items():
     with open(os.path.join(OUT, f'cover-{k}.svg'), 'w') as f: f.write(v)
 print('wrote', ', '.join(covers))

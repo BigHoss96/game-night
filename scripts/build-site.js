@@ -31,6 +31,7 @@ const SAVE_KEYS = {
   bananagrams: ['bananagrams.save.v1', 'bananagrams.prefs.v1'],
   qwixx: ['qwixx.save.v1', 'qwixx.prefs.v1'],
   azul: ['azul.save.v1', 'azul.prefs.v1'],
+  monopolydeal: ['monopolydeal.save.v1', 'monopolydeal.prefs.v1'],
   site: [],
 };
 const reportTags = (game, prefix) =>
@@ -57,6 +58,7 @@ const GAMES = [
   { id: 'bananagrams', name: 'Bananagrams', color: '#17324d', bg: '#17324d', build: () => read('games/bananagrams/src.html').replace('/*TABLEKIT*/', () => read('shared/tablekit.js')).replace('/*WORDS*/', () => read('games/bananagrams/words.js')).replace('/*ENGINE*/', () => read('games/bananagrams/engine.js')) },
   { id: 'qwixx', name: 'Qwixx', testing: true, color: '#1d2026', bg: '#1d2026', build: () => read('games/qwixx/src.html').replace('/*TABLEKIT*/', () => read('shared/tablekit.js')).replace('/*DICE3D*/', () => read('shared/dice3d.js')).replace('/*ENGINE*/', () => read('games/qwixx/engine.js')) },
   { id: 'azul', name: 'Azul', testing: true, color: '#14305e', bg: '#14305e', build: () => read('games/azul/src.html').replace('/*TABLEKIT*/', () => read('shared/tablekit.js')).replace('/*ENGINE*/', () => read('games/azul/engine.js')) },
+  { id: 'monopolydeal', name: 'Monopoly Deal', testing: true, color: '#1d2030', bg: '#1d2030', build: () => read('games/monopolydeal/src.html').replace('/*TABLEKIT*/', () => read('shared/tablekit.js')).replace('/*ENGINE*/', () => read('games/monopolydeal/engine.js')) },
   { id: 'paydirt', name: 'Paydirt', color: '#1f3d24', bg: '#1f3d24', build: () => read('games/paydirt/src.html').replace('/*TEAMS*/', () => read('games/paydirt/teams.js')).replace('/*ENGINE*/', () => read('games/paydirt/engine.js')) },
 ];
 const GAME_NAMES = Object.fromEntries(GAMES.map(g => [g.id, g.name]).concat([['site', 'Home page']]));

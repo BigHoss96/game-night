@@ -13,7 +13,7 @@
   const GAMES = [
     ['flip7', 'Flip 7'], ['tap4', 'Tap 4'], ['mahj', 'Mahj'], ['doomlings', 'Doomlings'], ['yahtzee', 'Yahtzee'], ['farkle', 'Farkle'],
     ['uno', 'Uno'], ['phase10', 'Phase 10'], ['skipbo', 'Skip-Bo'], ['monopoly', 'Monopoly'], ['bananagrams', 'Bananagrams'], ['paydirt', 'Paydirt'],
-    ['qwixx', 'Qwixx'], ['azul', 'Azul'],
+    ['qwixx', 'Qwixx'], ['azul', 'Azul'], ['monopolydeal', 'Monopoly Deal'],
   ];
   const NAME = Object.fromEntries(GAMES);
   // The toughest bots each game offers (Mahj only has easy/normal)
@@ -45,6 +45,8 @@
   def('farkle', 'big', '🔥', 'On fire', 'Bank 2,000 or more in one turn.');
   def('uno', 'wild4', '🌈', 'Parting gift', 'Go out on a Wild Draw Four.');
   def('monopoly', 'hotel', '🏨', 'Hotelier', 'Build a hotel.');
+  def('monopolydeal', 'breaker', '💥', 'Deal breaker', 'Steal a full set with a Deal Breaker.');
+  def('monopolydeal', 'no', '🚫', 'Not today', 'Stop a Deal Breaker with Just Say No.');
   // Checked when a game ends, from the facts it reports
   def('yahtzee', 'yahtzee', '🎲', 'Yahtzee!', 'Score a Yahtzee.', ev => is('yahtzee')(ev) && F(ev, 'yahtzee'));
   def('yahtzee', 'bonus', '✨', 'Lightning twice', 'Earn a Yahtzee bonus.', ev => is('yahtzee')(ev) && F(ev, 'ybonus') > 0);
@@ -64,6 +66,8 @@
   def('azul', 'column', '🏛️', 'Pillar', 'Finish a game with a full wall column.', ev => is('azul')(ev) && F(ev, 'cols') >= 1);
   def('azul', 'color', '🎨', 'Full set', 'Finish a game with all five tiles of one colour on your wall.', ev => is('azul')(ev) && F(ev, 'colors') >= 1);
   def('azul', 'eighty', '🧱', 'Master tiler', 'Score 80 or more.', ev => is('azul')(ev) && ev.score >= 80);
+  def('monopolydeal', 'hotel', '🏨', 'Grand hotel', 'Win with a hotel on one of your sets.', ev => is('monopolydeal')(ev) && ev.won && F(ev, 'hotels') >= 1);
+  def('monopolydeal', 'quick', '⚡', 'Fast dealer', 'Win within your first 6 turns.', ev => is('monopolydeal')(ev) && ev.won && F(ev, 'turns') <= 6);
   def('paydirt', 'fifty', '🏈', 'Half a hundred', 'Score 50 or more points.', ev => is('paydirt')(ev) && ev.score >= 50);
   def('paydirt', 'rout', '📣', 'Blowout', 'Win by 28 or more.', ev => is('paydirt')(ev) && ev.won && ev.score - F(ev, 'against') >= 28);
   def('doomlings', '40', '🦕', 'Thriving species', 'Score 40 or more points.', ev => is('doomlings')(ev) && ev.score >= 40);

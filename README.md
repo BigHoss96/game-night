@@ -13,6 +13,7 @@ Free card and tile games that run entirely in the browser. No accounts, no serve
 | `games/bananagrams/` | Bananagrams: rules engine + bots (`engine.js`), word lists (`words.js`, built by `tools/make_words.py` from the public-domain ENABLE list), UI (`src.html`), rules and bot self-play tests (`test.js`) |
 | `games/qwixx/` | Qwixx (testing): rules engine + bots (`engine.js`), UI (`src.html`, uses the shared dice tray and table kit), rules and bot self-play tests (`test.js`) |
 | `games/azul/` | Azul (testing): rules engine + bots (`engine.js`), UI (`src.html`), rules and bot self-play tests (`test.js`) |
+| `games/monopolydeal/` | Monopoly Deal (testing): rules engine + bots (`engine.js`), UI (`src.html`), rules, fairness and bot self-play tests (`test.js`) |
 | `site/` | Home page, testing area (`testing.html`) and offline support (`sw.js`) |
 | `icons/` | App icons for each game |
 | `scripts/build-site.js` | Assembles everything into `_site/` |
