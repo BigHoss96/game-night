@@ -386,14 +386,18 @@ function playBtn(c, g, side) {
   if (c === '9' && !PD.sidelineOK(g)) return `<button class="call pass" data-c="9" disabled><span class="n">9</span><span class="t">${PD.PLAYS[c]}</span><span class="e">last 2:00 of a half</span></button>`;
   return `<button class="call ${pass ? 'pass' : 'run'}" data-c="${c}"><span class="n">${c}</span><span class="t">${PD.PLAYS[c]}</span><span class="e">avg ${PD.colEV(T0, c).toFixed(1)} yds</span></button>`;
 }
+// whose Timeout button is on screen: the defense while it picks a formation or waits on a bot's kick/kneel/spike
+function toSide(g) { return S.step === 'def' || S.step === 'botgo' ? 1 - g.poss : g.poss; }
 function panelHtml() {
   const g = S.g;
   if (g.over) return `<div class="panel"><button class="next" id="newg">New game</button></div>`;
-  const side = S.step === 'def' ? 1 - g.poss : g.poss;
+  const side = toSide(g);
   const name = PD.abbr(g, side);
   const toBtn = `<button class="tobtn" id="tob" ${PD.canTimeout(g, side) ? '' : 'disabled'}>Timeout (${g.to[side]})</button>`;
   if (S.step === 'botgo') {
-    return `<div class="panel"><div class="who">${PD.abbr(g, g.poss)} ${g.phase === 'kickoff' ? (S.offCall === 'ONS' ? 'lines up for an onside kick' : 'is ready to kick off') : g.phase === 'pat' ? 'lines up for the extra point' : S.offCall === 'P' ? 'sends out the punt team' : S.offCall === 'FG' ? 'tries a field goal' : S.offCall === 'K' ? 'takes a knee' : 'spikes it'}</div><button class="next" id="go">Snap ▸</button></div>`;
+    // a human defense can still stop the clock before the bot punts, kicks, kneels or spikes
+    const defTO = g.phase === 'scrimmage' && S.human[side] ? toBtn : '';
+    return `<div class="panel"><div class="who"><span>${PD.abbr(g, g.poss)} ${g.phase === 'kickoff' ? (S.offCall === 'ONS' ? 'lines up for an onside kick' : 'is ready to kick off') : g.phase === 'pat' ? 'lines up for the extra point' : S.offCall === 'P' ? 'sends out the punt team' : S.offCall === 'FG' ? 'tries a field goal' : S.offCall === 'K' ? 'takes a knee' : 'spikes it'}</span>${defTO}</div><button class="next" id="go">Snap ▸</button></div>`;
   }
   if (S.step === 'off') {
     if (g.phase === 'kickoff') return `<div class="panel"><div class="who">${name} kickoff</div><div class="grid3" style="grid-template-columns:1fr 1fr"><button class="call k" data-c="KO"><span class="n">KO</span><span class="t">Kickoff</span></button><button class="call k" data-c="ONS"><span class="n">ON</span><span class="t">Onside kick</span><span class="e">13–20 recovers</span></button></div></div>`;
@@ -451,7 +455,17 @@ function render() {
   if ($('#go2')) $('#go2').onclick = () => { S.twoPt = true; render(); };
   if ($('#back2')) $('#back2').onclick = () => { S.twoPt = false; render(); };
   if ($('#newg')) $('#newg').onclick = () => { store.del(SAVE); setup(); };
-  if ($('#tob')) $('#tob').onclick = () => { const side = S.step === 'def' ? 1 - g.poss : g.poss; if (PD.timeout(g, side)) { S.last = Object.assign({}, S.last, { notices: (S.last.notices || []).concat([`Timeout ${PD.abbr(g, side)} — clock stopped at ${PD.clockText(g.clock)}`]) }); persist(); render(); } };
+  if ($('#tob')) $('#tob').onclick = () => {
+    const side = toSide(g);
+    if (!PD.timeout(g, side)) return;
+    S.last = Object.assign({}, S.last, { notices: (S.last.notices || []).concat([`Timeout ${PD.abbr(g, side)} — clock stopped at ${PD.clockText(g.clock)}`]) });
+    // the clock is stopped now, so a bot offense rethinks its call (no spiking a stopped clock)
+    if (side !== g.poss && !S.human[g.poss]) {
+      S.offCall = PD.botOffense(g);
+      if (PD.needsDefense(g, S.offCall)) { if (S.step !== 'def') S.defCall = null; S.step = 'def'; } else S.step = 'botgo';
+    }
+    persist(); render();
+  };
   if (S.handoff !== null && S.handoff !== undefined && S.mode === 'pnp') handoff(S.handoff);
 }
 function pdMotion(prev, played) {
@@ -566,7 +580,7 @@ function rulesSheet() {
       <li><b>OFF</b>/<b>DEF</b> are penalties: the offense rolls again for the play result and the fouled team takes whichever is better. <b>PI</b> is pass interference, a spot foul and first down.</li>
       <li>Calling the right formation helps: Short Yardage stuffs inside runs, Long Pass takes away the bomb, Blitz can trap the QB but gets burned by draws and screens.</li>
     </ul>
-    <p><b>Kicking:</b> the Kickoff, Punt and Field Goal columns are on each team's special-teams card. A field goal is good when the number rolled is at least the distance to the goal line. Most plays take 40 seconds; incompletions and late out-of-bounds plays take 10. Each team gets 3 timeouts a half, which cut the last play to 10 seconds.</p>
+    <p><b>Kicking:</b> the Kickoff, Punt and Field Goal columns are on each team's special-teams card. A field goal is good when the number rolled is at least the distance to the goal line. Most plays take 40 seconds; incompletions and late out-of-bounds plays take 10. Each team gets 3 timeouts a half, which cut the last play to 10 seconds. You can call one on offense or on defense (even right before the other team punts, kicks or kneels) whenever the clock is running.</p>
     <p>Overtime is one sudden-death period: next score wins.</p>
     <p class="small">Team charts are generated from each team's real ${T('CHI').season} play-by-play, broken out by run gap and pass depth.</p></div>`);
 }

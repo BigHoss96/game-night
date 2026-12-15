@@ -48,6 +48,24 @@ assert(E.parse('44†').dag && E.parse('7*').oob);
   }
 }
 
+// defense timeouts (#55): the defense can stop a running clock before the offense's next snap,
+// including before a punt, field goal or kneel, and the Snap panel for a bot kick offers it
+{
+  const g = E.newGame({ teams: ['LA', 'CHI'], receiver: 0, rng: () => 0.3 });
+  g.phase = 'scrimmage'; g.poss = 0; g.qtr = 2; g.clock = 190; g.ball = 40; g.down = 4; g.togo = 6;
+  g.lastTime = 40; g.lastRunning = true; g.to = [3, 3];
+  assert(E.canTimeout(g, 1), 'defense can call a timeout while the clock runs');
+  assert(E.timeout(g, 1));
+  assert.strictEqual(g.clock, 220, 'defense timeout gives back 30 seconds');
+  assert.deepStrictEqual(g.to, [3, 2]);
+  assert(!E.canTimeout(g, 1) && !E.canTimeout(g, 0), 'clock already stopped');
+  assert(E.legalOff(g).indexOf('S') < 0, 'no spike once the defense stopped the clock');
+  const src = require('fs').readFileSync(require('path').join(__dirname, 'src.html'), 'utf8');
+  const botgo = src.slice(src.indexOf("if (S.step === 'botgo') {"), src.indexOf("if (S.step === 'off') {"));
+  assert(/defTO/.test(botgo) && /S\.human\[side\]/.test(botgo), 'bot punt/FG/kneel panel shows the human defense a Timeout button');
+  assert(/S\.step === 'botgo' \? 1 - g\.poss/.test(src), 'Timeout on the bot-kick panel is charged to the defense');
+}
+
 // field orientation (#28): fixed field, visitors (side 0) drive right, home (side 1) drives left
 assert.strictEqual(E.fieldX(0, 25), 25);
 assert.strictEqual(E.fieldX(1, 25), 75);
