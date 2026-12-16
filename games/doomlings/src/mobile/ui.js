@@ -1228,8 +1228,9 @@ function nextPlayerWalk() {
   if (W.pi >= W.order.length) { renderScores(); return; }
 
   const s = W.order[W.pi];
-  // face values, then Drop of Life bonuses, then World's End
-  W.lines = [...(s.faceLines || []), ...(s.bonusLines || []).filter((l) => l.kind !== "we"), ...(s.bonusLines || []).filter((l) => l.kind === "we")];
+  // face values, then Drop of Life bonuses, then class bonuses (#56), then World's End
+  const bl = s.bonusLines || [];
+  W.lines = [...(s.faceLines || []), ...bl.filter((l) => l.kind === "bonus"), ...bl.filter((l) => l.kind === "class"), ...bl.filter((l) => l.kind === "we")];
   if (s.adjust) W.lines.push({ kind: "bonus", name: "Adjustments", amount: s.adjust });
   W.li = 0;
   W.total = 0;
@@ -1251,7 +1252,8 @@ function nextPlayerWalk() {
 
 const faceHeading = (s) =>
   s.faceLines && s.faceLines.length ? "Face values"
-    : (s.bonusLines || []).some((l) => l.kind === "bonus") ? "Drop of Life bonuses" : "World's End";
+    : (s.bonusLines || []).some((l) => l.kind === "bonus") ? "Drop of Life bonuses"
+    : (s.bonusLines || []).some((l) => l.kind === "class") ? "Class bonuses" : "World's End";
 
 /** One scoring line lands, the card lights, the total ticks. */
 function beat() {
@@ -1268,6 +1270,9 @@ function beat() {
   if (prev && prev.kind === "face" && line.kind === "bonus") {
     appendLine({ head: true, text: "Drop of Life bonuses" });
   }
+  if (prev && prev.kind !== "class" && line.kind === "class") {
+    appendLine({ head: true, text: "Class bonuses" });
+  }
   if (prev && prev.kind !== "we" && line.kind === "we") {
     appendLine({ head: true, text: "World's End" });
   }
@@ -1275,7 +1280,7 @@ function beat() {
   W.li++;
   W.total += line.amount;
 
-  const revealed = new Set(W.lines.slice(0, W.li).map((l) => l.uid).filter(Boolean));
+  const revealed = new Set(W.lines.slice(0, W.li).flatMap((l) => l.uids || [l.uid]).filter(Boolean));
   renderWalkCards(line, revealed);
   appendLine({ line });
 
@@ -1313,6 +1318,7 @@ function appendLine({ line, head, text }) {
     const nm = el("div", "nm", line.name);
     nm.appendChild(el("div", "why",
       line.kind === "we" ? "World's End catastrophe"
+        : line.kind === "class" ? "class bonus: Regular +1, Curious +2, Exotic +3 each"
         : line.kind === "bonus"
           ? (line.from ? `from ${line.from}'s card` : "drop of life")
           : "face value"));
@@ -1902,6 +1908,7 @@ function scoreDetail(g, s) {
       nm.appendChild(el("div", "why",
         line.kind === "adjust" ? "added by ages and catastrophes"
           : line.kind === "we" ? "World's End catastrophe"
+          : line.kind === "class" ? "class bonus: Regular +1, Curious +2, Exotic +3 each"
           : line.kind === "bonus" ? (line.from ? `from ${line.from}'s card` : "drop of life")
           : "face value"));
       r.appendChild(nm);

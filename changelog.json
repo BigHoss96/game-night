@@ -68,5 +68,6 @@
   {"date": "2026-12-13T03:15:10Z", "game": "tally", "issue": 50, "text": "You can now remove a player from a game in progress: tap 👥 Players, then tap their name twice."},
   {"date": "2026-12-13T03:15:10Z", "game": "doomlings", "issue": 52, "text": "Your Gene Pool can no longer be changed by hand. Only cards change it now, and the game still applies every catastrophe and card change for you."},
   {"date": "2026-12-14T03:16:34Z", "game": "qwixx", "issue": 53, "text": "Tap any name at the top to look at that player's sheet whenever you like, even while you're deciding. It stays put during bot turns, and \"Back to your move\" takes you home."},
-  {"date": "2026-12-15T03:16:07Z", "game": "paydirt", "issue": 55, "text": "You can now call a timeout on defense right before the other team punts, kicks a field goal or kneels, so you can save time late in a half."}
+  {"date": "2026-12-15T03:16:07Z", "game": "paydirt", "issue": 55, "text": "You can now call a timeout on defense right before the other team punts, kicks a field goal or kneels, so you can save time late in a half."},
+  {"date": "2026-12-16T03:27:56Z", "game": "doomlings", "issue": 56, "text": "Castle Glass class bonuses now count: with 2 or more Fish, Corals or Shells in your pile, each one scores +1 (Regular), +2 (Curious) or +3 (Exotic), shown under Class bonuses on the final scores."}
 ]

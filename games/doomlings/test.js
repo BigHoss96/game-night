@@ -923,3 +923,43 @@ var __peek = function (cards, seed, levels) {
   assert(checked > 40, `only ${checked} gene-pool ages checked`);
   console.log(`Doomlings: ${checked} age/catastrophe Gene Pool changes applied by the engine; no manual control`);
 }
+
+// ---------------------------------------------------------------------------
+// #56: Castle Glass class bonus. With 2+ Fish (or Corals, or Shells) in a pile,
+// each scores its tier: Regular +1, Curious +2, Exotic +3. One Fish scores nothing.
+// ---------------------------------------------------------------------------
+{
+  const tagIt = vm.runInContext('(c) => tag(c)', ctx);
+  const CLASS_TIER = vm.runInContext('CLASS_TIER', ctx);
+  const classBonusLines = vm.runInContext('classBonusLines', ctx);
+  const cg = allCards.filter((c) => c.set === 'castleglass' && c.card_type === 'Trait');
+  const byName = (n) => tagIt(cg.find((c) => c.name === n));
+  // Every tier entry is a real Castle Glass Fish/Coral/Shell; 3 Curious + 3 Exotic Fish, 3 + 2 of each for Coral and Shell.
+  const classOf = (n) => { const c = cg.find((x) => x.name.toLowerCase() === n); assert(c, `#56: ${n} is not a Castle Glass trait`); return c.collection.split('|')[0].trim(); };
+  const tally = {};
+  for (const [n, t] of Object.entries(CLASS_TIER)) { const k = classOf(n) + t; tally[k] = (tally[k] || 0) + 1; }
+  assert.deepStrictEqual(tally, { Fish2: 3, Fish3: 3, Coral2: 3, Coral3: 2, Shell2: 3, Shell3: 2 }, '#56 tier table');
+
+  const lines = (pile) => JSON.parse(JSON.stringify(classBonusLines({ traitPile: pile }).map((l) => [l.cls, l.amount])));
+  assert.deepStrictEqual(lines([byName('APOSEMATIC')]), [], '#56: one Fish gets no bonus');
+  // Regular + Curious + Exotic Fish = 1 + 2 + 3
+  assert.deepStrictEqual(lines([byName('APOSEMATIC'), byName('SPINY FINS'), byName('OPULENT')]), [['fish', 6]], '#56: Fish tiers');
+  assert.deepStrictEqual(lines([byName('BANAL'), byName('COPPER BAND'), byName('KEYSTONE'), byName('TABULAR'), byName('PEARL')]),
+    [['fish', 2], ['coral', 6]], '#56: Fish + Coral, lone Shell ignored');
+
+  // Through the real final scoring: the bonus is in the total and gets its own section.
+  const r = vm.runInContext(`(() => {
+    resetUids();
+    const cg = CARDS_ALL.filter((c) => c.set === 'castleglass');
+    const g = dealGame(cg.concat(CARDS_ALL.filter((c) => c.set === 'base')), { names: ['A', 'B'], seed: 56 });
+    const t = (n) => tag(cg.find((c) => c.name === n));
+    g.players[0].traitPile = [t('BANAL'), t('BUTTERY FINS'), t('SPIRAL DOME')];   // Fish 1+3, lone Shell
+    g.players[1].traitPile = [t('GLOSSY')];
+    const gen = scoreGame(g, EFFECTS); let x = gen.next(); while (!x.done) x = gen.next((x.value.options || [])[0]);
+    const a = g.scores.find((s) => s.name === 'A');
+    return { total: a.total, face: a.face, sections: scoreBreakdown(g, a).sections.map((s) => s.title) };
+  })()`, Object.assign(ctx, { CARDS_ALL: allCards }));
+  assert.strictEqual(r.total, r.face + 4, '#56: 2 Fish (Regular + Exotic) add +4 to the total');
+  assert.ok(r.sections.includes('Class bonuses'), '#56: class bonus has its own section');
+  console.log('Doomlings #56: Castle Glass class bonuses (2+ Fish/Coral/Shell score +1/+2/+3 each)');
+}

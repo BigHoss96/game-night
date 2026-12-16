@@ -94,6 +94,42 @@ function classesOf(card) {
 const hasClass = (card, cls) => classesOf(card).includes(norm(cls).replace(/s$/, ""));
 const hasNoClass = (card) => !classesOf(card).length;
 
+/**
+ * Castle Glass class bonus (#56): once a pile has 2 or more Fish (or Corals,
+ * or Shells), each of them scores its tier: Regular +1, Curious +2, Exotic +3.
+ * The tier is only printed on the card's class tag, so it's listed here (read
+ * off the Castle Glass cards). Anything not listed — e.g. a host Propeller Fins
+ * turned into a Fish — is Regular.
+ */
+const BONUS_CLASSES = ["fish", "coral", "shell"];
+const CLASS_TIER = {
+  // Fish (9 Regular)
+  "black and blue": 2, "guanine crystals": 2, "spiny fins": 2,
+  "buttery fins": 3, "opulent": 3, "resplendent": 3,
+  // Coral (5 Regular)
+  "fragmentation": 2, "harboring": 2, "radial symmetry": 2,
+  "keystone": 3, "tabular": 3,
+  // Shell (5 Regular)
+  "conchomancy": 2, "porous": 2, "spiral dome": 2,
+  "pearl": 3, "sandy": 3,
+};
+const TIER_NAME = { 1: "Regular", 2: "Curious", 3: "Exotic" };
+/** A card's class tier for the bonus: its printed tier, or Regular if its class was changed. */
+const classTier = (card) => (lastMod(card, "cls") ? 1 : CLASS_TIER[norm(card.name)] || 1);
+/** Score lines for the class bonus, one per class that has 2 or more traits. */
+function classBonusLines(p) {
+  const out = [];
+  for (const cls of BONUS_CLASSES) {
+    const cards = p.traitPile.filter((c) => hasClass(c, cls));
+    if (cards.length < 2) continue;
+    const amount = cards.reduce((n, c) => n + classTier(c), 0);
+    const label = cls[0].toUpperCase() + cls.slice(1);
+    const plural = label + (cls === "fish" ? "" : "s");
+    out.push({ kind: "class", name: `${label} bonus (${cards.length} ${plural})`, amount, cls, uids: cards.map((c) => c.uid) });
+  }
+  return out;
+}
+
 const isAttachment = (c) => hasSubtype(c, "Attachment");
 const isAttached = (c) => Boolean(c && c.attachedTo);
 const attachmentsOn = (owner, host) => owner.traitPile.filter((c) => c.attachedTo === host.uid);
@@ -1531,6 +1567,8 @@ function* scoreGame(g, registry) {
     // Suppressed cards (Imaginary Ends): +1 each, no face value.
     const sup = suppressedCount(p);
     if (sup) { bonus += sup; bonusLines.push({ kind: "bonus", name: `Suppressed cards (${sup})`, amount: sup }); }
+    // Castle Glass class bonus: 2+ Fish / Corals / Shells (#56).
+    for (const line of classBonusLines(p)) { bonus += line.amount; bonusLines.push(line); }
     // Effects that penalise OTHER players (Viral) register as `scoreOthers`.
     results.push({ id: p.id, name: p.name, face: faceScore(p), bonus, faceLines, bonusLines });
   }
@@ -1588,7 +1626,8 @@ function scoreBreakdown(g, s) {
   const p = g.players.find((x) => x.id === s.id);
   const sections = [
     { title: "Face values", lines: (s.faceLines || []).slice() },
-    { title: "Drop of Life bonuses", lines: (s.bonusLines || []).filter((l) => l.kind !== "we") },
+    { title: "Drop of Life bonuses", lines: (s.bonusLines || []).filter((l) => l.kind !== "we" && l.kind !== "class") },
+    { title: "Class bonuses", lines: (s.bonusLines || []).filter((l) => l.kind === "class") },
     { title: "World's End", lines: (s.bonusLines || []).filter((l) => l.kind === "we") },
     { title: "Adjustments", lines: s.adjust ? [{ kind: "adjust", name: "Gene Pool adjustments", amount: s.adjust }] : [] },
   ].filter((x) => x.lines.length);
