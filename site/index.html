@@ -11,7 +11,7 @@
 <link rel="apple-touch-icon" href="icons/site-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Permanent+Marker&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&display=swap" rel="stylesheet">
 <style>
 /* ---------- room ---------- */
 *{box-sizing:border-box;margin:0;padding:0}
@@ -63,14 +63,29 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 .spine .p{margin-right:10px}
 @media (max-width:639px){.spine .p{display:none}.spine{padding:0 14px 0 8px;gap:7px}.spine img{width:26px;height:26px}.spine .t{font-size:min(var(--fs,19px),5.2vw)}}
 .spine .saved{position:absolute;left:-4px;top:-7px;background:#ffc94d;color:#2a1a10;font-size:9px;font-weight:800;padding:2px 6px;border-radius:999px;box-shadow:0 1px 3px rgba(0,0,0,.4);letter-spacing:.04em}
-.spine.out,.fbox.out{visibility:hidden}
+.spine.out,.fbox.out,.gpill.out{visibility:hidden}
 
 /* ---------- wall ledges: open, recent, most played (boxes face-out) ---------- */
-.ledges{grid-column:1/-1;display:grid;gap:22px;grid-template-columns:minmax(0,1fr)}
-@media (min-width:900px){.ledges{grid-template-columns:repeat(var(--cols,3),minmax(0,1fr));gap:26px}}
+.ledges{grid-column:1/-1;display:flex;flex-direction:column;gap:14px;min-width:0}
+/* last played + favourites: small pills on the wall, not full ledges */
+.pills{display:flex;flex-wrap:wrap;gap:8px 22px;align-items:center}
+.pgroup{display:flex;align-items:center;gap:6px;min-width:0;flex-wrap:wrap}
+.plbl{font-size:13px;font-weight:700;color:#e3cfae;margin-right:2px}
+.gpill{display:inline-flex;align-items:center;gap:7px;height:36px;padding:0 12px 0 4px;border-radius:999px;background:var(--grain),#f3e6c8;color:#2b1d10;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.6),0 2px 0 #b99d6e,0 4px 8px rgba(0,0,0,.35);transition:transform .12s;max-width:100%}
+.gpill img{width:28px;height:28px;border-radius:50%;flex:none;box-shadow:0 0 0 2px rgba(0,0,0,.12)}
+.gpill .pn{font-size:14px;font-weight:800;white-space:nowrap}
+.gpill .pm{font-size:12px;font-weight:700;color:#7a5a32;white-space:nowrap}
+.gpill:hover{transform:translateY(-2px)}
+.gpill:active{transform:translateY(1px)}
+.gpill:focus-visible{outline:3px solid #ffc94d;outline-offset:3px}
+@media (max-width:639px){.pills{flex-direction:column;align-items:stretch;gap:8px}.pgroup{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding:2px 0 6px}
+  .pgroup::-webkit-scrollbar{display:none}.plbl{flex:none;width:74px;font-size:12px}
+  .gpill{flex:none;height:32px;gap:5px;padding:0 10px 0 3px}.gpill img{width:26px;height:26px}.gpill .pn{font-size:13px}
+  .pgroup.fav .gpill .pm{display:none}}
 .ledges[hidden]{display:none}
 .ledge{position:relative;min-width:0}
-.ledge .tag{position:relative;z-index:3;display:inline-block;margin-left:12px;padding:4px 12px 3px;font-family:'Permanent Marker',cursive;font-size:17px;line-height:1.1;color:#2b1d10;
+.ledge .tag{position:relative;z-index:3;display:inline-block;margin-left:12px;padding:4px 12px 3px;font-family:'Bricolage Grotesque',sans-serif;font-weight:800;font-size:16px;line-height:1.1;color:#2b1d10;
   background:var(--grain),#f1e2bf;border-radius:2px;transform:rotate(-2deg);box-shadow:0 3px 6px rgba(0,0,0,.45)}
 .ledge .tag:before{content:'';position:absolute;left:50%;top:-5px;width:10px;height:10px;margin-left:-5px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff1c2,#b8913f 70%);box-shadow:0 2px 2px rgba(0,0,0,.45)}
 .ledge .tag small{font-family:"Bricolage Grotesque",sans-serif;font-size:11px;font-weight:800;color:#7a5a32;margin-left:6px}
@@ -101,7 +116,7 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
   background:repeating-linear-gradient(#fff6a8 0 15px,#9cc3e8 15px 16px);border-radius:3px 3px 2px 2px;box-shadow:0 4px 8px rgba(0,0,0,.5);color:#3a2a10;text-align:left;padding:18px 10px 0 30px}
 .pad:before{content:'';position:absolute;left:0;right:0;top:0;height:14px;background:#7a4b28;border-radius:3px 3px 0 0}
 .pad:after{content:'';position:absolute;left:22px;top:14px;bottom:0;width:1px;background:#e88}
-.pad b{font-family:'Permanent Marker',cursive;font-size:21px;display:block;line-height:1.1}
+.pad b{font-family:'Bricolage Grotesque',sans-serif;font-weight:800;font-size:19px;display:block;line-height:1.1}
 .pad small{font-size:10px;font-weight:800}
 .pad:hover{transform:rotate(-2deg)}
 
@@ -109,7 +124,7 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 .carton{position:relative;width:100%;height:132px;border-radius:3px;margin-top:4px;color:#2b1d10;
   background:linear-gradient(#d2a26b,#bb8a52);box-shadow:inset 0 3px 0 rgba(255,255,255,.25),inset 0 -6px 0 rgba(0,0,0,.15),0 4px 8px rgba(0,0,0,.5)}
 .carton:before{content:'';position:absolute;left:46%;width:14%;top:0;bottom:0;background:linear-gradient(rgba(240,225,190,.55),rgba(230,210,170,.45));box-shadow:inset 0 0 0 1px rgba(0,0,0,.05)}
-.carton .m{position:absolute;left:8px;right:8px;top:24px;font-family:'Permanent Marker',cursive;font-size:clamp(15px,4.6vw,21px);line-height:1.05;transform:rotate(-3deg);text-align:center}
+.carton .m{position:absolute;left:8px;right:8px;top:24px;font-family:'Bricolage Grotesque',sans-serif;font-weight:800;font-size:clamp(14px,4.2vw,19px);line-height:1.1;transform:rotate(-3deg);text-align:center}
 .carton .m small{display:block;font-size:12px;margin-top:6px;opacity:.8}
 .carton .stk{position:absolute;right:8px;bottom:8px;background:#fff7d6;font-size:10px;font-weight:800;padding:3px 6px;transform:rotate(4deg);box-shadow:0 1px 2px rgba(0,0,0,.3)}
 .carton:hover{filter:brightness(1.05)}
@@ -118,7 +133,7 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 .trophy{min-width:0;max-width:100%;overflow:hidden;position:relative;margin-top:14px;border-radius:6px;padding:12px 12px 0;background:linear-gradient(#2c1d14,#3d2a1d 40%,#4a3424);
   box-shadow:inset 0 10px 18px rgba(0,0,0,.55),0 14px 30px rgba(0,0,0,.45);text-align:left;width:100%;display:block}
 .trophy .hd{display:flex;align-items:baseline;gap:8px;color:#ffe2a8}
-.trophy .hd b{font-family:'Permanent Marker',cursive;font-weight:400;font-size:22px;flex:1}
+.trophy .hd b{font-family:'Bricolage Grotesque',sans-serif;font-weight:800;font-size:20px;flex:1}
 .trophy .hd span{font-size:13px;font-weight:800;color:#e8b84a}
 .trophy .row{display:flex;gap:8px;align-items:flex-end;min-height:58px;padding:8px 2px 6px;overflow:hidden;min-width:0;width:100%;-webkit-mask-image:linear-gradient(90deg,#000 85%,transparent);mask-image:linear-gradient(90deg,#000 85%,transparent)}
 .trophy .cup{flex:none;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-size:22px;background:radial-gradient(circle at 35% 30%,#ffe7a0,#d39a26);box-shadow:0 3px 0 #8a5a12,0 6px 10px rgba(0,0,0,.45)}
@@ -129,7 +144,7 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 .cork{position:relative;border-radius:8px;padding:18px 14px 20px;
   background:radial-gradient(circle at 20% 30%,rgba(0,0,0,.08) 1px,transparent 2px) 0 0/7px 7px,radial-gradient(circle at 60% 70%,rgba(255,255,255,.08) 1px,transparent 2px) 0 0/9px 9px,linear-gradient(135deg,#c89a62,#b5854f);
   box-shadow:inset 0 0 0 10px #6e4526,inset 0 0 0 12px #4e2f19,inset 0 0 30px rgba(0,0,0,.35),0 16px 34px rgba(0,0,0,.5)}
-.cork h2{font-family:'Permanent Marker',cursive;font-weight:400;font-size:26px;color:#3a220f;text-align:center;margin:4px 0 12px;transform:rotate(-1.5deg)}
+.cork h2{font-family:'Bricolage Grotesque',sans-serif;font-weight:800;font-size:24px;color:#3a220f;text-align:center;margin:4px 0 12px;transform:rotate(-1.5deg)}
 .pins{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:16px 12px;padding:0 6px}
 .note{position:relative;background:#fffdf6;color:#2a2219;border-radius:2px;padding:20px 10px 10px;min-height:96px;text-align:left;font-size:13px;line-height:1.3;
   background-image:linear-gradient(#e86c6c,#e86c6c),repeating-linear-gradient(transparent 0 17px,#c9dcf0 17px 18px);background-size:100% 1px,100% 100%;background-position:0 16px,0 2px;background-repeat:no-repeat,repeat;
@@ -139,7 +154,7 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 .note b{display:block;font-weight:700;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .note .g{display:block;font-size:11px;color:#7a6a58;margin-top:6px;font-weight:700}
 .note .s{display:inline-block;font-size:10px;font-weight:800;color:#fff;border-radius:999px;padding:2px 7px;margin-top:5px}
-.note.add{background:#fff3a6;background-image:none;font-family:'Permanent Marker',cursive;font-size:19px;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;color:#5a3a10;cursor:pointer}
+.note.add{background:#fff3a6;background-image:none;font-family:'Bricolage Grotesque',sans-serif;font-weight:800;font-size:17px;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;color:#5a3a10;cursor:pointer}
 .note.add.req{background:#cfe9ff;color:#0f3a66}
 .note.add small{font-family:"Bricolage Grotesque",sans-serif;font-size:12px;font-weight:700;margin-top:4px}
 .note.msg{background:#eef4ff;background-image:none;--pin:#2c6ed1;--pin2:#8fb6ff}
@@ -184,11 +199,11 @@ footer a{color:#ffe6a6;font-weight:700;text-decoration:none}
 .flap{position:absolute;background:linear-gradient(#d8a96f,#c4935a);box-shadow:0 2px 4px rgba(0,0,0,.3)}
 .flap.l{left:-28px;top:0;bottom:0;width:30px;transform:skewY(-12deg)}.flap.r{right:-28px;top:0;bottom:0;width:30px;transform:skewY(12deg)}
 .flap.t{left:10px;right:10px;top:-26px;height:28px;transform:skewX(-10deg)}
-.open-carton h3{position:absolute;left:0;right:0;top:12px;text-align:center;font-family:'Permanent Marker',cursive;font-weight:400;font-size:20px;color:#2b1d10}
+.open-carton h3{position:absolute;left:0;right:0;top:12px;text-align:center;font-family:'Bricolage Grotesque',sans-serif;font-weight:800;font-size:19px;color:#2b1d10}
 .open-carton .spine{margin-top:8px;--x:0px}
 .open-carton .spine:after{content:'TESTING';position:absolute;right:52px;top:50%;transform:translateY(-50%) rotate(-6deg);background:#fff7d6;color:#7a3a10;font-size:9px;font-weight:800;padding:2px 5px;letter-spacing:.08em}
 .open-carton .hint{color:#f7e2c2;font-size:13px;text-align:center;margin-top:14px}
-@media (prefers-reduced-motion:reduce){.spine,.note,.open-carton,.fbox{transition:none}}
+@media (prefers-reduced-motion:reduce){.spine,.note,.open-carton,.fbox,.gpill{transition:none}}
 </style>
 </head>
 <body>
@@ -377,14 +392,18 @@ function renderLedges() {
   const when = id => st[id] && st[id].last ? P.ago(st[id].last, now) : '';
   const shelves = [
     ['Open games', 'pick up where you left off', L.open, id => ['go', 'Resume', 'saved game' + (when(id) ? ', ' + when(id).toLowerCase() : '')]],
-    ['Recently played', '', L.recent, id => ['when', esc(when(id)), when(id)]],
-    ['Most played', '', L.most, id => { const n = st[id].n; return ['count', `<span><b>${n}</b>${n === 1 ? 'play' : 'plays'}</span>`, n + (n === 1 ? ' play' : ' plays')]; }],
   ].filter(s => s[2].length);
-  el.hidden = false;
-  el.style.setProperty('--cols', Math.max(1, shelves.length));
-  el.innerHTML = shelves.length
-    ? shelves.map(([t, sub, list, stk]) => `<div class="ledge"><span class="tag">${t}${sub ? `<small>${sub}</small>` : ''}</span><div class="row">${list.map(id => box(id, stk(id))).join('')}</div><div class="rail"></div></div>`).join('')
-    : `<div class="ledge"><span class="tag">Your games</span><div class="row"><p class="none">Play anything on the shelf and it lands here: saved games to resume, what you played last, and your favorites.</p></div><div class="rail"></div></div>`;
+  // Open games stay face-out on a ledge; last played and favourites are small pills under it
+  const openShelf = shelves.find(x => x[0] === 'Open games');
+  const pill = (id, meta) => { const g = byId(id); return `<button class="gpill" data-id="${id}" aria-label="${esc(g.name)}, ${esc(meta)}"><img src="icons/${id}-192.png" alt=""><span class="pn">${esc(g.name)}</span><span class="pm">${esc(meta)}</span></button>`; };
+  const last = L.recent.slice(0, 1), fav = L.most.slice(0, 3);
+  const plays = id => st[id].n + (st[id].n === 1 ? ' play' : ' plays');
+  const pills = (last.length ? `<div class="pgroup"><span class="plbl">Last played</span>${last.map(id => pill(id, when(id))).join('')}</div>` : '') +
+    (fav.length ? `<div class="pgroup fav"><span class="plbl">Favorites</span>${fav.map(id => pill(id, plays(id))).join('')}</div>` : '');
+  el.hidden = !openShelf && !pills;
+  el.innerHTML = (openShelf ? `<div class="ledge"><span class="tag">${openShelf[0]}<small>${openShelf[1]}</small></span><div class="row">${openShelf[2].map(id => box(id, openShelf[3](id))).join('')}</div><div class="rail"></div></div>` : '') +
+    (pills ? `<div class="pills">${pills}</div>` : '');
+  el.querySelectorAll('.gpill').forEach(b => b.onclick = () => pullOut(byId(b.dataset.id), b));
   el.querySelectorAll('.fbox').forEach(b => b.onclick = () => pullOut(byId(b.dataset.id), b));
 }
 renderLedges();

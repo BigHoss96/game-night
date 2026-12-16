@@ -6,7 +6,7 @@
 <title>Tally — Game Scorekeeper</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&family=Patrick+Hand&family=Karla:wght@400;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&family=Karla:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
 :root{
   --bg:#f4efe6; --surface:#fffaf2; --ink:#1f1b16; --muted:#7a6f61; --line:#e3d8c7;
@@ -136,7 +136,7 @@ td .dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:v
 @keyframes sp{to{transform:rotate(360deg)}}
 
 /* ---- facelift: chalkboard (default theme) ---- */
-html.chalk body{font-family:'Karla',system-ui,sans-serif;
+html.chalk body{font-variant-numeric:tabular-nums;font-family:'Karla',system-ui,sans-serif;
   background:
     radial-gradient(ellipse at 30% 20%, rgba(255,255,255,.06), transparent 55%),
     radial-gradient(ellipse at 80% 90%, rgba(255,255,255,.04), transparent 50%),
@@ -145,23 +145,23 @@ html.chalk body{font-family:'Karla',system-ui,sans-serif;
 html.chalk body::before{content:'';position:fixed;inset:0;pointer-events:none;z-index:50;
   border:10px solid #7a5432;border-image:linear-gradient(135deg,#8b6038,#5e3e22 40%,#94693f 60%,#5a3a1f) 1;
   box-shadow:inset 0 0 0 2px rgba(0,0,0,.35), inset 0 0 40px rgba(0,0,0,.35)}
-html.chalk label.lbl{text-transform:none;letter-spacing:0;font-family:'Patrick Hand',cursive;font-size:16px;color:var(--muted)}
-html.chalk h1,html.chalk h2,html.chalk .wname{font-family:'Patrick Hand',cursive;font-weight:400;letter-spacing:.01em;text-shadow:0 0 1px rgba(243,241,231,.5)}
+html.chalk label.lbl{text-transform:none;letter-spacing:0;font-family:'Karla',system-ui,sans-serif;font-weight:700;font-size:16px;color:var(--muted)}
+html.chalk h1,html.chalk h2,html.chalk .wname{font-family:'Karla',system-ui,sans-serif;font-weight:700;letter-spacing:.01em;text-shadow:0 0 1px rgba(243,241,231,.5)}
 html.chalk .card,html.chalk .pcard{background:rgba(255,255,255,.035);border:1.5px dashed rgba(243,241,231,.22);box-shadow:none}
 html.chalk .pcard.lead{border:2px solid var(--accent);box-shadow:0 0 0 3px rgba(242,213,107,.12)}
 html.chalk .pcard .tot{font-size:2.4em;font-weight:400;color:#fff;text-shadow:0 0 2px rgba(255,255,255,.45)}
-html.chalk .btn{border-radius:6px;font-family:'Patrick Hand',cursive;font-size:18px;font-weight:400}
+html.chalk .btn{border-radius:6px;font-family:'Karla',system-ui,sans-serif;font-weight:700;font-size:18px;font-weight:400}
 html.chalk .btn.primary{background:var(--accent);color:var(--accent-ink);box-shadow:0 2px 0 #b89a3a}
-html.chalk .chip{font-family:'Patrick Hand',cursive;font-size:16px;white-space:nowrap;border-radius:999px;padding:6px 14px}
+html.chalk .chip{font-family:'Karla',system-ui,sans-serif;font-weight:700;font-size:16px;white-space:nowrap;border-radius:999px;padding:6px 14px}
 html.chalk .gamehead{background:transparent;color:var(--ink);border:none;border-bottom:2px solid rgba(243,241,231,.35);border-radius:0;padding:6px 4px 14px}
 html.chalk .gamehead::before,html.chalk .gamehead::after{display:none}
 html.chalk .gamehead h2{font-size:34px;color:#fff}
 html.chalk .gamehead .meta{color:var(--muted)}
 html.chalk .gamehead .meta b{color:var(--accent)}
 html.chalk .gamehead .acts button{background:rgba(255,255,255,.06);color:var(--ink);border:1px solid rgba(243,241,231,.2)}
-html.chalk .fab{background:var(--accent);color:var(--accent-ink);font-family:'Patrick Hand',cursive;font-size:20px;box-shadow:0 3px 0 #b89a3a,0 8px 20px rgba(0,0,0,.35)}
+html.chalk .fab{background:var(--accent);color:var(--accent-ink);font-family:'Karla',system-ui,sans-serif;font-weight:700;font-size:20px;box-shadow:0 3px 0 #b89a3a,0 8px 20px rgba(0,0,0,.35)}
 html.chalk input,html.chalk select{background:rgba(0,0,0,.18);color:var(--ink);border-color:rgba(243,241,231,.25)}
-html.chalk .gamehead .acts button{font-family:'Patrick Hand',cursive;font-size:16px}
+html.chalk .gamehead .acts button{font-family:'Karla',system-ui,sans-serif;font-weight:700;font-size:16px}
 </style>
 </head>
 <body>
@@ -244,8 +244,8 @@ function applyTheme(t){
   r.setProperty('--accent-ink', t.accentInk);
   const chalk = t.font==='Chalk';
   document.documentElement.classList.toggle('chalk', chalk);
-  r.setProperty('--display', chalk ? `'Patrick Hand', 'Comic Sans MS', cursive` : `'${t.font==='Inter'?'Inter':'Fraunces'}', Georgia, serif`);
-  r.setProperty('--mono', chalk ? `'Patrick Hand', cursive` : `'JetBrains Mono', ui-monospace, monospace`);
+  r.setProperty('--display', chalk ? `'Karla', system-ui, sans-serif` : `'${t.font==='Inter'?'Inter':'Fraunces'}', Georgia, serif`);
+  r.setProperty('--mono', chalk ? `'Karla', system-ui, sans-serif` : `'JetBrains Mono', ui-monospace, monospace`);
   document.querySelector('meta[name=viewport]');
 }
 function currentTheme(){
