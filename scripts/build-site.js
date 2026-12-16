@@ -33,6 +33,9 @@ const SAVE_KEYS = {
   azul: ['azul.save.v1', 'azul.prefs.v1'],
   monopolydeal: ['monopolydeal.save.v1', 'monopolydeal.prefs.v1'],
   sagrada: ['sagrada.save.v1', 'sagrada.prefs.v1'],
+  cantstop: ['cantstop.save.v1', 'cantstop.prefs.v1'],
+  clever: ['clever.save.v1', 'clever.prefs.v1'],
+  kingoftokyo: ['kingoftokyo.save.v1', 'kingoftokyo.prefs.v1'],
   site: [],
 };
 const reportTags = (game, prefix) =>
@@ -61,6 +64,9 @@ const GAMES = [
   { id: 'azul', name: 'Azul', testing: true, color: '#14305e', bg: '#14305e', build: () => read('games/azul/src.html').replace('/*TABLEKIT*/', () => read('shared/tablekit.js')).replace('/*ENGINE*/', () => read('games/azul/engine.js')) },
   { id: 'monopolydeal', name: 'Monopoly Deal', testing: true, color: '#1d2030', bg: '#1d2030', build: () => read('games/monopolydeal/src.html').replace('/*TABLEKIT*/', () => read('shared/tablekit.js')).replace('/*ENGINE*/', () => read('games/monopolydeal/engine.js')) },
   { id: 'sagrada', name: 'Sagrada', testing: true, color: '#16121d', bg: '#16121d', build: () => read('games/sagrada/src.html').replace('/*TABLEKIT*/', () => read('shared/tablekit.js')).replace('/*ENGINE*/', () => read('games/sagrada/engine.js')) },
+  { id: 'cantstop', name: "Can't Stop", testing: true, color: '#3a1f10', bg: '#3a1f10', build: () => read('games/cantstop/src.html').replace('/*TABLEKIT*/', () => read('shared/tablekit.js')).replace('/*DICE3D*/', () => read('shared/dice3d.js')).replace('/*ENGINE*/', () => read('games/cantstop/engine.js')) },
+  { id: 'clever', name: "That's Pretty Clever", testing: true, color: '#123a3f', bg: '#123a3f', build: () => read('games/clever/src.html').replace('/*TABLEKIT*/', () => read('shared/tablekit.js')).replace('/*ENGINE*/', () => read('games/clever/engine.js')) },
+  { id: 'kingoftokyo', name: "King of Tokyo", testing: true, color: '#15122b', bg: '#15122b', build: () => read('games/kingoftokyo/src.html').replace('/*TABLEKIT*/', () => read('shared/tablekit.js')).replace('/*ENGINE*/', () => read('games/kingoftokyo/engine.js')) },
   { id: 'paydirt', name: 'Paydirt', color: '#1f3d24', bg: '#1f3d24', build: () => read('games/paydirt/src.html').replace('/*TEAMS*/', () => read('games/paydirt/teams.js')).replace('/*ENGINE*/', () => read('games/paydirt/engine.js')) },
 ];
 const GAME_NAMES = Object.fromEntries(GAMES.map(g => [g.id, g.name]).concat([['site', 'Home page']]));

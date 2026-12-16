@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#15122b">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Bangers&family=Rubik:wght@500;700;800;900&display=swap" rel="stylesheet">
+<title>King of Tokyo</title>
+<style>
+/* King of Tokyo: a monster-movie city at night — skyline, searchlights, chunky dice. Comic lettering only on the logo. */
+:root{--tk-bg:#15122b;--tk-panel:#fbf7ee;--tk-ink:#1d1a2e;--tk-mute:#6c6880;--tk-line:#e5e0d3;--tk-accent:#ff5a3c;--tk-accent-ink:#fff;--die:46px}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{background:radial-gradient(90% 60% at 50% 0%,#3b2f6e,#15122b 62%,#0b0918) fixed #0b0918}
+html,body{margin:0;min-height:100%;color:#f4f1ff;font-family:Rubik,system-ui,sans-serif}
+body{padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+.tk-logo{font-family:Bangers,Rubik,sans-serif;letter-spacing:.04em;font-weight:400}
+.wrap{max-width:560px;margin:0 auto;padding:8px 10px 14px;display:flex;flex-direction:column;gap:8px;min-height:100dvh}
+.top{display:flex;align-items:center;gap:8px}
+.top .lg{font-family:Bangers,Rubik,sans-serif;font-size:26px;letter-spacing:.04em;color:#ffd23a;text-shadow:0 2px 0 #b3261e}
+.top .menu{margin-left:auto;font-size:24px;font-weight:900;padding:0 8px}
+.mons{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.mon{position:relative;display:grid;grid-template-columns:auto 1fr;gap:2px 8px;align-items:center;padding:6px 8px;border-radius:12px;background:rgba(255,255,255,.07);border:2px solid transparent;text-align:left}
+.mon.on{border-color:#ffd23a;background:rgba(255,210,58,.12)}
+.mon.out{opacity:.35;filter:grayscale(1)}
+.mon .av{grid-row:span 2;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-size:22px;background:var(--mc);box-shadow:inset 0 -3px 0 rgba(0,0,0,.25)}
+.mon .nm{font-size:13px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mon .st{display:flex;gap:7px;font-size:13px;font-weight:800}
+.mon .st .hp{color:#ff7b8f}.mon .st .vp{color:#ffd23a}.mon .st .en{color:#6fe0ff}
+.mon .tk{position:absolute;top:-6px;right:6px;font-size:10px;font-weight:900;background:#ff5a3c;color:#fff;border-radius:999px;padding:1px 7px}
+.mon .cds{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:3px}
+.mon .cds span{font-size:10px;font-weight:700;background:rgba(255,255,255,.14);border-radius:5px;padding:1px 5px}
+.mon.hit{animation:hit .45s ease-in-out 2}
+@keyframes hit{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+
+.city{position:relative;height:92px;border-radius:14px;overflow:hidden;background:linear-gradient(#251d4f,#3a2a6a);display:flex;align-items:flex-end;justify-content:center}
+.city:before{content:'';position:absolute;left:0;right:0;bottom:0;height:56px;background:
+  linear-gradient(#0d0a1c,#0d0a1c) 4% 100%/9% 70% no-repeat,linear-gradient(#0d0a1c,#0d0a1c) 15% 100%/7% 95% no-repeat,linear-gradient(#0d0a1c,#0d0a1c) 24% 100%/10% 55% no-repeat,
+  linear-gradient(#0d0a1c,#0d0a1c) 70% 100%/8% 90% no-repeat,linear-gradient(#0d0a1c,#0d0a1c) 80% 100%/10% 65% no-repeat,linear-gradient(#0d0a1c,#0d0a1c) 92% 100%/9% 80% no-repeat}
+.city .tower{position:absolute;bottom:0;left:50%;width:12px;height:80px;margin-left:-6px;background:linear-gradient(#ff5a3c,#b3261e);clip-path:polygon(40% 0,60% 0,100% 100%,0 100%);opacity:.5}
+.city .who{position:relative;z-index:1;display:flex;align-items:center;gap:8px;margin-bottom:10px;padding:5px 12px 5px 6px;border-radius:999px;background:rgba(0,0,0,.45);font-weight:800;font-size:14px}
+.city .who .av{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-size:28px;background:var(--mc)}
+.city .lbl{position:absolute;top:8px;left:12px;font-family:Bangers,Rubik,sans-serif;font-size:18px;letter-spacing:.06em;color:#ffd23a}
+
+.dice{display:flex;gap:7px;justify-content:center;flex-wrap:wrap;min-height:calc(var(--die) + 14px);align-items:center}
+.d{width:var(--die);height:var(--die);border-radius:10px;display:grid;place-items:center;font-size:calc(var(--die) * .5);font-weight:900;color:#1d1a2e;
+  background:radial-gradient(circle at 30% 22%,#fff,#e9e4f6 60%,#cfc8e4);box-shadow:inset 0 -3px 0 rgba(0,0,0,.18),0 3px 6px rgba(0,0,0,.45);transition:transform .15s}
+.d.f-claw,.d.f-heart,.d.f-energy{font-size:calc(var(--die) * .55)}
+.d.blank{background:rgba(255,255,255,.1);box-shadow:none}
+.d.kept{transform:translateY(-6px);box-shadow:0 0 0 3px #ffd23a,0 6px 8px rgba(0,0,0,.5)}
+.d.pick{cursor:pointer}
+.d.roll{animation:tumble .45s ease-out}
+@keyframes tumble{0%{transform:rotate(-40deg) scale(.6)}60%{transform:rotate(12deg) scale(1.1)}100%{transform:none}}
+.bar{display:flex;align-items:center;gap:8px;min-height:40px}
+.status{flex:1;font-weight:700;font-size:14px;line-height:1.25}
+.btn{flex:none;padding:10px 14px;border-radius:12px;font-weight:900;font-size:15px;background:#fbf7ee;color:#1d1a2e;box-shadow:0 4px 0 #a39cb8}
+.btn.go{background:#ff5a3c;color:#fff;box-shadow:0 4px 0 #a32a17}
+.btn.ghost{background:rgba(255,255,255,.14);color:#fff;box-shadow:none}
+.btn[hidden]{display:none}
+.market{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.card{position:relative;padding:7px 7px 8px;border-radius:10px;background:linear-gradient(#fbf7ee,#ece5d4);color:#1d1a2e;text-align:left;min-height:96px;display:flex;flex-direction:column;gap:3px}
+.card b{font-size:12.5px;line-height:1.15;padding-right:38px;min-height:2.3em}
+.card span{font-size:11.5px;line-height:1.25;color:#4b4760}
+.card i{position:absolute;top:5px;right:5px;font-style:normal;font-weight:900;font-size:12px;background:#1d1a2e;color:#6fe0ff;border-radius:999px;padding:1px 6px}
+.card em{font-style:normal;font-size:9px;font-weight:900;color:#8a6a1e;margin-top:auto}
+.card.can{box-shadow:0 0 0 3px #6fe0ff,0 4px 10px rgba(111,224,255,.35);cursor:pointer}
+.card.no{opacity:.6}
+.tk-rank small{color:var(--tk-mute);font-weight:600}
+@media (max-width:370px){:root{--die:40px}.card{min-height:88px}}
+html.gn-desktop{--die:58px}
+html.gn-desktop .wrap{max-width:980px;display:grid;grid-template-columns:1fr 1fr;gap:10px 26px;align-items:start;align-content:start;min-height:0;padding-top:16px}
+html.gn-desktop .wrap>.top{grid-column:1/-1}
+html.gn-desktop .mons{grid-column:1}
+html.gn-desktop .play{grid-column:2;grid-row:2 / span 2;display:flex;flex-direction:column;gap:10px}
+html.gn-desktop .city{grid-column:1;height:130px}
+html.gn-desktop .market{grid-column:1}
+.play{display:contents}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+/*TABLEKIT*/
+</script>
+<script>
+/*ENGINE*/
+</script>
+<script>
+'use strict';
+const $ = s => document.querySelector(s);
+const esc = TK.esc, sleep = TK.sleep;
+const SAVE = 'kingoftokyo.save.v1', PREFS = 'kingoftokyo.prefs.v1';
+const FACE = { 1: '1', 2: '2', 3: '3', claw: '💥', heart: '❤️', energy: '⚡' };
+let G = null, waiting = null, runId = 0, rolling = false;
+const people = () => G.players.filter(p => !p.bot).length;
+const me = () => G.players.findIndex(p => !p.bot);
+const cur = () => G.players[G.turn];
+const save = () => { if (G && !G.over) TK.store.set(SAVE, G); };
+const who = i => !G.players[i].bot && people() === 1 ? 'You' : G.players[i].name;
+const verb = (i, s, pl) => who(i) === 'You' ? pl : s;
+
+function setup() {
+  G = null; runId++;
+  const saved = TK.store.get(SAVE, null);
+  TK.setup({
+    el: $('#app'), title: 'King of Tokyo', tagline: 'Roll, smash, and hold the city. First to 20 points or last monster standing.', prefsKey: PREFS, minP: 2, maxP: 4, defaults: { count: 3 }, goLabel: 'Play',
+    resume: saved && !saved.over ? { text: saved.players.map(p => `${p.name} ${p.vp}★`).join(' · '), onResume: () => { G = saved; start(); } } : null,
+    onStart: ps => { G = KT.newGame(ps); save(); start(); },
+    rules,
+  });
+}
+function start() {
+  $('#app').innerHTML = `<div class="wrap">
+    <div class="top"><span class="lg">King of Tokyo</span><button class="menu" id="menu" aria-label="Menu">⋯</button></div>
+    <div class="mons" id="mons"></div>
+    <div class="city" id="city"></div>
+    <div class="play"><div class="dice" id="dice"></div>
+    <div class="bar"><div class="status" id="status"></div><button class="btn ghost" id="b2" hidden></button><button class="btn go" id="b1" hidden></button></div></div>
+    <div class="market" id="market"></div></div>`;
+  $('#menu').onclick = menu;
+  render(); loop(++runId);
+}
+function render(opts) {
+  if (!G || !$('#mons')) return;
+  opts = opts || {};
+  $('#mons').innerHTML = G.players.map((p, i) => { const m = KT.mon(p); return `<div class="mon ${i === G.turn && !G.over ? 'on' : ''} ${p.out ? 'out' : ''}" data-i="${i}" style="--mc:${m.color}">
+    ${G.tokyo === i ? '<span class="tk">TOKYO</span>' : ''}<span class="av">${m.icon}</span><span class="nm">${esc(p.name)}</span>
+    <span class="st"><span class="hp">❤ ${p.hp}</span><span class="vp">★ ${p.vp}</span><span class="en">⚡ ${p.energy}</span></span>
+    ${p.cards.length ? `<span class="cds">${p.cards.map(id => `<span>${esc(KT.card(id).name)}</span>`).join('')}</span>` : ''}</div>`; }).join('');
+  document.querySelectorAll('.mon').forEach(el => el.onclick = () => monSheet(+el.dataset.i));
+  const t = G.tokyo != null ? G.players[G.tokyo] : null;
+  $('#city').innerHTML = `<span class="lbl">Tokyo</span><span class="tower"></span>${t ? `<span class="who" style="--mc:${KT.mon(t).color}"><span class="av">${KT.mon(t).icon}</span>${esc(who(G.tokyo))} ${verb(G.tokyo, 'rules', 'rule')} the city</span>` : '<span class="who">Tokyo is empty</span>'}`;
+  const canKeep = opts.keep;
+  $('#dice').innerHTML = G.dice.length ? G.dice.map((f, i) => f ? `<span class="d f-${f} ${G.keep[i] ? 'kept' : ''} ${canKeep ? 'pick' : ''} ${rolling && !G.keep[i] ? 'roll' : ''}" data-i="${i}" role="button" aria-label="${f}${G.keep[i] ? ', kept' : ''}">${FACE[f]}</span>` : '<span class="d blank"></span>').join('') : '';
+  if (canKeep) document.querySelectorAll('.d.pick').forEach(d => d.onclick = () => { KT.toggleKeep(G, +d.dataset.i); render(opts); });
+  const p = cur(), buying = opts.buy;
+  $('#market').innerHTML = G.market.map((id, k) => { const c = KT.card(id); const can = buying && KT.canBuy(G, k); return `<button class="card ${can ? 'can' : buying ? 'no' : ''}" data-k="${k}"><i>⚡${c.cost}</i><b>${esc(c.name)}</b><span>${esc(c.text)}</span><em>${c.keep ? 'KEEP' : 'ONE-TIME'}</em></button>`; }).join('');
+  document.querySelectorAll('.card').forEach(b => b.onclick = () => { const k = +b.dataset.k; if (buying && KT.canBuy(G, k)) opts.onBuy(k); else cardSheet(G.market[k]); });
+}
+function status(h) { $('#status').innerHTML = h; }
+function buttons(b1, b2) {
+  const a = $('#b1'), b = $('#b2');
+  a.hidden = !b1; b.hidden = !b2;
+  if (b1) { a.textContent = b1.text; a.onclick = b1.on; }
+  if (b2) { b.textContent = b2.text; b.onclick = b2.on; }
+}
+function shake(i) { const el = document.querySelector(`.mon[data-i="${i}"]`); if (el) { el.classList.remove('hit'); void el.offsetWidth; el.classList.add('hit'); } }
+async function doRoll() { KT.roll(G); rolling = true; render(); await sleep(460); rolling = false; }
+// describe what the last resolve did
+function story(from) {
+  return G.log.slice(from).map(e => {
+    const n = esc(who(e.pi));
+    if (e.t === 'num') return `${n} +${e.v}★`;
+    if (e.t === 'heal' && e.v) return `${n} heals ${e.v}`;
+    if (e.t === 'energy') return `${n} +${e.v}⚡`;
+    if (e.t === 'hurt') return `${n} ${verb(e.pi, 'takes', 'take')} ${e.v} damage`;
+    if (e.t === 'blocked') return `${n}'s plating blocks it`;
+    if (e.t === 'enter') return `${n} ${verb(e.pi, 'enters', 'enter')} Tokyo (+1★)`;
+    if (e.t === 'yield') return `${n} ${verb(e.pi, 'yields', 'yield')} Tokyo`;
+    if (e.t === 'out') return `${n} ${verb(e.pi, 'is', 'are')} knocked out!`;
+    if (e.t === 'hold') return `${n} +${e.v}★ for holding Tokyo`;
+    return '';
+  }).filter(Boolean).join(' · ');
+}
+const ask = (b1, b2) => new Promise(res => { waiting = res; buttons(b1 && { text: b1, on: () => { waiting = null; buttons(); res(1); } }, b2 && { text: b2, on: () => { waiting = null; buttons(); res(2); } }); });
+
+async function loop(id) {
+  const alive = () => id === runId && G && !G.over;
+  while (alive()) {
+    const pi = G.turn, p = cur();
+    if (G.phase === 'start') {
+      const from = G.log.length; KT.startTurn(G); render();
+      const s = story(from); if (s) status(s);
+      save(); if (!alive()) break;
+      if (p.bot) await sleep(500);
+    }
+    if (G.phase === 'roll') {
+      if (!G.dice[0]) {
+        if (p.bot) { status(`<b>${esc(p.name)}</b> rolls…`); await sleep(400); }
+        else { status(`${people() > 1 ? `<b>${esc(p.name)}</b>, your` : 'Your'} turn`); await ask('Roll dice'); }
+        if (!alive()) return; await doRoll(); render(); save();
+      }
+      // keep / reroll
+      while (G.rollsLeft > 0 && alive()) {
+        if (p.bot) {
+          const k = KT.botKeep(G); await sleep(550);
+          if (k.every(Boolean)) break;
+          G.keep = k; render(); await sleep(350); await doRoll(); render(); save();
+        } else {
+          render({ keep: true });
+          status(`Tap dice to keep them. ${G.rollsLeft} reroll${G.rollsLeft > 1 ? 's' : ''} left.`);
+          const a = await ask('Done', `Reroll (${G.rollsLeft})`);
+          if (!alive()) return;
+          if (a === 1) break;
+          if (G.keep.every(Boolean)) { TK.toast('Every die is kept'); continue; }
+          await doRoll(); render(); save();
+        }
+      }
+      if (!alive()) return;
+      const from = G.log.length;
+      KT.resolve(G);
+      G.log.slice(from).filter(e => e.t === 'hurt').forEach(e => shake(e.pi));
+      render(); status(story(from) || `${esc(who(pi))} ${verb(pi, 'scores', 'score')} nothing this time.`); save();
+      await sleep(900);
+    }
+    if (!alive()) break;
+    if (G.phase === 'yield') {
+      {
+        const t = G.pendingYield, q = G.players[t];
+        let y;
+        if (q.bot) { y = KT.botYield(G, t); }
+        else {
+          status(`${people() > 1 ? `<b>${esc(q.name)}</b>, you` : 'You'} took a hit in Tokyo (❤ ${q.hp} left). Leave and let ${esc(p.name)} in?`);
+          y = (await ask('Stay in Tokyo', 'Yield')) === 2;
+        }
+        if (!alive()) return;
+        const f2 = G.log.length; KT.yieldTokyo(G, y); render(); status(story(f2) || `${esc(who(t))} ${verb(t, 'stays', 'stay')} in Tokyo!`); save(); await sleep(800);
+      }
+    }
+    if (!alive()) break;
+    if (G.phase === 'buy') {
+      if (p.out) { KT.endTurn(G); continue; }
+      if (p.bot) {
+        let b, n = 0; while ((b = KT.botBuy(G)) >= 0 && n++ < 3 && alive()) { const id = G.market[b]; KT.buy(G, b); TK.toast(`${p.name} buys ${KT.card(id).name}`); render(); await sleep(700); }
+      } else {
+        while (alive() && G.phase === 'buy') {
+          status(p.energy ? `Spend energy on power cards? You have ⚡${p.energy}.` : 'No energy to spend.');
+          const choice = await new Promise(res => { waiting = res; render({ buy: true, onBuy: k => { waiting = null; buttons(); res({ k }); } }); buttons({ text: 'End turn', on: () => { waiting = null; buttons(); res('end'); } }, p.energy >= 2 ? { text: 'Sweep ⚡2', on: () => { waiting = null; buttons(); res('sweep'); } } : null); });
+          if (choice === 'end') break;
+          if (choice === 'sweep') { KT.sweep(G); TK.toast('New cards on the table'); }
+          else { const id = G.market[choice.k]; KT.buy(G, choice.k); TK.toast(`Bought ${KT.card(id).name}`); }
+          render(); save();
+        }
+      }
+      if (!alive()) break;
+      KT.endTurn(G); G.dice = []; G.keep = []; render(); save();
+    }
+  }
+  if (id === runId && G && G.over) finish();
+}
+function finish() {
+  TK.store.del(SAVE); render(); buttons();
+  const w = G.winner, m = me();
+  const why = w == null ? 'Everyone was knocked out.' : G.players[w].vp >= KT.WIN_VP ? `${who(w)} reached ${G.players[w].vp} points.` : `${who(w)} ${verb(w, 'is', 'are')} the last monster standing.`;
+  status(esc(why));
+  if (window.GNAch) GNAch.record({ players: G.players.map(p => ({ name: p.name, bot: p.bot, level: p.level, score: p.vp })), winners: w != null ? [w] : [], facts: m >= 0 ? { ko: G.players[w] && G.players[w].vp < KT.WIN_VP ? 1 : 0, hp: G.players[m].hp, tokyo: G.tokyo === m ? 1 : 0 } : {} });
+  if (w != null) TK.banner(people() === 1 && w === m ? 'You win!' : G.players[w].name + ' wins!');
+  if (window.GNMotion && people() === 1 && w === m) GNMotion.burst(innerWidth / 2, innerHeight * .35, ['#ffd23a', '#ff5a3c', '#6fe0ff', '#ff7b8f', '#fff'], 110);
+  setTimeout(() => TK.sheet(`<h2>${w != null ? esc(G.players[w].name) + ' wins' : 'Nobody wins'}</h2><div style="font-size:13px;color:var(--tk-mute);margin:-6px 0 8px">${esc(why)}</div>
+    ${G.players.map(p => `<div class="tk-rank"><span>${KT.mon(p).icon} ${esc(p.name)} <small>${p.out ? 'knocked out' : '❤ ' + p.hp}</small></span><span>★ ${p.vp}</span></div>`).join('')}
+    <button class="tk-big" id="again">Play again</button><button class="tk-ghost" id="see">See the city</button><button class="tk-ghost" id="home">Main menu</button>`, s => {
+    s.querySelector('#again').onclick = () => { s.remove(); G = KT.newGame(TK.nameBots(G.players.map(p => ({ name: p.name, bot: p.bot, level: p.level })))); save(); start(); };
+    s.querySelector('#see').onclick = () => s.remove();
+    s.querySelector('#home').onclick = () => { s.remove(); setup(); };
+  }), 1300);
+}
+function monSheet(i) {
+  const p = G.players[i], m = KT.mon(p);
+  TK.sheet(`<h2>${m.icon} ${esc(p.name)}</h2><p style="margin-top:-6px;color:var(--tk-mute)">${esc(m.name)} · ❤ ${p.hp}/${p.max} · ★ ${p.vp} · ⚡ ${p.energy}</p>
+    ${p.cards.length ? p.cards.map(id => `<div class="tk-rank"><span><b>${esc(KT.card(id).name)}</b><br><small>${esc(KT.card(id).text)}</small></span></div>`).join('') : '<p>No power cards yet.</p>'}<button class="tk-ghost" id="close">Close</button>`, s => { s.querySelector('#close').onclick = () => s.remove(); });
+}
+function cardSheet(id) {
+  const c = KT.card(id);
+  TK.sheet(`<h2>${esc(c.name)}</h2><p>${esc(c.text)}</p><p style="color:var(--tk-mute)">Costs ⚡${c.cost} · ${c.keep ? 'Keep it: the effect lasts' : 'One-time effect'}</p><button class="tk-ghost" id="close">Close</button>`, s => { s.querySelector('#close').onclick = () => s.remove(); });
+}
+function menu() {
+  TK.sheet(`<h2>Menu</h2>
+    <button class="tk-ghost" id="mRules">How to play</button>
+    ${window.GNReport ? '<button class="tk-ghost" id="mBug">⚑ Report a bug</button>' : ''}
+    <button class="tk-ghost" id="mQuit">Save &amp; quit to menu</button>`, s => {
+    s.querySelector('#mRules').onclick = () => { s.remove(); rules(); };
+    if (s.querySelector('#mBug')) s.querySelector('#mBug').onclick = () => { s.remove(); GNReport.open(); };
+    s.querySelector('#mQuit').onclick = () => { s.remove(); save(); runId++; waiting = null; setup(); };
+  });
+}
+function rules() {
+  TK.sheet(`<h2>How to play</h2>
+    <p>Every monster starts with ❤ 10. On your turn roll six dice up to <b>three times</b>, keeping any you like between rolls. Then:</p>
+    <ul><li><b>1 / 2 / 3:</b> three of a kind scores that many ★, +1 for each extra matching die.</li>
+    <li><b>❤️</b> heals 1 each (max 10) — but not while you're in Tokyo.</li>
+    <li><b>⚡</b> gives energy for power cards.</li>
+    <li><b>💥</b> deals 1 damage each. From outside Tokyo you hit the monster <b>in</b> Tokyo; it may yield and let you in. From inside Tokyo you hit <b>everyone else</b>.</li></ul>
+    <p><b>Tokyo:</b> entering gives +1★, and starting your turn there gives +2★. If Tokyo is empty after your roll, you move in.</p>
+    <p><b>Power cards:</b> spend ⚡ at the end of your turn, or pay ⚡2 to swap all three for new ones.</p>
+    <p>First to <b>20★</b> wins — or be the last monster standing.</p>
+    <p style="color:var(--tk-mute);font-size:13px">The monsters and power cards here are this site's own, not the ones in the box.</p>`);
+}
+addEventListener('beforeunload', save);
+setup();
+</script>
+</body>
+</html>

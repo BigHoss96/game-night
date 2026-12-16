@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#3a1f10">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+<title>Can't Stop</title>
+<style>
+/* Can't Stop: a 70s peg board — walnut, orange and mustard — shaped like a mountain, with peg holes up each column. */
+:root{--tk-bg:#2b170c;--tk-panel:#fbf3e4;--tk-ink:#2b1a0e;--tk-mute:#7b6552;--tk-line:#eadcc2;--tk-accent:#e8762c;--tk-accent-ink:#fff;
+  --wood:#5a3118;--hole:26px;--gap:3px}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{background:radial-gradient(110% 70% at 50% 0%,#6b3a1c,#2b170c 60%,#1c0f07) fixed #1c0f07}
+html,body{margin:0;min-height:100%;color:#fbf0dc;font-family:Fredoka,system-ui,sans-serif}
+body{padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+.wrap{max-width:560px;margin:0 auto;padding:8px 10px 14px;display:flex;flex-direction:column;gap:8px;min-height:100dvh}
+.top{display:flex;align-items:center;gap:8px}
+.top .lg{font-weight:700;font-size:22px;color:#ffb24a}
+.top .menu{margin-left:auto;font-size:24px;font-weight:700;padding:0 8px}
+.chips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
+.chip{flex:1;min-width:64px;display:flex;justify-content:space-between;align-items:center;gap:6px;padding:5px 10px;border-radius:999px;background:rgba(255,255,255,.08);border:2px solid transparent}
+.chip.on{border-color:#ffb24a}
+.chip .n{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;align-items:center;gap:5px}
+.chip .n i{flex:none;width:12px;height:12px;border-radius:50%;background:var(--pc)}
+.chip .s{font-size:13px;font-weight:700;color:#ffd79a;white-space:nowrap}
+
+/* the board: a mountain of peg holes */
+.board{align-self:center;padding:10px 8px 8px;border-radius:18px;background:
+  repeating-linear-gradient(92deg,rgba(0,0,0,.08) 0 2px,transparent 2px 9px),linear-gradient(#7a4422,#5a3118);box-shadow:0 14px 28px rgba(0,0,0,.55),inset 0 2px 0 rgba(255,220,170,.25)}
+.cols{display:grid;grid-template-columns:repeat(11,var(--hole));gap:var(--gap);align-items:end}
+.col{display:flex;flex-direction:column-reverse;gap:var(--gap);align-items:center;border-radius:999px;padding:3px 0;transition:background .2s}
+.col.claimed{background:color-mix(in srgb,var(--pc) 55%,transparent)}
+.col.hot{background:rgba(255,178,74,.28)}
+.hole{position:relative;width:calc(var(--hole) - 4px);height:calc(var(--hole) - 4px);border-radius:50%;background:radial-gradient(circle at 50% 60%,#1f0e05,#3a1d0c 70%);box-shadow:inset 0 2px 3px rgba(0,0,0,.7),0 1px 0 rgba(255,220,170,.18)}
+.hole.top:after{content:'';position:absolute;inset:-3px;border-radius:50%;border:2px solid rgba(255,214,150,.5)}
+.peg{position:absolute;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff9,transparent 45%),var(--pc);box-shadow:0 2px 2px rgba(0,0,0,.6);width:62%;height:62%;left:19%;top:19%}
+.peg.m2{width:44%;height:44%}
+.peg.k0{left:4%;top:4%}.peg.k1{left:52%;top:4%}.peg.k2{left:4%;top:52%}.peg.k3{left:52%;top:52%}
+.peg.climb{width:84%;height:84%;left:8%;top:8%;background:radial-gradient(circle at 35% 30%,#fff,#e8e2d4 60%);box-shadow:0 0 0 2px #2b170c,0 3px 4px rgba(0,0,0,.6);z-index:2}
+.peg.climb.new{animation:hop .35s cubic-bezier(.3,1.6,.5,1)}
+@keyframes hop{from{transform:translateY(10px) scale(.6)}to{transform:none}}
+.lab{width:var(--hole);height:var(--hole);border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:14px;background:#ffb24a;color:#3a1f10;margin-top:4px;box-shadow:0 2px 0 #a8661a}
+.col.claimed .lab{background:var(--pc);color:#fff;box-shadow:0 2px 0 rgba(0,0,0,.4)}
+
+#tray{margin:0}
+.bar{display:flex;align-items:center;gap:8px;min-height:38px}
+.status{flex:1;font-weight:600;font-size:15px;line-height:1.25}
+.status small{display:block;font-size:12px;color:#e7c9a0;font-weight:500}
+.acts{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.btn{padding:11px 16px;border-radius:12px;font-weight:700;font-size:16px;background:#fbf0dc;color:#3a1f10;box-shadow:0 4px 0 #b9996e}
+.btn.go{background:#e8762c;color:#fff;box-shadow:0 4px 0 #9b4613}
+.btn.stop{background:#2f7d4a;color:#fff;box-shadow:0 4px 0 #18512c}
+.btn:active{transform:translateY(2px);box-shadow:none}
+.btn .pair{display:inline-grid;place-items:center;min-width:26px;height:26px;border-radius:50%;background:#ffb24a;color:#3a1f10;margin:0 2px;font-size:14px}
+.tk-rank small{color:var(--tk-mute);font-weight:500}
+@media (max-width:370px){:root{--hole:24px;--gap:2px}}
+html.gn-desktop{--hole:36px;--gap:5px}
+html.gn-desktop .wrap{max-width:760px;padding-top:18px}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+/*TABLEKIT*/
+</script>
+<script>
+/*DICE3D*/
+</script>
+<script>
+/*ENGINE*/
+</script>
+<script>
+'use strict';
+const $ = s => document.querySelector(s);
+const esc = TK.esc, sleep = TK.sleep;
+const SAVE = 'cantstop.save.v1', PREFS = 'cantstop.prefs.v1';
+const PCOL = ['#e8762c', '#2f8fd8', '#2fa05a', '#c9409a'];
+let G = null, tray = null, waiting = null, runId = 0, prefs = null, fresh = [];
+const people = () => G.players.filter(p => !p.bot).length;
+const cur = () => G.players[G.turn];
+const save = () => { if (G && !G.over) TK.store.set(SAVE, G); };
+const who = i => !G.players[i].bot && people() === 1 ? 'You' : G.players[i].name;
+
+function setup() {
+  G = null; runId++;
+  const saved = TK.store.get(SAVE, null);
+  prefs = TK.setup({
+    el: $('#app'), title: "Can't Stop", tagline: 'Roll four dice, climb three columns, and know when to quit.', prefsKey: PREFS, minP: 2, maxP: 4, defaults: { count: 2, sound: true }, goLabel: 'Play',
+    options: [{ key: 'sound', label: 'Sound', type: 'toggle' }],
+    resume: saved && !saved.over ? { text: saved.players.map(p => `${p.name} ${p.won.length}/3`).join(' · '), onResume: () => { G = saved; start(); } } : null,
+    onStart: ps => { G = CS.newGame(ps); save(); start(); },
+    rules,
+  });
+}
+function start() {
+  Dice3D.sound = prefs ? prefs.sound !== false : true;
+  $('#app').innerHTML = `<div class="wrap">
+    <div class="top"><span class="lg">Can't Stop</span><button class="menu" id="menu" aria-label="Menu">⋯</button></div>
+    <div class="chips" id="chips"></div>
+    <div class="board"><div class="cols" id="cols"></div></div>
+    <div id="tray"></div>
+    <div class="bar"><div class="status" id="status"></div></div>
+    <div class="acts" id="acts"></div></div>`;
+  const desk = document.documentElement.classList.contains('gn-desktop');
+  tray = Dice3D.create($('#tray'), { count: 4, row: true, max: desk ? 64 : 52 });
+  tray.setFrozen(true); tray.lineup(G.dice, G.dice.map(() => 'free'));
+  $('#menu').onclick = menu;
+  render(); loop(++runId);
+}
+function render(hot) {
+  if (!G || !$('#cols')) return;
+  $('#chips').innerHTML = G.players.map((p, i) => `<div class="chip ${i === G.turn && !G.over ? 'on' : ''}" style="--pc:${PCOL[i]}"><span class="n"><i></i>${esc(p.name)}</span><span class="s">${p.won.length}/3</span></div>`).join('');
+  $('#cols').innerHTML = CS.COLS.map(c => {
+    const H = CS.HEIGHT[c], owner = G.claimed[c];
+    const holes = Array.from({ length: H }, (_, k) => {
+      const lvl = k + 1;
+      const here = G.players.map((p, i) => (p.pos[c] || 0) === lvl ? i : -1).filter(i => i >= 0);
+      const many = here.length > 1;
+      const pegs = here.map((i, j) => `<span class="peg ${many ? 'm2 k' + j : ''}" style="--pc:${PCOL[i]}"></span>`).join('');
+      const climb = G.temp[c] === lvl && !G.over ? `<span class="peg climb ${fresh.includes(c) ? 'new' : ''}"></span>` : '';
+      return `<span class="hole ${lvl === H ? 'top' : ''}">${pegs}${climb}</span>`;
+    }).join('');
+    return `<div class="col ${owner != null ? 'claimed' : ''} ${hot && hot.includes(c) ? 'hot' : ''}" style="${owner != null ? '--pc:' + PCOL[owner] : ''}"><span class="lab">${c}</span>${holes}</div>`;
+  }).join('');
+}
+function status(h) { $('#status').innerHTML = h; }
+function acts(list) {
+  $('#acts').innerHTML = list.map((a, k) => `<button class="btn ${a.cls || ''}" data-k="${k}">${a.html}</button>`).join('');
+  $('#acts').querySelectorAll('.btn').forEach(b => { const a = list[+b.dataset.k]; b.onclick = () => a.on(); if (a.hot) { b.onmouseenter = () => render(a.hot); b.onmouseleave = () => render(); } });
+}
+const ask = list => new Promise(res => { waiting = res; acts(list.map(a => Object.assign({}, a, { on: () => { waiting = null; acts([]); res(a.v); } }))); });
+const pairHTML = cols => cols.length === 2 ? (cols[0] === cols[1] ? `<span class="pair">${cols[0]}</span> twice` : `<span class="pair">${cols[0]}</span> and <span class="pair">${cols[1]}</span>`) : `Only <span class="pair">${cols[0]}</span>`;
+
+async function doRoll() {
+  const r = CS.roll(G);
+  tray.setFrozen(false); await tray.roll([0, 1, 2, 3], G.dice.slice()); tray.setFrozen(true);
+  return r;
+}
+async function loop(id) {
+  const alive = () => id === runId && G && !G.over;
+  while (alive()) {
+    const pi = G.turn, p = cur();
+    // roll
+    if (G.phase === 'roll') {
+      if (p.bot) { status(`<b>${esc(p.name)}</b> rolls…`); acts([]); await sleep(550); }
+      else if (!Object.keys(G.temp).length) { status(`${people() > 1 ? `<b>${esc(p.name)}</b>, your` : 'Your'} turn`); await ask([{ html: 'Roll dice', cls: 'go', v: 1 }]); }
+      if (!alive()) return;
+      const r = await doRoll();
+      if (r.bust) { TK.banner('Bust!'); status(`<span>${esc(who(pi))} ${who(pi) === 'You' ? 'bust' : 'busts'}. This turn's climb is lost.</span>`); save(); render(); await sleep(1300); continue; }
+    }
+    if (!alive()) return;
+    // choose a pairing
+    if (G.phase === 'choose') {
+      const opts = CS.options(G);
+      let cols;
+      if (p.bot) { cols = CS.botChoose(G); await sleep(500); }
+      else { status(`<span>Pick your climb<small>Each total moves a climber up that column.</small></span>`); cols = await ask(opts.map(o => ({ html: pairHTML(o.cols), v: o.cols, hot: o.cols }))); }
+      if (!alive()) return;
+      CS.choose(G, cols); fresh = cols.slice(); render(); fresh = [];
+      if (p.bot) status(`<b>${esc(p.name)}</b> climbs ${cols.join(' and ')}`);
+      save();
+    }
+    // keep going or stop
+    if (G.phase === 'decide') {
+      let go;
+      const topped = Object.entries(G.temp).filter(([c, h]) => h >= CS.HEIGHT[c]).map(([c]) => +c);
+      if (p.bot) { await sleep(600); go = CS.botAgain(G); }
+      else {
+        const pb = Math.round((1 - CS.hitChance(CS.liveCols(G))) * 100);
+        status(`<span>${topped.length ? `You reached the top of ${topped.join(' and ')}! Stop to claim it.` : 'Roll again or stop?'}<small>Chance the next roll busts: ${pb}%</small></span>`);
+        go = await ask([{ html: 'Roll again', cls: 'go', v: true }, { html: CS.stopWins(G) ? 'Stop and win' : 'Stop', cls: 'stop', v: false }]);
+      }
+      if (!alive()) return;
+      if (go) { CS.again(G); save(); continue; }
+      const won = CS.stop(G);
+      render(); save();
+      if (won.length) { TK.banner(`${who(pi)} ${who(pi) === 'You' ? 'claim' : 'claims'} ${won.join(' and ')}!`); await sleep(1100); }
+      else { status(`<b>${esc(who(pi))}</b> ${who(pi) === 'You' ? 'stop' : 'stops'} and banks the climb.`); await sleep(p.bot ? 800 : 300); }
+    }
+  }
+  if (id === runId && G && G.over) finish();
+}
+function finish() {
+  TK.store.del(SAVE); render(); acts([]);
+  const w = G.winner, me = G.players.findIndex(p => !p.bot);
+  status(`<b>${esc(who(w))}</b> ${who(w) === 'You' ? 'claim' : 'claims'} a third column.`);
+  if (window.GNAch) GNAch.record({ players: G.players.map(p => ({ name: p.name, bot: p.bot, level: p.level, score: p.won.length })), winners: [w], facts: me >= 0 ? { cols: G.players[me].won.slice() } : {} });
+  TK.banner(people() === 1 && w === me ? 'You win!' : G.players[w].name + ' wins!');
+  if (window.GNMotion && people() === 1 && w === me) GNMotion.burst(innerWidth / 2, innerHeight * .35, PCOL.concat('#ffd79a'), 110);
+  setTimeout(() => TK.sheet(`<h2>${esc(G.players[w].name)} wins</h2>${G.players.map((p, i) => `<div class="tk-rank"><span>${esc(p.name)} <small>${p.won.length ? 'claimed ' + p.won.join(', ') : 'no columns'}</small></span><span>${p.won.length}/3</span></div>`).join('')}
+    <button class="tk-big" id="again">Play again</button><button class="tk-ghost" id="see">See the board</button><button class="tk-ghost" id="home">Main menu</button>`, s => {
+    s.querySelector('#again').onclick = () => { s.remove(); G = CS.newGame(TK.nameBots(G.players.map(p => ({ name: p.name, bot: p.bot, level: p.level })))); save(); start(); };
+    s.querySelector('#see').onclick = () => s.remove();
+    s.querySelector('#home').onclick = () => { s.remove(); setup(); };
+  }), 1300);
+}
+function menu() {
+  TK.sheet(`<h2>Menu</h2>
+    <button class="tk-ghost" id="mSound">Sound: ${Dice3D.sound ? 'on' : 'off'}</button>
+    <button class="tk-ghost" id="mRules">How to play</button>
+    ${window.GNReport ? '<button class="tk-ghost" id="mBug">⚑ Report a bug</button>' : ''}
+    <button class="tk-ghost" id="mQuit">Save &amp; quit to menu</button>`, s => {
+    s.querySelector('#mSound').onclick = () => { Dice3D.sound = !Dice3D.sound; TK.store.set(PREFS, Object.assign(TK.store.get(PREFS, {}), { sound: Dice3D.sound })); s.querySelector('#mSound').textContent = 'Sound: ' + (Dice3D.sound ? 'on' : 'off'); };
+    s.querySelector('#mRules').onclick = () => { s.remove(); rules(); };
+    if (s.querySelector('#mBug')) s.querySelector('#mBug').onclick = () => { s.remove(); GNReport.open(); };
+    s.querySelector('#mQuit').onclick = () => { s.remove(); save(); runId++; waiting = null; setup(); };
+  });
+}
+function rules() {
+  TK.sheet(`<h2>How to play</h2>
+    <p>Roll four dice and split them into two pairs. Each pair's total moves a white <b>climber</b> one space up that column. You have <b>three climbers</b> per turn.</p>
+    <ul><li>Keep rolling as long as you dare. If no pairing can move a climber, you <b>bust</b> and lose everything you climbed this turn.</li>
+    <li><b>Stop</b> to bank it: your colored markers move up to your climbers.</li>
+    <li>Reach the top of a column and stop to <b>claim</b> it. Nobody else can use that column again.</li>
+    <li>First to claim <b>three columns</b> wins.</li></ul>
+    <p>Columns 2 and 12 are short (3 spaces) because those totals are rare; 7 is the tallest (13).</p>`);
+}
+addEventListener('beforeunload', save);
+setup();
+</script>
+</body>
+</html>

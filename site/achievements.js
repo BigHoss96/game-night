@@ -13,7 +13,7 @@
   const GAMES = [
     ['flip7', 'Flip 7'], ['tap4', 'Tap 4'], ['mahj', 'Mahj'], ['doomlings', 'Doomlings'], ['yahtzee', 'Yahtzee'], ['farkle', 'Farkle'],
     ['uno', 'Uno'], ['phase10', 'Phase 10'], ['skipbo', 'Skip-Bo'], ['monopoly', 'Monopoly'], ['bananagrams', 'Bananagrams'], ['paydirt', 'Paydirt'],
-    ['qwixx', 'Qwixx'], ['azul', 'Azul'], ['monopolydeal', 'Monopoly Deal'], ['sagrada', 'Sagrada'],
+    ['qwixx', 'Qwixx'], ['azul', 'Azul'], ['monopolydeal', 'Monopoly Deal'], ['sagrada', 'Sagrada'], ['cantstop', "Can't Stop"], ['clever', "That's Pretty Clever"], ['kingoftokyo', 'King of Tokyo'],
   ];
   const NAME = Object.fromEntries(GAMES);
   // The toughest bots each game offers (Mahj only has easy/normal)
@@ -66,6 +66,11 @@
   def('azul', 'column', '🏛️', 'Pillar', 'Finish a game with a full wall column.', ev => is('azul')(ev) && F(ev, 'cols') >= 1);
   def('azul', 'color', '🎨', 'Full set', 'Finish a game with all five tiles of one colour on your wall.', ev => is('azul')(ev) && F(ev, 'colors') >= 1);
   def('azul', 'eighty', '🧱', 'Master tiler', 'Score 80 or more.', ev => is('azul')(ev) && ev.score >= 80);
+  def('cantstop', 'edges', '🎯', 'Long shots', 'Win with column 2 or 12 among your three.', ev => is('cantstop')(ev) && ev.won && (F(ev, 'cols') || []).some(c => c === 2 || c === 12));
+  def('clever', 'big', '🧠', 'Pretty clever', 'Score 200 or more.', ev => is('clever')(ev) && ev.score >= 200);
+  def('clever', 'foxes', '🦊', 'Fox den', 'Finish with 3 or more foxes.', ev => is('clever')(ev) && F(ev, 'foxes') >= 3);
+  def('kingoftokyo', 'king', '👑', 'King of the city', 'Win while you hold Tokyo.', ev => is('kingoftokyo')(ev) && ev.won && F(ev, 'tokyo') === 1);
+  def('kingoftokyo', 'ko', '💥', 'Last one standing', 'Win by knocking out every other monster.', ev => is('kingoftokyo')(ev) && ev.won && F(ev, 'ko') === 1);
   def('sagrada', 'full', '🪟', 'Every pane', 'Finish your window with no empty spaces.', ev => is('sagrada')(ev) && F(ev, 'empty') === 0);
   def('sagrada', 'sixty', '⛪', 'Cathedral worthy', 'Score 60 or more.', ev => is('sagrada')(ev) && ev.score >= 60);
   def('sagrada', 'win', '🎨', 'Master glazier', 'Win a game of Sagrada.', ev => is('sagrada')(ev) && ev.won);
