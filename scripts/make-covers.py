@@ -300,6 +300,31 @@ for k, (c, x) in enumerate([('orange', 40), ('pink', 362), ('green', 18)]):
 b += mdcard(112, 178, -24, 'money') + mdcard(170, 160, -8, 'rent') + mdcard(232, 160, 8, 'dblue') + mdcard(292, 180, 24, 'action')
 covers['monopolydeal'] = svg(b, '<radialGradient id="bg" cx="50%" cy="25%" r="90%"><stop offset="0" stop-color="#363b58"/><stop offset="1" stop-color="#141624"/></radialGradient>')
 
+# ---- Sagrada: a lit stained-glass window of dice under a gothic arch
+SGC = ['#d33b3b', '#f0c22c', '#2fa45b', '#2f6fd0', '#8a48c4']
+b = '<rect width="400" height="320" fill="url(#bg)"/><ellipse cx="200" cy="150" rx="190" ry="150" fill="#f6d98a" opacity=".12"/>'
+b += '<path d="M90,312 L90,120 Q90,24 200,14 Q310,24 310,120 L310,312Z" fill="#1a161f"/>'
+b += '<path d="M104,312 L104,122 Q104,40 200,30 Q296,40 296,122 L296,312Z" fill="#2a2232"/>'
+import random as _r
+_rng = _r.Random(7)
+pips = {1: [(0, 0)], 2: [(-1, -1), (1, 1)], 3: [(-1, -1), (0, 0), (1, 1)], 4: [(-1, -1), (1, -1), (-1, 1), (1, 1)], 5: [(-1, -1), (1, -1), (0, 0), (-1, 1), (1, 1)], 6: [(-1, -1), (1, -1), (-1, 0), (1, 0), (-1, 1), (1, 1)]}
+for r in range(5):
+    for c in range(5):
+        x, y = 112 + c * 36.5, 132 + r * 36
+        k = (c * 2 + r * 3 + _rng.randint(0, 1)) % 5
+        b += f'<rect x="{x}" y="{y}" width="32" height="32" rx="4" fill="{SGC[k]}"/><rect x="{x}" y="{y}" width="32" height="14" rx="4" fill="#fff" opacity=".22"/>'
+        v = _rng.randint(1, 6)
+        pc = '#3a2a00' if k == 1 else '#fff'
+        for dx, dy in pips[v]: b += f'<circle cx="{x + 16 + dx * 8}" cy="{y + 16 + dy * 8}" r="3.1" fill="{pc}"/>'
+# rose window in the arch
+b += '<circle cx="200" cy="84" r="44" fill="#1a161f"/>'
+for k in range(10):
+    import math
+    a1 = k * math.pi / 5
+    b += f'<path d="M200,84 L{200 + 40 * math.cos(a1):.1f},{84 + 40 * math.sin(a1):.1f} A40,40 0 0,1 {200 + 40 * math.cos(a1 + math.pi / 5):.1f},{84 + 40 * math.sin(a1 + math.pi / 5):.1f}Z" fill="{SGC[k % 5]}" opacity=".9" stroke="#1a161f" stroke-width="3"/>'
+b += '<circle cx="200" cy="84" r="12" fill="#f6d98a" stroke="#1a161f" stroke-width="3"/>'
+covers['sagrada'] = svg(b, '<radialGradient id="bg" cx="50%" cy="30%" r="85%"><stop offset="0" stop-color="#4a3860"/><stop offset="1" stop-color="#0e0b13"/></radialGradient>')
+
 for k, v in covers.items():
     with open(os.path.join(OUT, f'cover-{k}.svg'), 'w') as f: f.write(v)
 print('wrote', ', '.join(covers))

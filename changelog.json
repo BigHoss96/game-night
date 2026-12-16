@@ -71,5 +71,6 @@
   {"date": "2026-12-15T03:16:07Z", "game": "paydirt", "issue": 55, "text": "You can now call a timeout on defense right before the other team punts, kicks a field goal or kneels, so you can save time late in a half."},
   {"date": "2026-12-16T03:27:56Z", "game": "doomlings", "issue": 56, "text": "Castle Glass class bonuses now count: with 2 or more Fish, Corals or Shells in your pile, each one scores +1 (Regular), +2 (Curious) or +3 (Exotic), shown under Class bonuses on the final scores."},
   {"date": "2026-12-16T13:30:00Z", "game": "site", "text": "Home page: last played and your top 3 favorites are now small pills instead of full shelves. Easier-to-read text in Tally, Yahtzee, Farkle, Flip 7, Monopoly and Paydirt (fancy lettering is now only on the game logos)."},
-  {"date": "2026-12-16T13:50:00Z", "game": "site", "text": "Open games are now small pills too, next to Last played and Favorites."}
+  {"date": "2026-12-16T13:50:00Z", "game": "site", "text": "Open games are now small pills too, next to Last played and Favorites."},
+  {"date": "2026-12-16T15:30:00Z", "game": "sagrada", "text": "New in the In Development box: Sagrada. Draft dice into a stained-glass window, with bots and pass-and-play, 9 tools and freshly made windows every game."}
 ]

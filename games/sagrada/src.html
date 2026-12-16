@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#16121d">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700&family=Lato:wght@400;700;900&display=swap" rel="stylesheet">
+<title>Sagrada</title>
+<style>
+/* Sagrada: a stained-glass window lit from behind, dark lead lines, dice as glass pieces. */
+:root{--tk-bg:#16121d;--tk-panel:#f6f1e7;--tk-ink:#231d2b;--tk-mute:#6e6678;--tk-line:#e2dbcd;--tk-accent:#c9962e;--tk-accent-ink:#1d1606;
+  --red:#d33b3b;--yellow:#f0c22c;--green:#2fa45b;--blue:#2f6fd0;--purple:#8a48c4;--lead:#1a161f;--cell:56px;--die:40px}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{background:radial-gradient(110% 70% at 50% 0%,#3a2c4a,#16121d 62%,#0e0b13) fixed #0e0b13}
+html,body{margin:0;min-height:100%;color:#f3ecdf;font-family:Lato,system-ui,sans-serif}
+body{padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+.tk-logo{font-family:Cinzel,serif;letter-spacing:.04em}
+.wrap{max-width:560px;margin:0 auto;padding:8px 10px 14px;display:flex;flex-direction:column;gap:8px;min-height:100dvh}
+.top{display:flex;align-items:center;gap:8px}
+.top .lg{font-family:Cinzel,serif;font-size:21px;letter-spacing:.04em}
+.top .rd{font-size:13px;font-weight:700;color:#cdbfdc}
+.top .ob{margin-left:auto;padding:6px 10px;border-radius:999px;background:rgba(255,255,255,.1);font-size:13px;font-weight:700}
+.top .menu{font-size:24px;font-weight:900;padding:0 6px}
+.chips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
+.chip{flex:1;min-width:70px;display:flex;justify-content:space-between;align-items:center;gap:6px;padding:5px 10px;border-radius:999px;background:rgba(255,255,255,.08);border:2px solid transparent}
+.chip.on{border-color:#e6b84a}.chip.view{background:rgba(255,255,255,.2)}
+.chip .n{font-size:12px;font-weight:700;color:#ddd2ea;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chip .f{font-size:12px;font-weight:900;color:#f2d27c;white-space:nowrap}
+
+/* dice: glass cubes with pips */
+.die{width:var(--die);height:var(--die);border-radius:calc(var(--die) * .18);display:inline-grid;grid-template:repeat(3,1fr)/repeat(3,1fr);padding:calc(var(--die) * .13);flex:none;position:relative;
+  background:radial-gradient(circle at 30% 22%,rgba(255,255,255,.55),transparent 45%),var(--dc);box-shadow:inset 0 -3px 0 rgba(0,0,0,.25),inset 0 0 0 1px rgba(255,255,255,.3),0 3px 5px rgba(0,0,0,.45)}
+.die i{width:68%;height:68%;margin:auto;border-radius:50%;background:#fff;box-shadow:inset 0 1px 1px rgba(0,0,0,.35);visibility:hidden}
+.die.c0{--dc:var(--red)}.die.c1{--dc:var(--yellow)}.die.c2{--dc:var(--green)}.die.c3{--dc:var(--blue)}.die.c4{--dc:var(--purple)}
+.die.c1 i{background:#3a2a00}
+.die.v1 i:nth-child(5),.die.v2 i:nth-child(3),.die.v2 i:nth-child(7),.die.v3 i:nth-child(3),.die.v3 i:nth-child(5),.die.v3 i:nth-child(7),
+.die.v4 i:nth-child(1),.die.v4 i:nth-child(3),.die.v4 i:nth-child(7),.die.v4 i:nth-child(9),.die.v5 i:nth-child(1),.die.v5 i:nth-child(3),.die.v5 i:nth-child(5),.die.v5 i:nth-child(7),.die.v5 i:nth-child(9),
+.die.v6 i:nth-child(1),.die.v6 i:nth-child(3),.die.v6 i:nth-child(4),.die.v6 i:nth-child(6),.die.v6 i:nth-child(7),.die.v6 i:nth-child(9){visibility:visible}
+.die.pick{cursor:pointer;transition:transform .12s}
+.die.sel{transform:translateY(-5px) scale(1.08);box-shadow:0 0 0 3px #fff,0 0 14px 4px rgba(240,194,44,.85),0 6px 8px rgba(0,0,0,.5)}
+.die.held{box-shadow:0 0 0 3px #e6b84a,0 0 14px 4px rgba(230,184,74,.8)}
+.die.flash{animation:flash .6s ease-in-out 2}
+@keyframes flash{50%{transform:scale(1.15);box-shadow:0 0 0 3px #fff,0 0 18px 6px rgba(255,255,255,.7)}}
+
+.pool{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;min-height:calc(var(--die) + 10px);padding:5px;border-radius:14px;background:rgba(0,0,0,.25);box-shadow:inset 0 2px 8px rgba(0,0,0,.4)}
+.pool .empty{align-self:center;font-size:13px;color:#a99cb8}
+.track{display:grid;grid-template-columns:repeat(10,1fr);gap:3px}
+.track button{height:24px;border-radius:5px;background:rgba(255,255,255,.07);display:flex;align-items:center;justify-content:center;gap:2px;font-size:10px;font-weight:900;color:#a99cb8}
+.track button.now{box-shadow:0 0 0 2px #e6b84a;color:#f2d27c}
+.track .dot{width:8px;height:8px;border-radius:2px}
+.tools{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.tool{padding:6px 6px;border-radius:10px;background:linear-gradient(#f4ead2,#e2d3b0);color:#2b2215;text-align:left;font-size:12px;font-weight:900;line-height:1.15;display:flex;justify-content:space-between;gap:4px;align-items:center;box-shadow:0 3px 0 #9d8558}
+.tool small{font-size:11px;font-weight:900;color:#8a6a1e;white-space:nowrap}
+.tool.no{opacity:.45}
+.tool.act{box-shadow:0 0 0 3px #fff,0 3px 0 #9d8558}
+.bar{display:flex;align-items:center;gap:8px;min-height:38px}
+.status{flex:1;font-weight:700;font-size:14px;line-height:1.25;color:#eee4f6}
+.act{flex:none;padding:10px 15px;border-radius:12px;font-weight:900;font-size:15px;background:#e6b84a;color:#2a1d02;box-shadow:0 4px 0 #8f6a17}
+.act.ghost{background:rgba(255,255,255,.14);color:#fff;box-shadow:none}
+.act[hidden]{display:none}
+
+/* the window: lead lines between glowing glass */
+.frame{align-self:center;padding:10px 10px 12px;border-radius:calc(var(--cell) * 2.6) calc(var(--cell) * 2.6) 10px 10px;background:linear-gradient(#2a2232,#1a1520);box-shadow:0 14px 30px rgba(0,0,0,.6),inset 0 0 0 2px #3c3248;position:relative}
+.frame .nm{text-align:center;font-family:Cinzel,serif;font-size:13px;color:#cdbfdc;margin:6px 0 6px;letter-spacing:.04em}
+.frame .nm b{color:#f2d27c;margin-left:6px;font-family:Lato,sans-serif;font-size:12px}
+.grid{display:grid;grid-template-columns:repeat(5,var(--cell));grid-auto-rows:var(--cell);gap:4px;padding:4px;background:var(--lead);border-radius:6px}
+.cell{position:relative;border-radius:3px;display:grid;place-items:center;
+  background:radial-gradient(circle at 50% 35%,rgba(255,255,255,.12),transparent 70%),#e9e3d6}
+.cell.k0{background:radial-gradient(circle at 50% 35%,rgba(255,255,255,.35),transparent 70%),#e98b84}
+.cell.k1{background:radial-gradient(circle at 50% 35%,rgba(255,255,255,.35),transparent 70%),#f4d97a}
+.cell.k2{background:radial-gradient(circle at 50% 35%,rgba(255,255,255,.35),transparent 70%),#86cc9d}
+.cell.k3{background:radial-gradient(circle at 50% 35%,rgba(255,255,255,.35),transparent 70%),#89acea}
+.cell.k4{background:radial-gradient(circle at 50% 35%,rgba(255,255,255,.35),transparent 70%),#bc95e2}
+.cell .sh{--die:calc(var(--cell) * .62);background:none;box-shadow:none}
+.cell .sh i{background:#6d6676;box-shadow:none}
+.cell .die{--die:calc(var(--cell) - 6px)}
+.cell.ok{cursor:pointer;box-shadow:0 0 0 3px #fff,0 0 16px 4px rgba(255,236,170,.9);z-index:1;animation:glow 1.1s ease-in-out infinite alternate}
+@keyframes glow{to{box-shadow:0 0 0 3px #fff,0 0 22px 7px rgba(255,236,170,1)}}
+.cell.mv{cursor:pointer}
+.cell.mv .die{box-shadow:0 0 0 3px #e6b84a,0 3px 5px rgba(0,0,0,.45)}
+.cell .die.new{animation:drop .35s cubic-bezier(.3,1.5,.5,1) both}
+@keyframes drop{from{transform:scale(1.5);opacity:0}to{transform:none;opacity:1}}
+
+/* window choice */
+.wchoose{display:grid;grid-template-columns:1fr 1fr;gap:12px;max-width:560px;margin:0 auto;padding:14px 12px}
+.wchoose h2{grid-column:1/-1;margin:4px 0 0;font-family:Cinzel,serif;font-size:20px;text-align:center}
+.wchoose p{grid-column:1/-1;margin:0;text-align:center;color:#cdbfdc;font-size:14px}
+.wcard{padding:10px;border-radius:14px;background:linear-gradient(#2a2232,#1a1520);box-shadow:0 8px 18px rgba(0,0,0,.5),inset 0 0 0 2px #3c3248;--cell:26px}
+.wcard .grid{gap:2px;padding:2px}
+.wcard .cell .sh{--die:16px}
+.wcard .t{display:flex;justify-content:space-between;align-items:baseline;margin-top:8px;font-weight:900;font-size:13px}
+.wcard .t span{color:#f2d27c;font-size:12px}
+.wcard:hover,.wcard:focus-visible{box-shadow:0 0 0 3px #e6b84a,0 8px 18px rgba(0,0,0,.5)}
+.priv{grid-column:1/-1;display:flex;align-items:center;justify-content:center;gap:8px;font-size:14px;color:#eee4f6}
+.sw{display:inline-block;width:18px;height:18px;border-radius:4px;vertical-align:-3px}
+.sw.c0{background:var(--red)}.sw.c1{background:var(--yellow)}.sw.c2{background:var(--green)}.sw.c3{background:var(--blue)}.sw.c4{background:var(--purple)}
+.obj{border-radius:10px;background:#efe7d6;padding:8px 10px;margin:6px 0}
+.obj b{display:block}.obj span{font-size:13px;color:var(--tk-mute)}
+.obj em{float:right;font-style:normal;font-weight:900;color:#8a6a1e}
+.tk-rank small{color:var(--tk-mute);font-weight:600;font-size:12px}
+.trk{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.trk .die{--die:34px}
+@media (max-width:370px){:root{--cell:50px;--die:36px}}
+@media (max-height:720px){html.gn-mobile{--cell:50px;--die:36px}}
+html.gn-desktop{--cell:68px;--die:46px}
+html.gn-desktop .wrap{max-width:1000px;min-height:0;display:grid;grid-template-columns:1fr auto;align-content:start;gap:12px 32px;align-items:start;padding-top:16px}
+html.gn-desktop .wrap>.top,html.gn-desktop .wrap>.chips{grid-column:1/-1}
+html.gn-desktop .left{grid-column:1;display:flex;flex-direction:column;gap:10px}
+html.gn-desktop .frame{grid-column:2;grid-row:3;justify-self:center}
+html.gn-desktop .left{grid-row:3}
+.left{display:contents}
+html.gn-desktop .left{display:flex}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+/*TABLEKIT*/
+</script>
+<script>
+/*ENGINE*/
+</script>
+<script>
+'use strict';
+const $ = s => document.querySelector(s);
+const esc = TK.esc, sleep = TK.sleep;
+const SAVE = 'sagrada.save.v1', PREFS = 'sagrada.prefs.v1';
+const CN = SG.COLORS;
+let G = null, view = 0, sel = null, mode = null, waiting = null, runId = 0, fresh = null;
+const people = () => G.players.filter(p => !p.bot).length;
+const me = () => Math.max(0, G.players.findIndex(p => !p.bot));
+const cur = () => G.players[SG.current(G)];
+const save = () => { if (G && !G.over) TK.store.set(SAVE, G); };
+const dieHTML = (d, cls, attrs) => `<span class="die c${d.c} v${d.v} ${cls || ''}" ${attrs || ''} aria-label="${CN[d.c]} ${d.v}">${'<i></i>'.repeat(9)}</span>`;
+const shadeHTML = v => `<span class="die sh v${v}">${'<i></i>'.repeat(9)}</span>`;
+const sw = c => `<span class="sw c${c}"></span>`;
+
+// ---------------- setup ----------------
+function setup() {
+  G = null; runId++;
+  const saved = TK.store.get(SAVE, null);
+  TK.setup({
+    el: $('#app'), title: 'Sagrada', tagline: 'Draft dice. Build a stained-glass window. Mind the colors and shades.', prefsKey: PREFS, minP: 2, maxP: 4, defaults: { count: 2 }, goLabel: 'Choose windows',
+    resume: saved && !saved.over ? { text: `Round ${Math.max(1, saved.round)} of 10 · ` + saved.players.map(p => p.name).join(', '), onResume: () => { G = saved; begin(); } } : null,
+    onStart: ps => { G = SG.newGame(ps); begin(); },
+    rules,
+  });
+}
+// window choice: bots pick on their own; each person picks from four
+async function begin() {
+  const id = ++runId;
+  G.players.forEach((p, i) => { if (p.bot && !p.window) SG.chooseWindow(G, i, SG.botWindow(G, i)); });
+  for (let i = 0; i < G.players.length; i++) {
+    if (G.players[i].window) continue;
+    await new Promise(res => chooseScreen(i, res));
+    if (id !== runId) return;
+  }
+  save(); start();
+}
+function windowHTML(w, dice, opts) {
+  opts = opts || {};
+  return `<div class="grid">${w.cells.map((c, i) => {
+    const d = dice && dice[i];
+    const cls = ['cell', c.color !== null ? 'k' + c.color : '', opts.ok && opts.ok.has(i) ? 'ok' : '', opts.mv && opts.mv.has(i) ? 'mv' : ''].join(' ');
+    const inner = d ? dieHTML(d, fresh === i ? 'new' : '') : c.value !== null ? shadeHTML(c.value) : '';
+    return `<div class="${cls}" data-cell="${i}">${inner}</div>`;
+  }).join('')}</div>`;
+}
+function chooseScreen(pi, done) {
+  const p = G.players[pi];
+  $('#app').innerHTML = `<div class="wchoose"><h2>${people() > 1 ? esc(p.name) + ', choose' : 'Choose'} your window</h2>
+    <p>Harder windows have more restrictions and give you more favor tokens to spend on tools.</p>
+    <div class="priv">Your secret color: ${sw(p.priv)} <b>${CN[p.priv]}</b> (you score the pips of every ${CN[p.priv]} die)</div>
+    ${G.choices[pi].map((w, k) => `<button class="wcard" data-k="${k}">${windowHTML(w)}<div class="t">${esc(w.name)}<span>${'◆'.repeat(w.difficulty)} ${w.difficulty} tokens</span></div></button>`).join('')}</div>`;
+  document.querySelectorAll('.wcard').forEach(b => b.onclick = () => { SG.chooseWindow(G, pi, +b.dataset.k); done(); });
+}
+
+// ---------------- game screen ----------------
+function start() {
+  view = me(); sel = null; mode = null;
+  $('#app').innerHTML = `<div class="wrap">
+    <div class="top"><span class="lg">Sagrada</span><span class="rd" id="rd"></span><button class="ob" id="obj">Goals</button><button class="menu" id="menu" aria-label="Menu">⋯</button></div>
+    <div class="chips" id="chips"></div>
+    <div class="left">
+      <div class="track" id="track" aria-label="Round track"></div>
+      <div class="pool" id="pool" aria-label="Draft pool"></div>
+      <div class="tools" id="tools"></div>
+      <div class="bar"><div class="status" id="status"></div><button class="act ghost" id="cancel" hidden>Cancel</button><button class="act" id="end" hidden>End turn</button></div>
+    </div>
+    <div class="frame" id="frame"></div></div>`;
+  $('#menu').onclick = menu; $('#obj').onclick = goals;
+  $('#cancel').onclick = () => { sel = null; mode = null; render(); prompt(); };
+  $('#end').onclick = () => { if (waiting) { const w = waiting; waiting = null; w('end'); } };
+  render();
+  loop(++runId);
+}
+const myTurn = () => waiting && !G.over && !cur().bot;
+function render() {
+  if (!G || !$('#frame')) return;
+  const pi = G.over ? -1 : SG.current(G);
+  $('#rd').textContent = G.over ? 'Final' : `Round ${G.round} of 10`;
+  $('#chips').innerHTML = G.players.map((p, i) => `<button class="chip ${i === pi ? 'on' : ''} ${i === view ? 'view' : ''}" data-i="${i}"><span class="n">${esc(p.name)}</span><span class="f">◆ ${p.favor}</span></button>`).join('');
+  document.querySelectorAll('.chip').forEach(c => c.onclick = () => { view = +c.dataset.i; render(); });
+  $('#track').innerHTML = Array.from({ length: 10 }, (_, r) => { const t = G.track[r]; return `<button data-r="${r}" class="${r === G.round - 1 && !G.over ? 'now' : ''}">${t ? t.slice(0, 3).map(d => `<span class="dot" style="background:var(--${CN[d.c]})"></span>`).join('') + (t.length > 3 ? '+' : '') : r + 1}</button>`; }).join('');
+  document.querySelectorAll('#track button').forEach(b => b.onclick = () => trackSheet(+b.dataset.r));
+  const t = G.turn, mine = myTurn();
+  $('#pool').innerHTML = G.pool.length ? G.pool.map((d, k) => dieHTML(d, (mine ? 'pick ' : '') + (sel === k ? 'sel ' : '') + (t && t.held === k ? 'held' : ''), `data-k="${k}"`)).join('') : '<span class="empty">Draft pool is empty</span>';
+  document.querySelectorAll('#pool .die.pick').forEach(d => d.onclick = () => pickDie(+d.dataset.k));
+  $('#tools').innerHTML = G.tools.map((tl, ti) => `<button class="tool ${mine && SG.canUseTool(G, ti) ? '' : 'no'} ${mode && mode.ti === ti ? 'act' : ''}" data-ti="${ti}">${esc(SG.TOOLS[tl.id].name)}<small>◆${SG.toolCost(G, ti)}</small></button>`).join('');
+  document.querySelectorAll('.tool').forEach(b => b.onclick = () => toolSheet(+b.dataset.ti));
+  renderWindow();
+  $('#cancel').hidden = !(mine && (sel != null || mode));
+  $('#end').hidden = !mine;
+  if (mine) $('#end').textContent = t.placed ? 'End turn' : 'Pass';
+}
+function okCells() {
+  if (!myTurn() || view !== SG.current(G)) return { ok: new Set(), mv: new Set() };
+  const pi = SG.current(G), p = G.players[pi];
+  if (mode && mode.kind === 'move') {
+    if (mode.from == null) return { ok: new Set(), mv: new Set(p.dice.map((d, i) => d ? i : -1).filter(i => i >= 0)) };
+    const ig = G.tools[mode.ti].id;
+    return { ok: new Set([...Array(20).keys()].filter(i => i !== mode.from && SG.canPlace(p, p.dice[mode.from], i, { from: mode.from, ignoreColor: ig === 'eglomise', ignoreValue: ig === 'copper' }))), mv: new Set([mode.from]) };
+  }
+  if (sel == null || !canPlaceNow()) return { ok: new Set(), mv: new Set() };
+  return { ok: new Set(SG.legalCells(G, pi, G.pool[sel], { alone: G.turn.edge && G.turn.held === sel })), mv: new Set() };
+}
+const canPlaceNow = () => G.turn && G.turn.placed < (G.turn.extra ? 2 : 1);
+function renderWindow() {
+  const p = G.players[view], w = p.window, o = okCells();
+  const sc = G.over ? SG.score(G, view).total : null;
+  $('#frame').innerHTML = `<div class="nm">${esc(people() > 1 || p.bot ? p.name + ' — ' : '')}${esc(w.name)}<b>${sc != null ? sc + ' pts' : '◆ ' + p.favor}</b></div>${windowHTML(w, p.dice, o)}`;
+  document.querySelectorAll('#frame .cell').forEach(c => c.onclick = () => tapCell(+c.dataset.cell, o));
+}
+function status(h) { $('#status').innerHTML = h; }
+function prompt() {
+  const t = G.turn; if (!t) return;
+  const who = people() > 1 ? `<b>${esc(cur().name)}</b>: ` : '';
+  if (mode && mode.kind === 'move') status(who + (mode.from == null ? 'Tap a die in your window to move.' : 'Tap where it goes.'));
+  else if (mode && mode.kind === 'lens') status(who + 'Tap a die on the round track to swap with.');
+  else if (!canPlaceNow()) status(who + 'Die placed. Use a tool or end your turn.');
+  else if (sel == null) status(who + (t.extra ? 'Running Pliers: draft a second die.' : `Draft a die (turn ${SG.secondTurn(G) ? 2 : 1} of 2 this round).`));
+  else status(who + 'Tap a glowing space.' + (SG.legalCells(G, SG.current(G), G.pool[sel], { alone: t.edge && t.held === sel }).length ? '' : ' (No space fits this die.)'));
+}
+
+// ---------------- human input ----------------
+function pickDie(k) {
+  if (!myTurn() || !canPlaceNow() || mode) return;
+  if (G.turn.held != null && G.turn.held !== k) { TK.toast('Place the die you used the tool on'); return; }
+  view = SG.current(G); sel = sel === k && G.turn.held == null ? null : k; render(); prompt();
+}
+function tapCell(i, o) {
+  if (!myTurn()) return;
+  if (mode && mode.kind === 'move') {
+    if (mode.from == null) { if (o.mv.has(i)) { mode.from = i; render(); prompt(); } return; }
+    if (o.ok.has(i)) { const m = mode; mode = null; act({ type: 'tool', ti: m.ti, args: { from: m.from, to: i } }); }
+    return;
+  }
+  if (sel != null && o.ok.has(i)) { const k = sel; sel = null; act({ type: 'place', k, i }); }
+}
+function act(a) { if (waiting) { const w = waiting; waiting = null; w(a); } }
+function toolSheet(ti) {
+  const tl = G.tools[ti], T = SG.TOOLS[tl.id], can = myTurn() && SG.canUseTool(G, ti);
+  const needDie = T.target === 'die';
+  let why = '';
+  if (!myTurn()) why = 'You can use tools on your turn.';
+  else if (!can) why = G.turn.tool ? 'One tool per turn.' : cur().favor < SG.toolCost(G, ti) ? 'Not enough favor tokens.' : 'Not usable right now.';
+  else if (needDie && sel == null && G.turn.held == null) why = 'Tap a die in the draft pool first, then come back to this tool.';
+  const ready = can && !(needDie && sel == null && G.turn.held == null);
+  TK.sheet(`<h2>${esc(T.name)}</h2><p>${esc(T.text)}</p><p style="color:var(--tk-mute);font-size:13px">Costs ◆${SG.toolCost(G, ti)} ${tl.used ? '(already used, so it costs 2)' : '(2 once anyone has used it)'}.</p>
+    ${why ? `<p style="font-weight:700">${esc(why)}</p>` : ''}
+    ${ready && tl.id === 'pliers' ? `<div style="display:flex;gap:8px"><button class="tk-big" id="dn" ${G.pool[sel].v <= 1 ? 'disabled' : ''}>−1</button><button class="tk-big" id="up" ${G.pool[sel].v >= 6 ? 'disabled' : ''}>+1</button></div>` : ready ? '<button class="tk-big" id="use">Use it</button>' : ''}
+    <button class="tk-ghost" id="close">Close</button>`, s => {
+    s.querySelector('#close').onclick = () => s.remove();
+    const go = args => { s.remove(); act({ type: 'tool', ti, args }); };
+    if (s.querySelector('#dn')) { s.querySelector('#dn').onclick = () => go({ die: sel, delta: -1 }); s.querySelector('#up').onclick = () => go({ die: sel, delta: 1 }); }
+    if (s.querySelector('#use')) s.querySelector('#use').onclick = () => {
+      if (tl.id === 'lens') { s.remove(); mode = { kind: 'lens', ti, die: sel }; render(); prompt(); trackSheet(null, true); return; }
+      if (T.target === 'move') { s.remove(); sel = null; mode = { kind: 'move', ti, from: null }; view = SG.current(G); render(); prompt(); return; }
+      go(needDie ? { die: sel } : {});
+    };
+  });
+}
+function trackSheet(only, picking) {
+  const rounds = G.track.map((t, r) => [t, r]).filter(([t, r]) => only == null || r === only);
+  TK.sheet(`<h2>${picking ? 'Swap with a round-track die' : 'Round track'}</h2>${rounds.length ? rounds.map(([t, r]) => `<div><b>Round ${r + 1}</b><div class="trk">${t.map((d, j) => dieHTML(d, picking ? 'pick' : '', `data-r="${r}" data-j="${j}"`)).join('')}</div></div>`).join('') : '<p>No leftover dice yet.</p>'}<button class="tk-ghost" id="close">${picking ? 'Cancel' : 'Close'}</button>`, s => {
+    s.querySelector('#close').onclick = () => { s.remove(); if (picking) { mode = null; render(); prompt(); } };
+    if (picking) s.querySelectorAll('.die.pick').forEach(d => d.onclick = () => { const m = mode; s.remove(); mode = null; act({ type: 'tool', ti: m.ti, args: { die: m.die, track: [+d.dataset.r, +d.dataset.j] } }); });
+  });
+}
+
+// ---------------- the turn loop ----------------
+function apply(a) {
+  const pi = SG.current(G), p = G.players[pi];
+  if (a.type === 'place') { const d = G.pool[a.k]; SG.place(G, a.k, a.i); fresh = a.i; return `placed ${CN[d.c]} ${d.v}`; }
+  const id = G.tools[a.ti].id; SG.useTool(G, a.ti, a.args);
+  if (a.args && a.args.die != null) sel = a.args.die;
+  if (id === 'hammer' || id === 'running' || id === 'eglomise' || id === 'copper') sel = null;
+  return 'used ' + SG.TOOLS[id].name;
+}
+async function loop(id) {
+  const alive = () => id === runId && G && !G.over;
+  while (alive()) {
+    const pi = SG.current(G), p = G.players[pi];
+    if (p.bot) {
+      if (people() === 1) view = me();
+      render(); status(`<b>${esc(p.name)}</b> is choosing…`);
+      await sleep(700); if (!alive()) return;
+      const acts = SG.botTurn(G);
+      for (const a of acts) {
+        if (a.type === 'place') { document.querySelector(`#pool .die[data-k="${a.k}"]`)?.classList.add('flash'); await sleep(700); }
+        const what = apply(a);
+        if (a.type === 'tool') TK.toast(`${p.name} ${what}`);
+        render(); status(`<b>${esc(p.name)}</b> ${what}.`);
+        fresh = null; await sleep(500); if (!alive()) return;
+      }
+      if (!acts.length) { status(`<b>${esc(p.name)}</b> passes.`); await sleep(700); }
+      SG.pass(G); save(); render();
+      continue;
+    }
+    // a person's turn: keep taking actions until they end it
+    view = pi; sel = null; mode = null;
+    while (alive() && SG.current(G) === pi && G.turn) {
+      render(); prompt();
+      if (G.turn.placed && !canPlaceNow() && !G.tools.some((_, ti) => SG.canUseTool(G, ti))) { await sleep(500); break; }
+      const a = await new Promise(res => { waiting = res; render(); });
+      if (!alive()) return;
+      if (a === 'end') break;
+      try { apply(a); } catch (e) { TK.toast(e.message); }
+      save(); render(); fresh = null;
+    }
+    if (!alive()) return;
+    const was = G.round;
+    SG.pass(G); save();
+    if (G.round !== was && !G.over) TK.toast(`Round ${G.round}: ${G.pool.length} new dice`);
+    render();
+  }
+  if (id === runId && G && G.over) finish();
+}
+
+function finish() {
+  TK.store.del(SAVE); waiting = null; sel = null; mode = null;
+  render(); $('#end').hidden = true;
+  const w = SG.winners(G), m = G.players.findIndex(p => !p.bot);
+  status('The window is done. Final scores are in.');
+  const sc = G.players.map((_, i) => SG.score(G, i));
+  if (window.GNAch) GNAch.record({ players: G.players.map((p, i) => ({ name: p.name, bot: p.bot, level: p.level, score: sc[i].total })), winners: w.length === 1 ? w : [], facts: m >= 0 ? { empty: sc[m].empty } : {} });
+  if (w.length === 1) TK.banner(people() === 1 && w[0] === m ? 'You win!' : G.players[w[0]].name + ' wins!');
+  if (window.GNMotion && people() === 1 && w.includes(m)) GNMotion.burst(innerWidth / 2, innerHeight * .35, ['#d33b3b', '#f0c22c', '#2fa45b', '#2f6fd0', '#8a48c4'], 110);
+  const ranks = G.players.map((p, i) => ({ p, i, s: sc[i] })).sort((a, b) => b.s.total - a.s.total);
+  setTimeout(() => TK.sheet(`<h2>Final score</h2>${ranks.map((r, k) => `<div class="tk-rank"><span>${k + 1}. ${esc(r.p.name)}<br><small>goals ${r.s.pub.reduce((a, x) => a + x.pts, 0)} · ${CN[r.p.priv]} ${r.s.priv} · tokens ${r.s.favor} · empty −${r.s.empty}</small></span><span>${r.s.total}</span></div>`).join('')}
+    <button class="tk-big" id="again">Play again</button><button class="tk-ghost" id="see">See the windows</button><button class="tk-ghost" id="home">Main menu</button>`, s => {
+    s.querySelector('#again').onclick = () => { s.remove(); G = SG.newGame(TK.nameBots(G.players.map(p => ({ name: p.name, bot: p.bot, level: p.level })))); begin(); };
+    s.querySelector('#see').onclick = () => s.remove();
+    s.querySelector('#home').onclick = () => { s.remove(); setup(); };
+  }), 1400);
+}
+
+function goals() {
+  const p = G.players[me()];
+  TK.sheet(`<h2>Goals</h2>${G.publics.map(id => { const o = SG.PUBLIC[id]; return `<div class="obj"><em>${id === 'diagonals' ? '1 each' : o.pts + ' each'}</em><b>${esc(o.name)}</b><span>${esc(o.text)}${/Variety/.test(o.name) && /^(row|col)/.test(id) ? ' (full lines only)' : ''}</span></div>`; }).join('')}
+    ${people() === 1 ? `<div class="obj"><b>Your secret color: ${sw(p.priv)} ${CN[p.priv]}</b><span>Score the pips on every ${CN[p.priv]} die in your window.</span></div>` : ''}
+    <div class="obj"><b>Also</b><span>+1 per favor token left, −1 per empty space.</span></div><button class="tk-ghost" id="close">Close</button>`, s => { s.querySelector('#close').onclick = () => s.remove(); });
+}
+function menu() {
+  TK.sheet(`<h2>Menu</h2>
+    <button class="tk-ghost" id="mRules">How to play</button>
+    ${window.GNReport ? '<button class="tk-ghost" id="mBug">⚑ Report a bug</button>' : ''}
+    <button class="tk-ghost" id="mQuit">Save &amp; quit to menu</button>`, s => {
+    s.querySelector('#mRules').onclick = () => { s.remove(); rules(); };
+    if (s.querySelector('#mBug')) s.querySelector('#mBug').onclick = () => { s.remove(); GNReport.open(); };
+    s.querySelector('#mQuit').onclick = () => { s.remove(); save(); runId++; waiting = null; setup(); };
+  });
+}
+function rules() {
+  TK.sheet(`<h2>How to play</h2>
+    <p>Build a stained-glass window out of dice over <b>10 rounds</b>. Each round, 2 dice per player + 1 are rolled into the <b>draft pool</b>. Turns go around and back (1-2-3-3-2-1), so you get two turns a round. The leftover die goes on the round track.</p>
+    <p><b>On your turn</b> you may draft one die and place it, and you may use one tool. You can also pass.</p>
+    <ul><li>Your first die goes on an <b>edge or corner</b>. Every later die must <b>touch</b> a die you've placed (sides or corners).</li>
+    <li>A colored space takes only that color; a shaded space takes only that value.</li>
+    <li>A die can never be <b>side by side</b> with a die of the <b>same color</b> or the <b>same value</b>.</li></ul>
+    <p><b>Tools</b> cost favor tokens: 1 the first time anyone uses that tool, 2 after that.</p>
+    <p><b>Scoring:</b> the three public goals, the pips of your secret color, +1 per favor token left, −1 per empty space.</p>
+    <p style="color:var(--tk-mute);font-size:13px">Windows here are randomly made each game rather than the printed cards. Tools in this version: 9 of the 12 from the box (Lathekin, Tap Wheel and Flux Remover are coming later).</p>`);
+}
+
+addEventListener('beforeunload', save);
+setup();
+</script>
+</body>
+</html>

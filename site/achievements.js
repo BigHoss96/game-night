@@ -13,7 +13,7 @@
   const GAMES = [
     ['flip7', 'Flip 7'], ['tap4', 'Tap 4'], ['mahj', 'Mahj'], ['doomlings', 'Doomlings'], ['yahtzee', 'Yahtzee'], ['farkle', 'Farkle'],
     ['uno', 'Uno'], ['phase10', 'Phase 10'], ['skipbo', 'Skip-Bo'], ['monopoly', 'Monopoly'], ['bananagrams', 'Bananagrams'], ['paydirt', 'Paydirt'],
-    ['qwixx', 'Qwixx'], ['azul', 'Azul'], ['monopolydeal', 'Monopoly Deal'],
+    ['qwixx', 'Qwixx'], ['azul', 'Azul'], ['monopolydeal', 'Monopoly Deal'], ['sagrada', 'Sagrada'],
   ];
   const NAME = Object.fromEntries(GAMES);
   // The toughest bots each game offers (Mahj only has easy/normal)
@@ -66,6 +66,9 @@
   def('azul', 'column', '🏛️', 'Pillar', 'Finish a game with a full wall column.', ev => is('azul')(ev) && F(ev, 'cols') >= 1);
   def('azul', 'color', '🎨', 'Full set', 'Finish a game with all five tiles of one colour on your wall.', ev => is('azul')(ev) && F(ev, 'colors') >= 1);
   def('azul', 'eighty', '🧱', 'Master tiler', 'Score 80 or more.', ev => is('azul')(ev) && ev.score >= 80);
+  def('sagrada', 'full', '🪟', 'Every pane', 'Finish your window with no empty spaces.', ev => is('sagrada')(ev) && F(ev, 'empty') === 0);
+  def('sagrada', 'sixty', '⛪', 'Cathedral worthy', 'Score 60 or more.', ev => is('sagrada')(ev) && ev.score >= 60);
+  def('sagrada', 'win', '🎨', 'Master glazier', 'Win a game of Sagrada.', ev => is('sagrada')(ev) && ev.won);
   def('monopolydeal', 'hotel', '🏨', 'Grand hotel', 'Win with a hotel on one of your sets.', ev => is('monopolydeal')(ev) && ev.won && F(ev, 'hotels') >= 1);
   def('monopolydeal', 'quick', '⚡', 'Fast dealer', 'Win within your first 6 turns.', ev => is('monopolydeal')(ev) && ev.won && F(ev, 'turns') <= 6);
   def('paydirt', 'fifty', '🏈', 'Half a hundred', 'Score 50 or more points.', ev => is('paydirt')(ev) && ev.score >= 50);
