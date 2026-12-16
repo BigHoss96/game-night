@@ -74,5 +74,6 @@
   {"date": "2026-12-16T13:50:00Z", "game": "site", "text": "Open games are now small pills too, next to Last played and Favorites."},
   {"date": "2026-12-16T15:30:00Z", "game": "sagrada", "text": "New in the In Development box: Sagrada. Draft dice into a stained-glass window, with bots and pass-and-play, 9 tools and freshly made windows every game."},
   {"date": "2026-12-16T15:20:00Z", "game": "site", "text": "Three new dice games in the In Development box: Can't Stop, That's Pretty Clever and King of Tokyo, all with bots and pass-and-play."},
-  {"date": "2026-12-16T14:10:00Z", "game": "site", "text": "Fixed the home page getting wider than the screen on phones when you have lots of open games. Long pill rows now scroll sideways."}
+  {"date": "2026-12-16T14:10:00Z", "game": "site", "text": "Fixed the home page getting wider than the screen on phones when you have lots of open games. Long pill rows now scroll sideways."},
+  {"date": "2026-12-16T14:20:00Z", "game": "site", "text": "Home page is locked to your screen width on phones: no more sideways scrolling."}
 ]
