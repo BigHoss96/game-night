@@ -63,11 +63,10 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 .spine .p{margin-right:10px}
 @media (max-width:639px){.spine .p{display:none}.spine{padding:0 14px 0 8px;gap:7px}.spine img{width:26px;height:26px}.spine .t{font-size:min(var(--fs,19px),5.2vw)}}
 .spine .saved{position:absolute;left:-4px;top:-7px;background:#ffc94d;color:#2a1a10;font-size:9px;font-weight:800;padding:2px 6px;border-radius:999px;box-shadow:0 1px 3px rgba(0,0,0,.4);letter-spacing:.04em}
-.spine.out,.fbox.out,.gpill.out{visibility:hidden}
+.spine.out,.gpill.out{visibility:hidden}
 
-/* ---------- wall ledges: open, recent, most played (boxes face-out) ---------- */
+/* ---------- your games: open, last played, favourites as pills on the wall ---------- */
 .ledges{grid-column:1/-1;display:flex;flex-direction:column;gap:14px;min-width:0}
-/* last played + favourites: small pills on the wall, not full ledges */
 .pills{display:flex;flex-wrap:wrap;gap:8px 22px;align-items:center}
 .pgroup{display:flex;align-items:center;gap:6px;min-width:0;flex-wrap:wrap}
 .plbl{font-size:13px;font-weight:700;color:#e3cfae;margin-right:2px}
@@ -76,40 +75,15 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 .gpill img{width:28px;height:28px;border-radius:50%;flex:none;box-shadow:0 0 0 2px rgba(0,0,0,.12)}
 .gpill .pn{font-size:14px;font-weight:800;white-space:nowrap}
 .gpill .pm{font-size:12px;font-weight:700;color:#7a5a32;white-space:nowrap}
+.pgroup.res .gpill .pm{color:#fff;background:#d9482f;padding:2px 7px;border-radius:999px;font-size:11px}
 .gpill:hover{transform:translateY(-2px)}
 .gpill:active{transform:translateY(1px)}
-.gpill:focus-visible{outline:3px solid #ffc94d;outline-offset:3px}
+.gpill:focus-visible,.spine:focus-visible,.pad:focus-visible,.trophy:focus-visible{outline:3px solid #ffc94d;outline-offset:3px}
 @media (max-width:639px){.pills{flex-direction:column;align-items:stretch;gap:8px}.pgroup{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding:2px 0 6px}
   .pgroup::-webkit-scrollbar{display:none}.plbl{flex:none;width:74px;font-size:12px}
   .gpill{flex:none;height:32px;gap:5px;padding:0 10px 0 3px}.gpill img{width:26px;height:26px}.gpill .pn{font-size:13px}
-  .pgroup.fav .gpill .pm{display:none}}
+  .pgroup.fav .gpill .pm,.pgroup.res .gpill .pm{display:none}}
 .ledges[hidden]{display:none}
-.ledge{position:relative;min-width:0}
-.ledge .tag{position:relative;z-index:3;display:inline-block;margin-left:12px;padding:4px 12px 3px;font-family:'Bricolage Grotesque',sans-serif;font-weight:800;font-size:16px;line-height:1.1;color:#2b1d10;
-  background:var(--grain),#f1e2bf;border-radius:2px;transform:rotate(-2deg);box-shadow:0 3px 6px rgba(0,0,0,.45)}
-.ledge .tag:before{content:'';position:absolute;left:50%;top:-5px;width:10px;height:10px;margin-left:-5px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff1c2,#b8913f 70%);box-shadow:0 2px 2px rgba(0,0,0,.45)}
-.ledge .tag small{font-family:"Bricolage Grotesque",sans-serif;font-size:11px;font-weight:800;color:#7a5a32;margin-left:6px}
-.ledge .row{position:relative;z-index:1;display:flex;gap:14px;align-items:flex-end;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x proximity;scrollbar-width:none;
-  padding:16px 14px 0;margin-top:-4px;min-height:142px;overscroll-behavior-x:contain;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent)}
-.ledge .row:has(.none){min-height:0;padding-top:20px}
-.ledge .row::-webkit-scrollbar{display:none}
-.ledge .rail{position:relative;z-index:2;height:16px;margin-top:-9px;border-radius:2px 2px 3px 3px;background:var(--grain),var(--wood);
-  box-shadow:inset 0 2px 0 rgba(255,220,170,.32),inset 0 -3px 0 rgba(0,0,0,.3),0 10px 16px rgba(0,0,0,.5)}
-.ledge .none{align-self:center;max-width:44ch;padding:0 4px 16px;color:#d9c09b;font-size:14px;line-height:1.4}
-.fbox{position:relative;flex:none;width:96px;height:120px;scroll-snap-align:start;border-radius:3px;text-align:left;
-  transform:perspective(600px) rotateX(5deg);transform-origin:50% 100%;transition:transform .18s ease;
-  box-shadow:5px -1px 0 -1px rgba(0,0,0,.45),0 -2px 0 rgba(255,255,255,.1),8px 6px 12px rgba(0,0,0,.5)}
-.fbox .art{position:absolute;inset:0;border-radius:3px;background:var(--grain),var(--art) center/cover no-repeat,var(--bg);box-shadow:inset 0 0 0 3px rgba(255,255,255,.12),inset 0 -40px 30px -20px rgba(0,0,0,.55)}
-.fbox .nm{position:absolute;left:7px;right:7px;bottom:12px;color:#fff;font-weight:800;font-size:15px;line-height:1.02;letter-spacing:-.01em;text-shadow:0 2px 0 rgba(0,0,0,.5);overflow-wrap:anywhere}
-.fbox .stk{position:absolute;z-index:1;white-space:nowrap;font-size:10px;font-weight:800;box-shadow:0 2px 3px rgba(0,0,0,.4)}
-.fbox .stk.go{right:-6px;top:-8px;background:#d9482f;color:#fff;padding:3px 8px;border-radius:999px}
-.fbox .stk.when{left:6px;top:-6px;background:#f3e6c8;color:#4a3216;padding:2px 6px;transform:rotate(-3deg)}
-.fbox .stk.count{right:-7px;top:-9px;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;text-align:center;line-height:1;background:#ffc94d;color:#2a1a10;font-size:9px;transform:rotate(8deg)}
-.fbox .stk.count b{display:block;font-size:15px}
-.fbox:hover{transform:perspective(600px) rotateX(0deg) translateY(-4px)}
-.fbox:active{transform:perspective(600px) rotateX(0deg) translateY(-1px) scale(.98)}
-.fbox:focus-visible,.spine:focus-visible,.pad:focus-visible,.trophy:focus-visible{outline:3px solid #ffc94d;outline-offset:3px}
-@media (max-width:639px){.fbox{width:86px;height:108px}.fbox .nm{font-size:14px}.ledge .row{min-height:130px;gap:12px}}
 
 /* the score pad (Tally) leaning in a cubby */
 .pad{position:relative;align-self:flex-end;width:72%;height:96px;margin:0 6px 2px auto;transform:rotate(-4deg);transform-origin:bottom right;
@@ -203,7 +177,7 @@ footer a{color:#ffe6a6;font-weight:700;text-decoration:none}
 .open-carton .spine{margin-top:8px;--x:0px}
 .open-carton .spine:after{content:'TESTING';position:absolute;right:52px;top:50%;transform:translateY(-50%) rotate(-6deg);background:#fff7d6;color:#7a3a10;font-size:9px;font-weight:800;padding:2px 5px;letter-spacing:.08em}
 .open-carton .hint{color:#f7e2c2;font-size:13px;text-align:center;margin-top:14px}
-@media (prefers-reduced-motion:reduce){.spine,.note,.open-carton,.fbox,.gpill{transition:none}}
+@media (prefers-reduced-motion:reduce){.spine,.note,.open-carton,.gpill{transition:none}}
 </style>
 </head>
 <body>
@@ -388,23 +362,16 @@ function renderLedges() {
   const now = Date.now(), st = P.load();
   const ids = GAMES.map(g => g.id).concat('tally');
   const L = P.ledges(st, ids, GAMES.filter(g => hasSave(g)).map(g => g.id), now);
-  const box = (id, stk) => { const g = byId(id); return `<button class="fbox" data-id="${id}" aria-label="${esc(g.name)}${stk ? ', ' + esc(stk[2]) : ''}" style="--bg:${g.cover || g.bg};--art:url(icons/cover-${id}.svg)"><span class="art"></span><span class="nm">${esc(g.name)}</span>${stk ? `<span class="stk ${stk[0]}">${stk[1]}</span>` : ''}</button>`; };
   const when = id => st[id] && st[id].last ? P.ago(st[id].last, now) : '';
-  const shelves = [
-    ['Open games', 'pick up where you left off', L.open, id => ['go', 'Resume', 'saved game' + (when(id) ? ', ' + when(id).toLowerCase() : '')]],
-  ].filter(s => s[2].length);
-  // Open games stay face-out on a ledge; last played and favourites are small pills under it
-  const openShelf = shelves.find(x => x[0] === 'Open games');
+  // Open games, last played and favourites: small pills on the wall
   const pill = (id, meta) => { const g = byId(id); return `<button class="gpill" data-id="${id}" aria-label="${esc(g.name)}, ${esc(meta)}"><img src="icons/${id}-192.png" alt=""><span class="pn">${esc(g.name)}</span><span class="pm">${esc(meta)}</span></button>`; };
-  const last = L.recent.slice(0, 1), fav = L.most.slice(0, 3);
+  const openG = L.open, last = L.recent.slice(0, 1), fav = L.most.slice(0, 3);
   const plays = id => st[id].n + (st[id].n === 1 ? ' play' : ' plays');
-  const pills = (last.length ? `<div class="pgroup"><span class="plbl">Last played</span>${last.map(id => pill(id, when(id))).join('')}</div>` : '') +
-    (fav.length ? `<div class="pgroup fav"><span class="plbl">Favorites</span>${fav.map(id => pill(id, plays(id))).join('')}</div>` : '');
-  el.hidden = !openShelf && !pills;
-  el.innerHTML = (openShelf ? `<div class="ledge"><span class="tag">${openShelf[0]}<small>${openShelf[1]}</small></span><div class="row">${openShelf[2].map(id => box(id, openShelf[3](id))).join('')}</div><div class="rail"></div></div>` : '') +
-    (pills ? `<div class="pills">${pills}</div>` : '');
+  const group = (cls, label, list, meta) => list.length ? `<div class="pgroup ${cls}"><span class="plbl">${label}</span>${list.map(id => pill(id, meta(id))).join('')}</div>` : '';
+  const pills = group('res', 'Open games', openG, () => 'Resume') + group('last', 'Last played', last, when) + group('fav', 'Favorites', fav, plays);
+  el.hidden = !pills;
+  el.innerHTML = pills ? `<div class="pills">${pills}</div>` : '';
   el.querySelectorAll('.gpill').forEach(b => b.onclick = () => pullOut(byId(b.dataset.id), b));
-  el.querySelectorAll('.fbox').forEach(b => b.onclick = () => pullOut(byId(b.dataset.id), b));
 }
 renderLedges();
 // ---------- trophy shelf (achievements earned in this browser) ----------
