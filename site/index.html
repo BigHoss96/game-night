@@ -68,7 +68,7 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 /* ---------- your games: open, last played, favourites as pills on the wall ---------- */
 .ledges{grid-column:1/-1;display:flex;flex-direction:column;gap:14px;min-width:0}
 .pills{display:flex;flex-wrap:wrap;gap:8px 22px;align-items:center}
-.pgroup{display:flex;align-items:center;gap:6px;min-width:0;flex-wrap:wrap}
+.pgroup{display:flex;align-items:center;gap:6px;min-width:0;max-width:100%;flex-wrap:wrap}
 .plbl{font-size:13px;font-weight:700;color:#e3cfae;margin-right:2px}
 .gpill{display:inline-flex;align-items:center;gap:7px;height:36px;padding:0 12px 0 4px;border-radius:999px;background:var(--grain),#f3e6c8;color:#2b1d10;
   box-shadow:inset 0 1px 0 rgba(255,255,255,.6),0 2px 0 #b99d6e,0 4px 8px rgba(0,0,0,.35);transition:transform .12s;max-width:100%}
@@ -80,7 +80,8 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 .gpill:active{transform:translateY(1px)}
 .gpill:focus-visible,.spine:focus-visible,.pad:focus-visible,.trophy:focus-visible{outline:3px solid #ffc94d;outline-offset:3px}
 @media (max-width:639px){.pills{flex-direction:column;align-items:stretch;gap:8px}.pgroup{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding:2px 0 6px}
-  .pgroup::-webkit-scrollbar{display:none}.plbl{flex:none;width:74px;font-size:12px}
+  .pgroup::-webkit-scrollbar{display:none}
+  .pgroup{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 24px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 24px),transparent);padding-right:24px}.plbl{flex:none;width:74px;font-size:12px}
   .gpill{flex:none;height:32px;gap:5px;padding:0 10px 0 3px}.gpill img{width:26px;height:26px}.gpill .pn{font-size:13px}
   .pgroup.fav .gpill .pm,.pgroup.res .gpill .pm{display:none}}
 .ledges[hidden]{display:none}
