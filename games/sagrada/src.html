@@ -79,6 +79,12 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 @keyframes glow{to{box-shadow:0 0 0 3px #fff,0 0 22px 7px rgba(255,236,170,1)}}
 .cell.mv{cursor:pointer}
 .cell.mv .die{box-shadow:0 0 0 3px #e6b84a,0 3px 5px rgba(0,0,0,.45)}
+/* end-of-game scoring walkthrough: the dice that earn the current goal light up, the rest dim */
+.cell.hl{z-index:1;box-shadow:0 0 0 3px #fff,0 0 16px 5px rgba(255,236,170,.95);transition:box-shadow .2s}
+.cell.hl.bad{box-shadow:0 0 0 3px #ff9a8f,0 0 14px 4px rgba(255,90,80,.75)}
+.cell.dim .die{opacity:.28;filter:grayscale(.6);transition:opacity .25s}
+.frame .nm b.pop{animation:pop .35s ease}
+@keyframes pop{50%{transform:scale(1.35)}}
 .cell .die.new{animation:drop .35s cubic-bezier(.3,1.5,.5,1) both}
 @keyframes drop{from{transform:scale(1.5);opacity:0}to{transform:none;opacity:1}}
 
@@ -128,6 +134,7 @@ const esc = TK.esc, sleep = TK.sleep;
 const SAVE = 'sagrada.save.v1', PREFS = 'sagrada.prefs.v1';
 const CN = SG.COLORS;
 let G = null, view = 0, sel = null, mode = null, waiting = null, runId = 0, fresh = null;
+let scoring = false, hl = null, shown = null;   // scoring walkthrough: highlighted cells {cells:Set, bad} and the running total shown
 const people = () => G.players.filter(p => !p.bot).length;
 const me = () => Math.max(0, G.players.findIndex(p => !p.bot));
 const cur = () => G.players[SG.current(G)];
@@ -162,7 +169,8 @@ function windowHTML(w, dice, opts) {
   opts = opts || {};
   return `<div class="grid">${w.cells.map((c, i) => {
     const d = dice && dice[i];
-    const cls = ['cell', c.color !== null ? 'k' + c.color : '', opts.ok && opts.ok.has(i) ? 'ok' : '', opts.mv && opts.mv.has(i) ? 'mv' : ''].join(' ');
+    const lit = opts.hl && opts.hl.cells.has(i);
+    const cls = ['cell', c.color !== null ? 'k' + c.color : '', opts.ok && opts.ok.has(i) ? 'ok' : '', opts.mv && opts.mv.has(i) ? 'mv' : '', lit ? 'hl' : opts.hl && d ? 'dim' : '', lit && opts.hl.bad ? 'bad' : ''].join(' ');
     const inner = d ? dieHTML(d, fresh === i ? 'new' : '') : c.value !== null ? shadeHTML(c.value) : '';
     return `<div class="${cls}" data-cell="${i}">${inner}</div>`;
   }).join('')}</div>`;
@@ -201,7 +209,7 @@ function render() {
   const pi = G.over ? -1 : SG.current(G);
   $('#rd').textContent = G.over ? 'Final' : `Round ${G.round} of 10`;
   $('#chips').innerHTML = G.players.map((p, i) => `<button class="chip ${i === pi ? 'on' : ''} ${i === view ? 'view' : ''}" data-i="${i}"><span class="n">${esc(p.name)}</span><span class="f">◆ ${p.favor}</span></button>`).join('');
-  document.querySelectorAll('.chip').forEach(c => c.onclick = () => { view = +c.dataset.i; render(); });
+  document.querySelectorAll('.chip').forEach(c => c.onclick = () => { if (scoring) return; view = +c.dataset.i; render(); });
   $('#track').innerHTML = Array.from({ length: 10 }, (_, r) => { const t = G.track[r]; return `<button data-r="${r}" class="${r === G.round - 1 && !G.over ? 'now' : ''}">${t ? t.slice(0, 3).map(d => `<span class="dot" style="background:var(--${CN[d.c]})"></span>`).join('') + (t.length > 3 ? '+' : '') : r + 1}</button>`; }).join('');
   document.querySelectorAll('#track button').forEach(b => b.onclick = () => trackSheet(+b.dataset.r));
   const t = G.turn, mine = myTurn();
@@ -211,7 +219,7 @@ function render() {
   document.querySelectorAll('.tool').forEach(b => b.onclick = () => toolSheet(+b.dataset.ti));
   renderWindow();
   $('#cancel').hidden = !(mine && (sel != null || mode));
-  $('#end').hidden = !mine;
+  $('#end').hidden = !mine && !scoring;
   if (mine) $('#end').textContent = t.placed ? 'End turn' : 'Pass';
 }
 function okCells() {
@@ -228,8 +236,8 @@ function okCells() {
 const canPlaceNow = () => G.turn && G.turn.placed < (G.turn.extra ? 2 : 1);
 function renderWindow() {
   const p = G.players[view], w = p.window, o = okCells();
-  const sc = G.over ? SG.score(G, view).total : null;
-  $('#frame').innerHTML = `<div class="nm">${esc(people() > 1 || p.bot ? p.name + ' — ' : '')}${esc(w.name)}<b>${sc != null ? sc + ' pts' : '◆ ' + p.favor}</b></div>${windowHTML(w, p.dice, o)}`;
+  const sc = shown != null ? shown : G.over ? SG.score(G, view).total : null;
+  $('#frame').innerHTML = `<div class="nm">${esc(people() > 1 || p.bot ? p.name + ' — ' : '')}${esc(w.name)}<b class="${scoring && hl ? 'pop' : ''}">${sc != null ? sc + ' pts' : '◆ ' + p.favor}</b></div>${windowHTML(w, p.dice, Object.assign(o, { hl }))}`;
   document.querySelectorAll('#frame .cell').forEach(c => c.onclick = () => tapCell(+c.dataset.cell, o));
 }
 function status(h) { $('#status').innerHTML = h; }
@@ -338,27 +346,73 @@ async function loop(id) {
   if (id === runId && G && G.over) finish();
 }
 
-function finish() {
-  TK.store.del(SAVE); waiting = null; sel = null; mode = null;
+// again = replaying the walkthrough from the final-score sheet
+async function finish(again) {
+  const id = runId;
+  if (!again) {
+    TK.store.del(SAVE); waiting = null; sel = null; mode = null;
+    const w = SG.winners(G), m = G.players.findIndex(p => !p.bot), sc = G.players.map((_, i) => SG.score(G, i));
+    if (window.GNAch) GNAch.record({ players: G.players.map((p, i) => ({ name: p.name, bot: p.bot, level: p.level, score: sc[i].total })), winners: w.length === 1 ? w : [], facts: m >= 0 ? { empty: sc[m].empty } : {} });
+  }
   render(); $('#end').hidden = true;
-  const w = SG.winners(G), m = G.players.findIndex(p => !p.bot);
+  await scoringPhase(id);
+  if (id !== runId || !G || !G.over) return;
   status('The window is done. Final scores are in.');
-  const sc = G.players.map((_, i) => SG.score(G, i));
-  if (window.GNAch) GNAch.record({ players: G.players.map((p, i) => ({ name: p.name, bot: p.bot, level: p.level, score: sc[i].total })), winners: w.length === 1 ? w : [], facts: m >= 0 ? { empty: sc[m].empty } : {} });
-  if (w.length === 1) TK.banner(people() === 1 && w[0] === m ? 'You win!' : G.players[w[0]].name + ' wins!');
-  if (window.GNMotion && people() === 1 && w.includes(m)) GNMotion.burst(innerWidth / 2, innerHeight * .35, ['#d33b3b', '#f0c22c', '#2fa45b', '#2f6fd0', '#8a48c4'], 110);
-  const ranks = G.players.map((p, i) => ({ p, i, s: sc[i] })).sort((a, b) => b.s.total - a.s.total);
-  setTimeout(() => TK.sheet(`<h2>Final score</h2>${ranks.map((r, k) => `<div class="tk-rank"><span>${k + 1}. ${esc(r.p.name)}<br><small>goals ${r.s.pub.reduce((a, x) => a + x.pts, 0)} · ${CN[r.p.priv]} ${r.s.priv} · tokens ${r.s.favor} · empty −${r.s.empty}</small></span><span>${r.s.total}</span></div>`).join('')}
-    <button class="tk-big" id="again">Play again</button><button class="tk-ghost" id="see">See the windows</button><button class="tk-ghost" id="home">Main menu</button>`, s => {
+  const w = SG.winners(G), m = G.players.findIndex(p => !p.bot);
+  if (!again) {
+    if (w.length === 1) TK.banner(people() === 1 && w[0] === m ? 'You win!' : G.players[w[0]].name + ' wins!');
+    if (window.GNMotion && people() === 1 && w.includes(m)) GNMotion.burst(innerWidth / 2, innerHeight * .35, ['#d33b3b', '#f0c22c', '#2fa45b', '#2f6fd0', '#8a48c4'], 110);
+  }
+  setTimeout(() => { if (id === runId) finalSheet(); }, again ? 300 : 1400);
+}
+// Score each window step by step (#58): each goal lights up the dice that earned it, with the sum, and the total counts up
+let skipNow = null;
+const pause = ms => new Promise(r => { const t = setTimeout(r, ms); skipNow = () => { clearTimeout(t); r(); }; });
+const signed = n => (n < 0 ? '−' : '+') + Math.abs(n);
+async function scoringPhase(id) {
+  const btn = $('#end'), endClick = btn.onclick;
+  let skipped = false;
+  const stop = () => skipped || id !== runId;
+  scoring = true;
+  btn.onclick = () => { skipped = true; if (skipNow) skipNow(); };
+  const order = G.players.map((_, k) => (me() + k) % G.players.length);
+  for (const pi of order) {
+    if (stop()) break;
+    const p = G.players[pi], b = SG.scoreBreakdown(G, pi);
+    view = pi; hl = null; shown = 0; render(); btn.textContent = 'Skip ▸';
+    status(`Scoring ${people() === 1 && pi === me() ? 'your' : esc(p.name) + '’s'} window…`);
+    await pause(1100);
+    for (const st of b.steps) {
+      if (stop()) break;
+      hl = { cells: new Set(st.cells), bad: st.kind === 'empty', goal: st.id };
+      shown += st.pts; render();
+      status(`<b>${esc(st.name)}</b>: ${esc(st.detail)} = <b>${signed(st.pts)}</b>`);
+      await pause(st.pts || st.cells.length ? 1900 : 1100);
+    }
+    if (stop()) break;
+    hl = null; render();
+    status(`<b>${esc(p.name)}</b> scores <b>${b.total}</b>.`);
+    await pause(1300);
+  }
+  scoring = false; hl = null; shown = null; skipNow = null;
+  if (id !== runId) return;
+  btn.onclick = endClick; view = me(); render(); btn.hidden = true;
+}
+function finalSheet() {
+  const ranks = G.players.map((p, i) => ({ p, i, b: SG.scoreBreakdown(G, i) })).sort((a, b) => b.b.total - a.b.total);
+  const label = (st, p) => st.kind === 'public' ? st.name : st.kind === 'priv' ? CN[p.priv] : st.kind === 'favor' ? 'tokens' : 'empty';
+  TK.sheet(`<h2>Final score</h2>${ranks.map((r, k) => `<div class="tk-rank"><span>${k + 1}. ${esc(r.p.name)}<br><small>${r.b.steps.map(st => `${esc(label(st, r.p))} ${signed(st.pts)}`).join(' · ')}</small></span><span>${r.b.total}</span></div>`).join('')}
+    <button class="tk-big" id="again">Play again</button><button class="tk-ghost" id="replay">Show scoring again</button><button class="tk-ghost" id="see">See the windows</button><button class="tk-ghost" id="home">Main menu</button>`, s => {
     s.querySelector('#again').onclick = () => { s.remove(); G = SG.newGame(TK.nameBots(G.players.map(p => ({ name: p.name, bot: p.bot, level: p.level })))); begin(); };
+    s.querySelector('#replay').onclick = () => { s.remove(); finish(true); };
     s.querySelector('#see').onclick = () => s.remove();
     s.querySelector('#home').onclick = () => { s.remove(); setup(); };
-  }), 1400);
+  });
 }
 
 function goals() {
   const p = G.players[me()];
-  TK.sheet(`<h2>Goals</h2>${G.publics.map(id => { const o = SG.PUBLIC[id]; return `<div class="obj"><em>${id === 'diagonals' ? '1 each' : o.pts + ' each'}</em><b>${esc(o.name)}</b><span>${esc(o.text)}${/Variety/.test(o.name) && /^(row|col)/.test(id) ? ' (full lines only)' : ''}</span></div>`; }).join('')}
+  TK.sheet(`<h2>Goals</h2>${G.publics.map(id => { const o = SG.PUBLIC[id]; return `<div class="obj"><em>${id === 'diagonals' ? '1 each' : o.pts + ' each'}</em><b>${esc(o.name)}</b><span>${esc(o.text)}${SG.isLine(id) ? ' (full lines only)' : ''}</span></div>`; }).join('')}
     ${people() === 1 ? `<div class="obj"><b>Your secret color: ${sw(p.priv)} ${CN[p.priv]}</b><span>Score the pips on every ${CN[p.priv]} die in your window.</span></div>` : ''}
     <div class="obj"><b>Also</b><span>+1 per favor token left, −1 per empty space.</span></div><button class="tk-ghost" id="close">Close</button>`, s => { s.querySelector('#close').onclick = () => s.remove(); });
 }

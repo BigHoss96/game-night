@@ -67,6 +67,8 @@ const PUBLIC = {
   colors: { name: 'Color Variety', text: 'Sets of one of each color', pts: 4 },
   diagonals: { name: 'Color Diagonals', text: 'Dice touching a same-colored die diagonally: 1 point each', pts: 1 },
 };
+// the four row/column variety goals (not 'colors', which only starts with "col")
+const isLine = id => /^(row|col)(Color|Shade)$/.test(id);
 function publicScore(id, dice) {
   const line = (idx, key) => { const d = idx.map(i => dice[i]); return d.every(Boolean) && new Set(d.map(x => x[key])).size === d.length; };
   const rowsI = [0, 1, 2, 3].map(r => [0, 1, 2, 3, 4].map(c => at(r, c))), colsI = [0, 1, 2, 3, 4].map(c => [0, 1, 2, 3].map(r => at(r, c)));
@@ -240,6 +242,44 @@ function score(g, pi) {
   const total = pub.reduce((a, x) => a + x.pts, 0) + priv + p.favor - empty;
   return { pub, priv, favor: p.favor, empty, total };
 }
+// The same score, step by step, for the end-of-game scoring walkthrough. Each step says which window cells
+// earned it: [{kind:'public'|'priv'|'favor'|'empty', id?, name, pts, cells:[cell indexes], detail}]; the steps add up to score().total.
+function scoreBreakdown(g, pi) {
+  const p = g.players[pi], dice = p.dice, P = id => PUBLIC[id].pts;
+  const rowsI = [0, 1, 2, 3].map(r => [0, 1, 2, 3, 4].map(c => at(r, c))), colsI = [0, 1, 2, 3, 4].map(c => [0, 1, 2, 3].map(r => at(r, c)));
+  const fullNoRepeat = (idx, key) => idx.every(i => dice[i]) && new Set(idx.map(i => dice[i][key])).size === idx.length;
+  const plural = (n, one, many) => n + ' ' + (n === 1 ? one : many);
+  // n sets of the given values (or colours): take the first n dice of each kind
+  const sets = (kinds, key) => {
+    const by = kinds.map(k => dice.map((d, i) => d && d[key] === k ? i : -1).filter(i => i >= 0));
+    const n = Math.min(...by.map(x => x.length));
+    return { n, cells: [].concat(...by.map(x => x.slice(0, n))) };
+  };
+  const steps = g.publics.map(id => {
+    const name = PUBLIC[id].name;
+    let cells = [], detail = '';
+    if (isLine(id)) {
+      const lines = (/^row/.test(id) ? rowsI : colsI).filter(x => fullNoRepeat(x, /Color/.test(name) ? 'c' : 'v'));
+      cells = [].concat(...lines);
+      detail = `${plural(lines.length, /^row/.test(id) ? 'row' : 'column', /^row/.test(id) ? 'rows' : 'columns')} × ${P(id)}`;
+    } else if (id === 'diagonals') {
+      cells = [...Array(20).keys()].filter(i => { if (!dice[i]) return false; const [r, c] = rc(i); return [[r - 1, c - 1], [r - 1, c + 1], [r + 1, c - 1], [r + 1, c + 1]].some(([a, b]) => a >= 0 && a < ROWS && b >= 0 && b < COLS && dice[at(a, b)] && dice[at(a, b)].c === dice[i].c); });
+      detail = `${plural(cells.length, 'die', 'dice')} × 1`;
+    } else {
+      const kinds = { light: [1, 2], medium: [3, 4], deep: [5, 6], shades: [1, 2, 3, 4, 5, 6], colors: [0, 1, 2, 3, 4] }[id];
+      const s = sets(kinds, id === 'colors' ? 'c' : 'v');
+      cells = s.cells; detail = `${plural(s.n, 'set', 'sets')} × ${P(id)}`;
+    }
+    return { kind: 'public', id, name, pts: publicScore(id, dice), cells, detail };
+  });
+  const privCells = [...Array(20).keys()].filter(i => dice[i] && dice[i].c === p.priv);
+  steps.push({ kind: 'priv', name: `Secret color: ${COLORS[p.priv]}`, pts: privCells.reduce((a, i) => a + dice[i].v, 0), cells: privCells,
+    detail: privCells.length ? privCells.map(i => dice[i].v).join(' + ') : `no ${COLORS[p.priv]} dice` });
+  steps.push({ kind: 'favor', name: 'Favor tokens left', pts: p.favor, cells: [], detail: `${plural(p.favor, 'token', 'tokens')} × 1` });
+  const emptyCells = [...Array(20).keys()].filter(i => !dice[i]);
+  steps.push({ kind: 'empty', name: 'Empty spaces', pts: -emptyCells.length, cells: emptyCells, detail: emptyCells.length ? `${plural(emptyCells.length, 'space', 'spaces')} × −1` : 'none: a full window!' });
+  return { steps, total: steps.reduce((a, s) => a + s.pts, 0) };
+}
 // Ties: private objective, then favour tokens left, then whoever went last in the final round
 function winners(g) {
   const key = i => { const s = score(g, i); return s.total * 1e4 + s.priv * 100 + s.favor; };
@@ -279,7 +319,7 @@ function judge(g, pi, d, i) {
   // partial progress toward line objectives: a row/column that still has no repeats is worth a bit
   for (const id of g.publics) {
     const key = /Color/.test(PUBLIC[id].name) ? 'c' : 'v';
-    if (/^row/.test(id) || /^col/.test(id)) {
+    if (isLine(id)) {
       const lines = /^row/.test(id) ? [[0, 1, 2, 3, 4].map(c => at(rc(i)[0], c))] : [[0, 1, 2, 3].map(r => at(r, rc(i)[1]))];
       for (const ln of lines) { const ds = ln.map(j => dice[j]).filter(Boolean); if (new Set(ds.map(x => x[key])).size === ds.length) v += PUBLIC[id].pts * 0.12 * ds.length / ln.length; else v -= PUBLIC[id].pts * 0.15; }
     }
@@ -326,7 +366,7 @@ function botWindow(g, pi, rngIn) {
   return k >= 0 ? k : 0;
 }
 
-const api = { COLORS, ROWS, COLS, ROUNDS, PUBLIC, TOOLS, LEVELS, ORTH, NEAR, EDGE, makeWindow, windowChoices, newGame, chooseWindow, canPlace, legalCells, place, canUseTool, useTool, toolCost, pass, current, secondTurn, score, winners, publicScore, botTurn, botWindow, judge, mk };
+const api = { COLORS, ROWS, COLS, ROUNDS, PUBLIC, TOOLS, LEVELS, isLine, ORTH, NEAR, EDGE, makeWindow, windowChoices, newGame, chooseWindow, canPlace, legalCells, place, canUseTool, useTool, toolCost, pass, current, secondTurn, score, scoreBreakdown, winners, publicScore, botTurn, botWindow, judge, mk };
 if (typeof module !== 'undefined' && module.exports) module.exports = api;
 root.SG = api;
 })(typeof window !== 'undefined' ? window : globalThis);

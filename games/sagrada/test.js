@@ -65,7 +65,22 @@ for (let s = 1; s < 60; s++) {
 // scoring
 { const g = S.newGame(P(2), { seed: 3 }); g.players.forEach(p => { p.window = blank(); p.favor = 2; }); g.publics = ['light', 'medium', 'deep'];
   const p = g.players[0]; p.priv = 0; p.dice[0] = { c: 0, v: 5 }; p.dice[1] = { c: 1, v: 1 }; p.dice[5] = { c: 0, v: 2 };
-  const s = S.score(g, 0); assert.strictEqual(s.priv, 7); assert.strictEqual(s.empty, 17); assert.strictEqual(s.total, 2 + 0 + 0 + 7 + 2 - 17); }
+  const s = S.score(g, 0); assert.strictEqual(s.priv, 7); assert.strictEqual(s.empty, 17); assert.strictEqual(s.total, 2 + 0 + 0 + 7 + 2 - 17);
+  // the scoring walkthrough (#58) explains the same total, showing which dice earned each part
+  const b = S.scoreBreakdown(g, 0);
+  assert.strictEqual(b.total, s.total);
+  assert.deepStrictEqual(b.steps.map(x => x.kind), ['public', 'public', 'public', 'priv', 'favor', 'empty']);
+  assert.deepStrictEqual(b.steps[0], { kind: 'public', id: 'light', name: 'Light Shades', pts: 2, cells: [1, 5], detail: '1 set × 2' });
+  assert.strictEqual(b.steps[1].detail, '0 sets × 2'); assert.deepStrictEqual(b.steps[1].cells, []);
+  assert.deepStrictEqual(b.steps[3].cells, [0, 5]); assert.strictEqual(b.steps[3].detail, '5 + 2');
+  assert.strictEqual(b.steps[5].pts, -17); assert.strictEqual(b.steps[5].cells.length, 17); }
+// walkthrough lines: highlighted dice for row/column variety are the full lines; colour sets take one of each colour
+{ const g = S.newGame(P(2), { seed: 3 }); g.players.forEach(p => { p.window = blank(); p.favor = 0; }); g.publics = ['rowColor', 'colors', 'diagonals'];
+  const p = g.players[0]; [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5]].forEach(([c, v], k) => { p.dice[at(0, k)] = { c, v }; }); p.dice[at(1, 1)] = { c: 0, v: 6 };
+  const b = S.scoreBreakdown(g, 0);
+  assert.deepStrictEqual(b.steps[0].cells, [0, 1, 2, 3, 4]); assert.strictEqual(b.steps[0].detail, '1 row × 6');
+  assert.strictEqual(b.steps[1].cells.length, 5); assert.strictEqual(b.steps[1].pts, 4);
+  assert.deepStrictEqual(b.steps[2].cells.sort((x, y) => x - y), [0, 6]); assert.strictEqual(b.steps[2].detail, '2 dice × 1'); }
 
 // self-play
 function play(lv, seed) {
@@ -85,7 +100,9 @@ for (let s = 0; s < N; s++) {
   const lv = [['hard', 'easy', 'normal'], ['normal', 'hard', 'easy'], ['easy', 'normal', 'hard']][s % 3];
   const g = play(lv, 700 + s);
   S.winners(g).forEach(i => { wins[lv[i]] = (wins[lv[i]] || 0) + 1; });
-  g.players.forEach((p, i) => { const sc = S.score(g, i); avg[lv[i]] = (avg[lv[i]] || 0) + sc.total; empty[lv[i]] = (empty[lv[i]] || 0) + sc.empty; n[lv[i]] = (n[lv[i]] || 0) + 1; });
+  g.players.forEach((p, i) => { const sc = S.score(g, i);
+    const bd = S.scoreBreakdown(g, i); assert.strictEqual(bd.total, sc.total, 'walkthrough adds up to the score');
+    bd.steps.forEach(st => { if (st.kind === 'public') assert.strictEqual(st.pts, S.publicScore(st.id, p.dice)); }); avg[lv[i]] = (avg[lv[i]] || 0) + sc.total; empty[lv[i]] = (empty[lv[i]] || 0) + sc.empty; n[lv[i]] = (n[lv[i]] || 0) + 1; });
 }
 Object.keys(avg).forEach(k => { avg[k] = Math.round(avg[k] / n[k]); empty[k] = +(empty[k] / n[k]).toFixed(1); });
 console.log(`sagrada: ${N} games, avg score ${JSON.stringify(avg)}, empty spaces ${JSON.stringify(empty)}, wins ${JSON.stringify(wins)}`);
