@@ -11,7 +11,14 @@
 :root{--tk-bg:#16121d;--tk-panel:#f6f1e7;--tk-ink:#231d2b;--tk-mute:#6e6678;--tk-line:#e2dbcd;--tk-accent:#c9962e;--tk-accent-ink:#1d1606;
   --red:#d33b3b;--yellow:#f0c22c;--green:#2fa45b;--blue:#2f6fd0;--purple:#8a48c4;--lead:#1a161f;--cell:56px;--die:40px}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html{background:radial-gradient(110% 70% at 50% 0%,#3a2c4a,#16121d 62%,#0e0b13) fixed #0e0b13}
+/* the nave: a dark cathedral, tall lancet windows glowing faintly above, coloured light falling across the floor */
+html{background:
+  radial-gradient(70% 38% at 50% -6%,rgba(150,105,210,.32),transparent 72%),
+  linear-gradient(104deg,transparent 30%,rgba(240,194,44,.05) 37%,transparent 44%),
+  linear-gradient(78deg,transparent 52%,rgba(47,111,208,.07) 58%,transparent 64%),
+  linear-gradient(96deg,transparent 64%,rgba(211,59,59,.05) 69%,transparent 74%),
+  url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='96' height='420'><defs><linearGradient id='g' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='%23b48be0' stop-opacity='.13'/><stop offset='.55' stop-color='%23b48be0' stop-opacity='.05'/><stop offset='1' stop-color='%23b48be0' stop-opacity='0'/></linearGradient></defs><path d='M30 420V96Q30 46 48 20Q66 46 66 96V420Z' fill='url(%23g)'/><path d='M48 20V420M30 150H66M30 250H66' stroke='%230a0810' stroke-opacity='.5' stroke-width='2'/></svg>") center top/96px 420px repeat-x,
+  radial-gradient(120% 80% at 50% 0%,#241b30,#110d17 60%,#08060b) fixed #08060b}
 html,body{margin:0;min-height:100%;color:#f3ecdf;font-family:Lato,system-ui,sans-serif}
 body{padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
 button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
@@ -66,7 +73,17 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 .act[hidden]{display:none}
 
 /* the window: lead lines between glowing glass */
-.frame{align-self:center;padding:10px 10px 12px;border-radius:calc(var(--cell) * 2.6) calc(var(--cell) * 2.6) 10px 10px;background:linear-gradient(#2a2232,#1a1520);box-shadow:0 14px 30px rgba(0,0,0,.6),inset 0 0 0 2px #3c3248;position:relative}
+.frame{--arch:calc(var(--cell) * 1.15);align-self:center;margin-top:var(--arch);padding:6px 10px 12px;border-radius:0 0 10px 10px;background:linear-gradient(#2a2232,#1a1520);position:relative;
+  box-shadow:0 14px 30px rgba(0,0,0,.6),inset 0 0 0 2px #3c3248,inset 0 0 0 5px #1d1824,inset 0 0 0 6px rgba(201,150,46,.5)}
+/* a pointed gothic arch on top of the frame, with a gold hairline */
+.frame::before{content:'';position:absolute;left:0;right:0;bottom:calc(100% - 1px);height:var(--arch);pointer-events:none;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 40' preserveAspectRatio='none'%3E%3Cdefs%3E%3ClinearGradient id='s' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23302639'/%3E%3Cstop offset='1' stop-color='%232a2232'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M0 40V30C0 16 38 9 50 0C62 9 100 16 100 30V40Z' fill='url(%23s)'/%3E%3Cpath d='M1 40V30C1 17 38 10 50 1C62 10 99 17 99 30V40' fill='none' stroke='%233c3248' stroke-width='2' vector-effect='non-scaling-stroke'/%3E%3Cpath d='M4.5 40V31C4.5 20 39 14 50 6C61 14 95.5 20 95.5 31V40' fill='none' stroke='%23c9962e' stroke-opacity='.55' stroke-width='1' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E") center bottom/100% 100% no-repeat}
+/* the rose window in the arch: five glass colours between lead spokes, lit from behind */
+.frame::after{content:'';position:absolute;left:50%;bottom:calc(100% + var(--arch) * .12);width:calc(var(--arch) * .62);aspect-ratio:1;transform:translateX(-50%);border-radius:50%;pointer-events:none;opacity:.92;
+  background:radial-gradient(circle,#fff3c4 0 13%,#1a161f 14% 19%,transparent 20%),repeating-conic-gradient(from 18deg,#1a161f 0 5deg,transparent 5deg 36deg),
+    radial-gradient(circle,transparent 52%,#1a161f 53% 57%,transparent 58%),
+    conic-gradient(from 18deg,var(--red) 0 36deg,var(--yellow) 0 72deg,var(--green) 0 108deg,var(--blue) 0 144deg,var(--purple) 0 180deg,var(--red) 0 216deg,var(--yellow) 0 252deg,var(--green) 0 288deg,var(--blue) 0 324deg,var(--purple) 0);
+  box-shadow:0 0 0 2px #1a161f,0 0 0 3.5px rgba(201,150,46,.7),0 0 18px 4px rgba(240,194,44,.25)}
 .frame .nm{text-align:center;font-family:Cinzel,serif;font-size:13px;color:#cdbfdc;margin:6px 0 6px;letter-spacing:.04em}
 .frame .nm b{color:#f2d27c;margin-left:6px;font-family:Lato,sans-serif;font-size:12px}
 .grid{display:grid;grid-template-columns:repeat(5,var(--cell));grid-auto-rows:var(--cell);gap:4px;padding:4px;background:var(--lead);border-radius:6px}
@@ -90,8 +107,14 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 .cell.dim .die{opacity:.28;filter:grayscale(.6);transition:opacity .25s}
 .frame .nm b.pop{animation:pop .35s ease}
 @keyframes pop{50%{transform:scale(1.35)}}
-.cell .die.new{animation:drop .35s cubic-bezier(.3,1.5,.5,1) both}
-@keyframes drop{from{transform:scale(1.5);opacity:0}to{transform:none;opacity:1}}
+/* a die landing: it drops in, flashes as the light catches it, and a ring of its colour spreads across the glass */
+.cell .die.new{animation:drop .45s cubic-bezier(.3,1.5,.5,1) both,glint .7s ease-out .25s both}
+@keyframes drop{from{transform:translateY(-14px) scale(1.6);opacity:0}to{transform:none;opacity:1}}
+@keyframes glint{0%{filter:brightness(1.9) saturate(1.3)}100%{filter:none}}
+.cell.land::after{content:'';position:absolute;inset:-4px;border-radius:6px;pointer-events:none;z-index:2;animation:ring .8s ease-out .2s both;
+  box-shadow:0 0 0 2px color-mix(in srgb,var(--dc) 60%,#fff),0 0 18px 6px color-mix(in srgb,var(--dc) 70%,transparent)}
+@keyframes ring{from{opacity:1;transform:scale(.85)}to{opacity:0;transform:scale(1.45)}}
+@media (prefers-reduced-motion:reduce){.cell .die.new,.cell.land::after{animation:none}.cell.land::after{display:none}}
 
 /* window choice */
 .wchoose{display:grid;grid-template-columns:1fr 1fr;gap:12px;max-width:560px;margin:0 auto;padding:14px 12px}
@@ -121,6 +144,11 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 .tk-rank small{color:var(--tk-mute);font-weight:600;font-size:12px}
 .trk{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
 .trk .die{--die:34px}
+/* phone layout: round track, then the window, with the status bar and draft pool right under it
+   (draft, then place, without reaching across the screen), then tools and goals */
+html:not(.gn-desktop) #track{order:1}html:not(.gn-desktop) #frame{order:2}html:not(.gn-desktop) .bar{order:3}
+html:not(.gn-desktop) #pool{order:4}html:not(.gn-desktop) #tools{order:5}html:not(.gn-desktop) #goalbar{order:6}
+@media (max-height:740px){html.gn-mobile .frame{--arch:calc(var(--cell) * .8)}}
 @media (max-width:370px){:root{--cell:50px;--die:36px}}
 @media (max-height:720px){html.gn-mobile{--cell:50px;--die:36px}}
 html.gn-desktop{--cell:68px;--die:46px}
@@ -149,6 +177,8 @@ const esc = TK.esc, sleep = TK.sleep;
 const SAVE = 'sagrada.save.v1', PREFS = 'sagrada.prefs.v1';
 const CN = SG.COLORS;
 let G = null, view = 0, sel = null, mode = null, waiting = null, runId = 0, fresh = null;
+let freshAt = 0;   // when the last die landed: renders in the next moment keep its landing animation, later ones don't replay it
+const landed = i => fresh === i && performance.now() - freshAt < 150;
 let scoring = false, hl = null, shown = null;   // scoring walkthrough: highlighted cells {cells:Set, bad} and the running total shown
 const people = () => G.players.filter(p => !p.bot).length;
 const me = () => Math.max(0, G.players.findIndex(p => !p.bot));
@@ -185,9 +215,9 @@ function windowHTML(w, dice, opts) {
   return `<div class="grid">${w.cells.map((c, i) => {
     const d = dice && dice[i];
     const lit = opts.hl && opts.hl.cells.has(i);
-    const cls = ['cell', d ? 'has' : '', c.color !== null ? 'k' + c.color : '', opts.ok && opts.ok.has(i) ? 'ok' : '', opts.mv && opts.mv.has(i) ? 'mv' : '', lit ? 'hl' : opts.hl && d ? 'dim' : '', lit && opts.hl.bad ? 'bad' : ''].join(' ');
-    const inner = d ? dieHTML(d, fresh === i ? 'new' : '') : c.value !== null ? shadeHTML(c.value) : '';
-    return `<div class="${cls}" data-cell="${i}">${inner}</div>`;
+    const cls = ['cell', d ? 'has' : '', d && landed(i) ? 'land' : '', c.color !== null ? 'k' + c.color : '', opts.ok && opts.ok.has(i) ? 'ok' : '', opts.mv && opts.mv.has(i) ? 'mv' : '', lit ? 'hl' : opts.hl && d ? 'dim' : '', lit && opts.hl.bad ? 'bad' : ''].join(' ');
+    const inner = d ? dieHTML(d, landed(i) ? 'new' : '') : c.value !== null ? shadeHTML(c.value) : '';
+    return `<div class="${cls}" data-cell="${i}"${d && landed(i) ? ` style="--dc:var(--${CN[d.c]})"` : ''}>${inner}</div>`;
   }).join('')}</div>`;
 }
 function chooseScreen(pi, done) {
@@ -334,7 +364,7 @@ function trackSheet(only, picking) {
 // ---------------- the turn loop ----------------
 function apply(a) {
   const pi = SG.current(G), p = G.players[pi];
-  if (a.type === 'place') { const d = G.pool[a.k]; SG.place(G, a.k, a.i); fresh = a.i; return `placed ${CN[d.c]} ${d.v}`; }
+  if (a.type === 'place') { const d = G.pool[a.k]; SG.place(G, a.k, a.i); fresh = a.i; freshAt = performance.now(); return `placed ${CN[d.c]} ${d.v}`; }
   const id = G.tools[a.ti].id; SG.useTool(G, a.ti, a.args);
   if (a.args && a.args.die != null) sel = a.args.die;
   if (id === 'hammer' || id === 'running' || id === 'eglomise' || id === 'copper') sel = null;
@@ -369,7 +399,7 @@ async function loop(id) {
       if (!alive()) return;
       if (a === 'end') break;
       try { apply(a); } catch (e) { TK.toast(e.message); }
-      save(); render(); fresh = null;
+      save(); render();
     }
     if (!alive()) return;
     const was = G.round;
