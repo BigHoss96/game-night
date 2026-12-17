@@ -30,10 +30,15 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 
 /* dice: glass cubes with pips */
 .die{width:var(--die);height:var(--die);border-radius:calc(var(--die) * .18);display:inline-grid;grid-template:repeat(3,1fr)/repeat(3,1fr);padding:calc(var(--die) * .13);flex:none;position:relative;
-  background:radial-gradient(circle at 30% 22%,rgba(255,255,255,.55),transparent 45%),var(--dc);box-shadow:inset 0 -3px 0 rgba(0,0,0,.25),inset 0 0 0 1px rgba(255,255,255,.3),0 3px 5px rgba(0,0,0,.45)}
-.die i{width:68%;height:68%;margin:auto;border-radius:50%;background:#fff;box-shadow:inset 0 1px 1px rgba(0,0,0,.35);visibility:hidden}
+  /* stained glass: saturated see-through colour, lit from behind (bright centre, deeper rim), a sheen across the face and a soft halo */
+  background:linear-gradient(140deg,rgba(255,255,255,.42) 0,rgba(255,255,255,.06) 38%,transparent 55%,rgba(255,255,255,.1) 80%,transparent),
+    radial-gradient(circle at 50% 48%,color-mix(in srgb,color-mix(in srgb,var(--dc) 78%,#fff) 82%,transparent),color-mix(in srgb,var(--dc) 80%,transparent) 62%,color-mix(in srgb,color-mix(in srgb,var(--dc) 72%,#000) 88%,transparent));
+  box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--dc) 50%,#fff),inset 0 0 calc(var(--die) * .22) rgba(255,255,255,.22),0 0 calc(var(--die) * .3) color-mix(in srgb,var(--dc) 55%,transparent),0 3px 5px rgba(0,0,0,.35)}
+.die i{width:68%;height:68%;margin:auto;border-radius:50%;background:rgba(255,255,255,.95);box-shadow:0 0 4px rgba(255,255,255,.7),inset 0 1px 1px rgba(0,0,0,.3);visibility:hidden}
 .die.c0{--dc:var(--red)}.die.c1{--dc:var(--yellow)}.die.c2{--dc:var(--green)}.die.c3{--dc:var(--blue)}.die.c4{--dc:var(--purple)}
-.die.c1 i{background:#3a2a00}
+.die.c1 i{background:#4a3500;box-shadow:inset 0 1px 1px rgba(0,0,0,.3)}
+/* glass needs light behind it: a filled space glows instead of showing the paper pattern */
+.cell.has{background:radial-gradient(circle at 50% 45%,#fffaf0,#efe6d2 75%)}
 .die.v1 i:nth-child(5),.die.v2 i:nth-child(3),.die.v2 i:nth-child(7),.die.v3 i:nth-child(3),.die.v3 i:nth-child(5),.die.v3 i:nth-child(7),
 .die.v4 i:nth-child(1),.die.v4 i:nth-child(3),.die.v4 i:nth-child(7),.die.v4 i:nth-child(9),.die.v5 i:nth-child(1),.die.v5 i:nth-child(3),.die.v5 i:nth-child(5),.die.v5 i:nth-child(7),.die.v5 i:nth-child(9),
 .die.v6 i:nth-child(1),.die.v6 i:nth-child(3),.die.v6 i:nth-child(4),.die.v6 i:nth-child(6),.die.v6 i:nth-child(7),.die.v6 i:nth-child(9){visibility:visible}
@@ -104,6 +109,15 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 .obj{border-radius:10px;background:#efe7d6;padding:8px 10px;margin:6px 0}
 .obj b{display:block}.obj span{font-size:13px;color:var(--tk-mute)}
 .obj em{float:right;font-style:normal;font-weight:900;color:#8a6a1e}
+/* goals strip: always on screen under the window (#57); live points for the window you're looking at */
+.goalbar{display:grid;grid-template-columns:repeat(var(--gn,3),1fr);gap:6px;align-self:stretch}
+.gl{display:flex;flex-direction:column;gap:2px;min-width:0;padding:6px 7px;border-radius:10px;text-align:left;background:rgba(255,255,255,.07);box-shadow:inset 0 0 0 1px rgba(255,255,255,.1)}
+.gl b{font-size:11.5px;line-height:1.15;color:#f3ecdf}
+.gl span{font-size:11px;line-height:1.2;color:#b9aec8}
+.gl em{margin-top:auto;padding-top:2px;font-style:normal;font-size:11px;font-weight:900;color:#f2d27c;white-space:nowrap}
+.gl.sec{background:color-mix(in srgb,var(--pc) 22%,rgba(255,255,255,.05));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--pc) 60%,transparent)}
+@media (max-height:740px){html.gn-mobile .gl span{display:none}html.gn-mobile .wrap{gap:6px}}
+.gl.on{box-shadow:0 0 0 2px #fff,0 0 12px 3px rgba(255,236,170,.7)}
 .tk-rank small{color:var(--tk-mute);font-weight:600;font-size:12px}
 .trk{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
 .trk .die{--die:34px}
@@ -115,6 +129,7 @@ html.gn-desktop .wrap>.top,html.gn-desktop .wrap>.chips{grid-column:1/-1}
 html.gn-desktop .left{grid-column:1;display:flex;flex-direction:column;gap:10px}
 html.gn-desktop .frame{grid-column:2;grid-row:3;justify-self:center}
 html.gn-desktop .left{grid-row:3}
+html.gn-desktop .goalbar{grid-column:2;grid-row:4}
 .left{display:contents}
 html.gn-desktop .left{display:flex}
 </style>
@@ -170,7 +185,7 @@ function windowHTML(w, dice, opts) {
   return `<div class="grid">${w.cells.map((c, i) => {
     const d = dice && dice[i];
     const lit = opts.hl && opts.hl.cells.has(i);
-    const cls = ['cell', c.color !== null ? 'k' + c.color : '', opts.ok && opts.ok.has(i) ? 'ok' : '', opts.mv && opts.mv.has(i) ? 'mv' : '', lit ? 'hl' : opts.hl && d ? 'dim' : '', lit && opts.hl.bad ? 'bad' : ''].join(' ');
+    const cls = ['cell', d ? 'has' : '', c.color !== null ? 'k' + c.color : '', opts.ok && opts.ok.has(i) ? 'ok' : '', opts.mv && opts.mv.has(i) ? 'mv' : '', lit ? 'hl' : opts.hl && d ? 'dim' : '', lit && opts.hl.bad ? 'bad' : ''].join(' ');
     const inner = d ? dieHTML(d, fresh === i ? 'new' : '') : c.value !== null ? shadeHTML(c.value) : '';
     return `<div class="${cls}" data-cell="${i}">${inner}</div>`;
   }).join('')}</div>`;
@@ -196,7 +211,8 @@ function start() {
       <div class="tools" id="tools"></div>
       <div class="bar"><div class="status" id="status"></div><button class="act ghost" id="cancel" hidden>Cancel</button><button class="act" id="end" hidden>End turn</button></div>
     </div>
-    <div class="frame" id="frame"></div></div>`;
+    <div class="frame" id="frame"></div>
+    <div class="goalbar" id="goalbar" aria-label="Goals"></div></div>`;
   $('#menu').onclick = menu; $('#obj').onclick = goals;
   $('#cancel').onclick = () => { sel = null; mode = null; render(); prompt(); };
   $('#end').onclick = () => { if (waiting) { const w = waiting; waiting = null; w('end'); } };
@@ -218,6 +234,7 @@ function render() {
   $('#tools').innerHTML = G.tools.map((tl, ti) => `<button class="tool ${mine && SG.canUseTool(G, ti) ? '' : 'no'} ${mode && mode.ti === ti ? 'act' : ''}" data-ti="${ti}">${esc(SG.TOOLS[tl.id].name)}<small>◆${SG.toolCost(G, ti)}</small></button>`).join('');
   document.querySelectorAll('.tool').forEach(b => b.onclick = () => toolSheet(+b.dataset.ti));
   renderWindow();
+  renderGoals();
   $('#cancel').hidden = !(mine && (sel != null || mode));
   $('#end').hidden = !mine && !scoring;
   if (mine) $('#end').textContent = t.placed ? 'End turn' : 'Pass';
@@ -239,6 +256,23 @@ function renderWindow() {
   const sc = shown != null ? shown : G.over ? SG.score(G, view).total : null;
   $('#frame').innerHTML = `<div class="nm">${esc(people() > 1 || p.bot ? p.name + ' — ' : '')}${esc(w.name)}<b class="${scoring && hl ? 'pop' : ''}">${sc != null ? sc + ' pts' : '◆ ' + p.favor}</b></div>${windowHTML(w, p.dice, Object.assign(o, { hl }))}`;
   document.querySelectorAll('#frame .cell').forEach(c => c.onclick = () => tapCell(+c.dataset.cell, o));
+}
+// Short goal wording for the strip (full text is in the Goals sheet)
+const SHORT = { rowColor: 'Rows with no repeated color', colColor: 'Columns with no repeated color', rowShade: 'Rows with no repeated value', colShade: 'Columns with no repeated value',
+  light: 'Sets of a 1 and a 2', medium: 'Sets of a 3 and a 4', deep: 'Sets of a 5 and a 6', shades: 'Sets of 1-2-3-4-5-6', colors: 'Sets of all 5 colors', diagonals: 'Same colors touching diagonally' };
+function renderGoals() {
+  const el = $('#goalbar'); if (!el) return;
+  const p = G.players[view], solo = people() === 1, mine = G.players[me()];
+  const each = id => id === 'diagonals' ? '1 per die' : SG.PUBLIC[id].pts + (SG.isLine(id) ? ' per line' : ' per set');
+  const tiles = G.publics.map(id => `<button class="gl ${hl && hl.goal === id ? 'on' : ''}"><b>${esc(SG.PUBLIC[id].name)}</b><span>${esc(SHORT[id])}: ${each(id)}</span><em>${SG.publicScore(id, p.dice)} pts</em></button>`);
+  // the secret color is only shown when one person is playing (pass & play keeps it hidden)
+  if (solo) {
+    const pips = mine.dice.filter(d => d && d.c === mine.priv).reduce((a, d) => a + d.v, 0);
+    tiles.push(`<button class="gl sec" style="--pc:var(--${CN[mine.priv]})"><b>Secret: ${CN[mine.priv]}</b><span>Pips on your ${CN[mine.priv]} dice</span><em>${pips} pts</em></button>`);
+  }
+  el.style.setProperty('--gn', tiles.length);
+  el.innerHTML = tiles.join('');
+  el.querySelectorAll('.gl').forEach(b => b.onclick = goals);
 }
 function status(h) { $('#status').innerHTML = h; }
 function prompt() {

@@ -76,5 +76,6 @@
   {"date": "2026-12-16T15:20:00Z", "game": "site", "text": "Three new dice games in the In Development box: Can't Stop, That's Pretty Clever and King of Tokyo, all with bots and pass-and-play."},
   {"date": "2026-12-16T14:10:00Z", "game": "site", "text": "Fixed the home page getting wider than the screen on phones when you have lots of open games. Long pill rows now scroll sideways."},
   {"date": "2026-12-16T14:20:00Z", "game": "site", "text": "Home page is locked to your screen width on phones: no more sideways scrolling."},
-  {"date": "2026-12-17T03:09:46Z", "game": "sagrada", "issue": 58, "text": "Sagrada now has a scoring phase: each goal lights up the dice that earned it and shows the math. Tap Skip to jump ahead, or Show scoring again to rewatch."}
+  {"date": "2026-12-17T03:09:46Z", "game": "sagrada", "issue": 58, "text": "Sagrada now has a scoring phase: each goal lights up the dice that earned it and shows the math. Tap Skip to jump ahead, or Show scoring again to rewatch."},
+  {"date": "2026-12-17T03:11:43Z", "game": "sagrada", "issue": 57, "text": "Sagrada's goals now stay on screen under your window with your points so far, and the dice look like glowing stained glass."}
 ]
