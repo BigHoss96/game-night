@@ -46,6 +46,7 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 .act.pen{background:var(--red);color:#fff;box-shadow:0 4px 0 var(--red2)}
 .act:disabled{opacity:.4}
 .act[hidden]{display:none}
+.act.undo{padding:12px 11px;background:rgba(255,255,255,.14);color:#fff;box-shadow:0 4px 0 rgba(0,0,0,.35)}
 
 /* the score pad */
 .pad{background:var(--pad);color:var(--ink);border-radius:6px;padding:8px 8px 10px;box-shadow:0 14px 30px rgba(0,0,0,.45),0 2px 0 #d8d4c8;position:relative}
@@ -133,7 +134,7 @@ function start() {
     <div class="top"><span class="lg"><span style="color:#ff5a5f">Q</span><span style="color:#ffd23a">w</span><span style="color:#3fcf75">i</span><span style="color:#5d9cff">x</span>x</span><button class="menu" id="menu" aria-label="Menu">⋯</button></div>
     <div class="chips" id="chips"></div>
     <div id="tray"></div>
-    <div class="bar"><div class="status" id="status"></div><button class="act" id="skip" hidden></button><button class="act go" id="act" hidden></button></div>
+    <div class="bar"><div class="status" id="status"></div><button class="act undo" id="undo" hidden>↩ Undo</button><button class="act" id="skip" hidden></button><button class="act go" id="act" hidden></button></div>
     <div class="pad" id="pad"></div>
     <div class="hint" id="hint"></div></div>`;
   const desk = document.documentElement.classList.contains('gn-desktop');
@@ -154,16 +155,20 @@ function render() {
   renderPad();
 }
 function renderPad(fresh) {
-  const p = G.players[view], s = QX.score(p);
-  const opts = asking && asking.pi === view ? asking.opts : [];
+  const p = G.players[view]; let s = QX.score(p);
+  const mine = asking && asking.pi === view, tent = mine ? asking.tent : null;   // tent: a colour cross you can still undo
+  if (tent) s = QX.score(Object.assign({}, p, { rows: Object.assign({}, p.rows, { [tent.row]: p.rows[tent.row].concat(QX.idxOf(tent.row, tent.n)) }),
+    locked: QX.idxOf(tent.row, tent.n) === QX.LAST ? p.locked.concat(tent.row) : p.locked }));
+  const opts = mine && !tent ? asking.opts : [];
   const rows = QX.ROWS.map(r => {
-    const marked = p.rows[r], last = QX.lastIdx(p, r), closed = G.closed.includes(r);
+    const marked = tent && tent.row === r ? p.rows[r].concat(QX.idxOf(r, tent.n)) : p.rows[r];
+    const last = marked.length ? marked[marked.length - 1] : -1, closed = G.closed.includes(r);
     const cells = QX.NUMS[r].map((n, i) => {
       const o = opts.find(o => o.row === r && o.n === n);
-      const cls = ['cell', marked.includes(i) ? 'x' : '', !marked.includes(i) && (i < last || closed) ? 'gone' : '', o ? 'opt' + (asking.kind === 'color' ? ' cl' : '') : '', fresh && fresh.row === r && fresh.i === i ? 'new' : ''].join(' ');
+      const cls = ['cell', marked.includes(i) ? 'x' : '', !marked.includes(i) && (i < last || closed) ? 'gone' : '', o ? 'opt' + (asking.kind === 'color' ? ' cl' : '') : '', (fresh && fresh.row === r && fresh.i === i) || (tent && tent.row === r && QX.idxOf(r, tent.n) === i) ? 'new' : ''].join(' ');
       return `<div class="${cls}" data-r="${r}" data-n="${n}"${o ? ' role="button" tabindex="0" aria-label="Cross ' + r + ' ' + n + '"' : ''}>${n}</div>`;
     }).join('');
-    const lk = p.locked.includes(r);
+    const lk = p.locked.includes(r) || !!(tent && tent.row === r && QX.idxOf(r, tent.n) === QX.LAST);
     return `<div class="row ${r} ${closed ? 'closed' : ''}">${cells}<div class="cell lk ${lk ? 'x' : ''} ${fresh && fresh.row === r && fresh.i === QX.LAST && lk ? 'new' : ''}" title="Lock">🔒</div></div>`;
   }).join('');
   const peek = asking && view !== asking.pi;
@@ -172,14 +177,19 @@ function renderPad(fresh) {
     <div class="sum"><span class="r">${s.rows.red}</span><em>+</em><span class="y">${s.rows.yellow}</span><em>+</em><span class="g">${s.rows.green}</span><em>+</em><span class="b">${s.rows.blue}</span><em>−</em><span class="p">${s.pen}</span><em>=</em><span class="t">${s.total}</span></div></div>`;
   if (peek) $('#back').onclick = () => { view = asking.pi; render(); };
   document.querySelectorAll('.cell.opt').forEach(c => {
-    const pick = () => { if (asking) asking.done({ row: c.dataset.r, n: +c.dataset.n }); };
+    const pick = () => {
+      if (!asking) return;
+      const choice = { row: c.dataset.r, n: +c.dataset.n };
+      if (asking.kind === 'color') { asking.tent = choice; renderPad(); colorStep(people() > 1 ? `<b>${esc(G.players[asking.pi].name)}</b>: ` : '', asking.opts); }
+      else asking.done(choice);
+    };
     c.onclick = pick; c.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(); } };
   });
 }
 function status(html, hint) { $('#status').innerHTML = html; $('#hint').textContent = hint || ''; }
-function buttons(act, skip) {
-  const a = $('#act'), s = $('#skip');
-  a.hidden = !act; s.hidden = !skip;
+function buttons(act, skip, undo) {
+  const a = $('#act'), s = $('#skip'), u = $('#undo');
+  a.hidden = !act; s.hidden = !skip; u.hidden = !undo; u.onclick = undo || null;
   if (act) { a.textContent = act.text; a.className = 'act ' + (act.cls || 'go'); a.onclick = act.on; a.disabled = false; }
   if (skip) { s.textContent = skip.text; s.className = 'act ' + (skip.cls || ''); s.onclick = skip.on; }
 }
@@ -188,7 +198,7 @@ function buttons(act, skip) {
 function ask(kind, pi) {
   return new Promise(res => {
     const opts = kind === 'white' ? QX.whiteOptions(G, pi) : kind === 'color' ? QX.colorOptions(G) : [];
-    asking = { kind, pi, opts, done: v => { asking = null; buttons(null, null); res(v); } };
+    asking = { kind, pi, opts, done: v => { asking = null; buttons(null, null); res(v); }, tent: null };
     view = pi; render();
     const who = people() > 1 ? `<b>${esc(G.players[pi].name)}</b>: ` : '';
     if (kind === 'roll') {
@@ -198,16 +208,26 @@ function ask(kind, pi) {
       const roller = pi === G.turn;
       status(`${who}White dice make <b class="sum">${QX.whiteSum(G)}</b>`, opts.length ? 'Tap a glowing box to cross it' + (roller ? ', then you get a coloured pair too' : '') + '.' : `No row can take a ${QX.whiteSum(G)} right now.`);
       buttons(null, { text: opts.length ? 'Skip' : 'OK', on: () => asking.done(null) });
-    } else {
-      const none = !G.marked;
-      status(`${who}Pair a white die with a coloured die`, opts.length ? 'Tap a box ringed in white, or finish your turn.' : 'No coloured pair fits your sheet.');
-      let sure = false;
-      buttons(null, { text: none ? 'Take penalty' : 'End turn', cls: none ? 'pen' : '', on: () => {
-        if (none && !sure && opts.length) { sure = true; $('#skip').textContent = 'Sure? −5'; setTimeout(() => { sure = false; if (asking && asking.kind === 'color') $('#skip').textContent = 'Take penalty'; }, 3000); return; }
-        asking.done(null);
-      } });
-    }
+    } else colorStep(who, opts);
   });
+}
+
+// Colour step for a person. Tapping a ringed box crosses it, but nothing is final until "End turn":
+// ↩ Undo takes the colour cross back, and (with none) takes back your white cross from this roll too.
+function colorStep(who, opts) {
+  const a = asking, none = !G.marked;
+  if (a.tent) {
+    const t = a.tent;
+    status(`${who}Crossed ${t.n} in ${t.row}${QX.idxOf(t.row, t.n) === QX.LAST ? ' (locks it)' : ''}`, 'Happy with that? End your turn, or tap Undo to change it.');
+    buttons({ text: 'End turn', on: () => a.done(t) }, null, () => { a.tent = null; renderPad(); colorStep(who, opts); });
+    return;
+  }
+  status(`${who}Pair a white die with a coloured die`, opts.length ? 'Tap a box ringed in white, or finish your turn.' + (QX.canUndoWhite(G) ? ' Undo takes back your white cross.' : '') : 'No coloured pair fits your sheet.' + (QX.canUndoWhite(G) ? ' Undo takes back your white cross.' : ''));
+  let sure = false;
+  buttons(null, { text: none ? 'Take penalty' : 'End turn', cls: none ? 'pen' : '', on: () => {
+    if (none && !sure && opts.length) { sure = true; $('#skip').textContent = 'Sure? −5'; setTimeout(() => { sure = false; if (asking === a && !a.tent) $('#skip').textContent = 'Take penalty'; }, 3000); return; }
+    a.done(null);
+  } }, QX.canUndoWhite(G) ? () => a.done({ undo: true }) : null);
 }
 
 async function doRoll() {
@@ -269,6 +289,11 @@ async function loop(id) {
       const before = G.closed.slice(), pi = G.turn, p = cur();
       const c = p.bot ? QX.botColor(G) : await ask('color', pi);
       if (!alive()) return;
+      if (c && c.undo) {                 // take back the white cross and choose again
+        QX.undoWhite(G);
+        DIE.forEach((k, i) => { if (i > 1) tray.setState(i, G.closed.includes(k) ? 'hidden' : 'free'); });
+        save(); render(); continue;
+      }
       const r = QX.color(G, c);
       if (c) await showCross(pi, c.row, c.n, 'color');
       if (r.penalty) { TK.toast(`${nameOf(pi, true)} ${people() === 1 && !p.bot ? 'take' : 'takes'} a penalty (−5)`); render(); await sleep(p.bot ? 800 : 300); }
@@ -325,6 +350,7 @@ function rules() {
     <li>To cross the last number in a row (red/yellow 12, green/blue 2) you need <b>5 crosses</b> in that row already. That also crosses the 🔒, counts as an extra cross, and <b>locks the row</b> for everyone. Its die leaves the game.</li>
     <li>If you're the roller and cross nothing at all, you take a <b>penalty</b> (−5).</li>
     <li>The game ends when a second row is locked or someone takes a fourth penalty.</li></ul>
+    <p><b>Changed your mind?</b> On your own roll, <b>↩ Undo</b> takes back your crosses until you tap <b>End turn</b>.</p>
     <p><b>Peek anytime:</b> tap a name at the top to see that player's sheet, even while you're deciding. Tap your own name (or “Back to your move”) to return.</p>
     <p><b>Scoring:</b> each row scores more the more crosses it has: 1, 3, 6, 10, 15, 21, 28, 36, 45, 55, 66, 78. Add the rows, subtract penalties.</p>`);
 }

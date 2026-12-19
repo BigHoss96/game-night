@@ -24,13 +24,15 @@ function newGame(players, rng) {
     acted: [],                      // players who already made their white-sum choice this roll
     marked: false,                  // did the roller cross anything this roll?
     pendingLocks: [],               // rows locked during the white step (closed when the step ends)
+    rollerWhite: null,              // the roller's white cross this roll {row, n} (so they can undo it)
+    stepLocks: [],                  // rows the white step closed this roll (reopened if that cross is undone)
     over: false, log: [],
   };
 }
 const rnd = rng => Math.floor((rng || Math.random)() * 6) + 1;
 function roll(g, rng) {
   for (const k of ['w1', 'w2'].concat(ROWS)) g.dice[k] = g.closed.includes(k) ? 0 : rnd(rng);
-  g.rolls++; g.phase = 'white'; g.acted = []; g.marked = false; g.pendingLocks = [];
+  g.rolls++; g.phase = 'white'; g.acted = []; g.marked = false; g.pendingLocks = []; g.rollerWhite = null; g.stepLocks = [];
   return g.dice;
 }
 const lastIdx = (p, row) => p.rows[row].length ? p.rows[row][p.rows[row].length - 1] : -1;
@@ -74,17 +76,35 @@ function white(g, pi, choice) {
   if (choice) {
     if (!whiteOptions(g, pi).some(o => o.row === choice.row)) throw new Error('illegal white cross');
     if (cross(g, pi, choice.row, whiteSum(g)) && !g.pendingLocks.includes(choice.row)) g.pendingLocks.push(choice.row);
-    if (pi === g.turn) g.marked = true;
+    if (pi === g.turn) { g.marked = true; g.rollerWhite = { row: choice.row, n: whiteSum(g) }; }
     g.log.push({ pi, step: 'white', row: choice.row, n: whiteSum(g) });
   }
   g.acted.push(pi);
   if (g.acted.length === g.players.length) {
     // rows locked in the white step close now (everyone could still use them during that step)
+    g.stepLocks = g.pendingLocks.filter(r => !g.closed.includes(r));
     g.pendingLocks.forEach(r => { if (!g.closed.includes(r)) g.closed.push(r); });
     g.pendingLocks = [];
     if (endNow(g)) return finish(g);
     g.phase = 'color';
   }
+}
+// Undo (roller only, during their colour step): take back the roller's white cross and ask the white step
+// again. Everyone else's white choices stand. Rows that step locked go back to "locked this step", so the
+// roller can still use them, and close again once the roller re-chooses.
+function canUndoWhite(g) { return g.phase === 'color' && !!g.rollerWhite; }
+function undoWhite(g) {
+  if (!canUndoWhite(g)) throw new Error('nothing to undo');
+  const pi = g.turn, p = g.players[pi], { row, n } = g.rollerWhite, i = idxOf(row, n);
+  if (lastIdx(p, row) !== i) throw new Error('nothing to undo');
+  p.rows[row].pop();
+  if (i === LAST) p.locked = p.locked.filter(r => r !== row);
+  const reopen = g.stepLocks || [];
+  g.closed = g.closed.filter(r => !reopen.includes(r));
+  g.pendingLocks = reopen.filter(r => g.players.some(q => q.locked.includes(r)));   // still locked by someone else
+  for (let k = g.log.length - 1; k >= 0; k--) if (g.log[k].pi === pi && g.log[k].step === 'white') { g.log.splice(k, 1); break; }
+  g.acted = g.acted.filter(x => x !== pi);
+  g.marked = false; g.rollerWhite = null; g.stepLocks = []; g.phase = 'white';
 }
 // Colour step (roller only): choice {row, n} or null. Then the turn ends.
 function color(g, choice) {
@@ -180,7 +200,7 @@ function botColor(g, rng) {
   return bv > -penCost ? { row: best.row, n: best.n } : null;
 }
 
-const api = { LEVELS, ROWS, NUMS, LAST, NEED_TO_LOCK, MAX_PEN, newGame, roll, canMark, whiteSum, whiteOptions, colorOptions, white, color, score, rowCount, winners, botWhite, botColor, idxOf, lastIdx, tri };
+const api = { LEVELS, ROWS, NUMS, LAST, NEED_TO_LOCK, MAX_PEN, newGame, roll, canMark, whiteSum, whiteOptions, colorOptions, white, color, canUndoWhite, undoWhite, score, rowCount, winners, botWhite, botColor, idxOf, lastIdx, tri };
 if (typeof module !== 'undefined' && module.exports) module.exports = api;
 root.QX = api;
 })(typeof window !== 'undefined' ? window : globalThis);

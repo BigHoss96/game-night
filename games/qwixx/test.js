@@ -85,3 +85,33 @@ assert(avg.hard > 40, 'hard bots score like real players');
   assert(!/Finish your move first/.test(src), 'name chips must stay tappable while deciding');
   assert(!/view = people\(\) === 1 \? G\.players\.findIndex/.test(src), 'bot rolls must not reset the viewed sheet');
   assert(/id="back"/.test(src) && /Peek anytime/.test(src), 'peek has a way back and is explained in How to play'); }
+
+// #60: the roller can undo their white cross during the colour step; others' choices stand
+{ const g = Q.newGame(P(3)); Q.roll(g, rngs(8)); set(g, { w1: 3, w2: 4, red: 6, yellow: 1, green: 2, blue: 5 });
+  assert(!Q.canUndoWhite(g));
+  Q.white(g, 0, { row: 'red' }); Q.white(g, 1, { row: 'yellow' }); Q.white(g, 2, null);
+  assert.strictEqual(g.phase, 'color'); assert(Q.canUndoWhite(g));
+  Q.undoWhite(g);
+  assert.strictEqual(g.phase, 'white'); assert.deepStrictEqual(g.players[0].rows.red, []); assert(!g.marked);
+  assert.deepStrictEqual(g.players[1].rows.yellow, [5], 'other players keep their crosses');
+  assert.deepStrictEqual(g.acted.sort(), [1, 2]); assert(!g.log.some(e => e.pi === 0 && e.step === 'white'));
+  assert.throws(() => Q.undoWhite(g), /nothing/);
+  Q.white(g, 0, { row: 'green' }); assert.strictEqual(g.phase, 'color'); assert.deepStrictEqual(g.players[0].rows.green, [5]);
+  Q.color(g, null); assert.strictEqual(g.players[0].pen, 0); assert(!Q.canUndoWhite(g)); }
+// undoing a white-step lock reopens the row (unless someone else locked it too)
+{ const g = Q.newGame(P(2)); Q.roll(g, rngs(9)); set(g, { w1: 6, w2: 6, red: 1, yellow: 1, green: 1, blue: 1 });
+  g.players[0].rows.red = [0, 1, 2, 3, 4];
+  Q.white(g, 0, { row: 'red' }); Q.white(g, 1, null);
+  assert.deepStrictEqual(g.closed, ['red']); Q.undoWhite(g);
+  assert.deepStrictEqual(g.closed, []); assert.deepStrictEqual(g.players[0].locked, []); assert.deepStrictEqual(g.players[0].rows.red, [0, 1, 2, 3, 4]);
+  assert(Q.whiteOptions(g, 0).some(o => o.row === 'red'), 'can lock it again'); }
+{ const g = Q.newGame(P(2)); Q.roll(g, rngs(10)); set(g, { w1: 6, w2: 6, red: 1, yellow: 1, green: 1, blue: 1 });
+  g.players.forEach(p => { p.rows.red = [0, 1, 2, 3, 4]; });
+  Q.white(g, 0, { row: 'red' }); Q.white(g, 1, { row: 'red' }); Q.undoWhite(g);
+  assert.deepStrictEqual(g.closed, []); assert.deepStrictEqual(g.pendingLocks, ['red'], 'still locked by the other player this step');
+  assert(Q.whiteOptions(g, 0).some(o => o.row === 'red'), 'roller can still use it in this white step');
+  Q.white(g, 0, { row: 'blue' }); assert.deepStrictEqual(g.closed, ['red'], 'closes again when the step ends'); }
+// the UI offers Undo and makes a colour cross final only on End turn
+{ const src = require('fs').readFileSync(require('path').join(__dirname, 'src.html'), 'utf8');
+  assert(/id="undo"/.test(src) && /QX\.undoWhite\(G\)/.test(src) && /asking\.tent = choice/.test(src), 'undo button and tentative colour cross');
+  assert(/Changed your mind\?/.test(src), 'How to play mentions Undo'); }
