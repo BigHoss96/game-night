@@ -79,5 +79,6 @@
   {"date": "2026-12-17T03:09:46Z", "game": "sagrada", "issue": 58, "text": "Sagrada now has a scoring phase: each goal lights up the dice that earned it and shows the math. Tap Skip to jump ahead, or Show scoring again to rewatch."},
   {"date": "2026-12-17T03:11:43Z", "game": "sagrada", "issue": 57, "text": "Sagrada's goals now stay on screen under your window with your points so far, and the dice look like glowing stained glass."},
   {"date": "2026-12-17T03:20:41Z", "game": "sagrada", "issue": 57, "text": "Sagrada got a cathedral makeover: a dark nave with glowing windows, a gothic arch with a rose window over your board, and a flash of light when each die lands."},
-  {"date": "2026-12-19T03:07:39Z", "game": "qwixx", "issue": 60, "text": "Qwixx has an Undo button: on your own roll you can take back your crosses and choose again, right up until you tap End turn."}
+  {"date": "2026-12-19T03:07:39Z", "game": "qwixx", "issue": 60, "text": "Qwixx has an Undo button: on your own roll you can take back your crosses and choose again, right up until you tap End turn."},
+  {"date": "2026-12-20T03:05:37Z", "game": "qwixx", "issue": 61, "text": "Qwixx: if someone locks a row with the white dice after you passed, you now get the chance to lock it too, just like at the table."}
 ]

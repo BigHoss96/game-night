@@ -62,6 +62,7 @@ function play(levels, seed) {
   while (!g.over && guard++ < 2000) {
     Q.roll(g, rng);
     for (let k = 0; k < g.players.length && g.phase === 'white'; k++) { const pi = (g.turn + k) % g.players.length; Q.white(g, pi, Q.botWhite(g, pi, rng)); }
+    while (g.phase === 'white' && g.offer.length) Q.white(g, g.offer[0], Q.botWhite(g, g.offer[0], rng));
     if (g.phase === 'color') Q.color(g, Q.botColor(g, rng));
   }
   assert(g.over, 'game finished');
@@ -115,3 +116,37 @@ assert(avg.hard > 40, 'hard bots score like real players');
 { const src = require('fs').readFileSync(require('path').join(__dirname, 'src.html'), 'utf8');
   assert(/id="undo"/.test(src) && /QX\.undoWhite\(G\)/.test(src) && /asking\.tent = choice/.test(src), 'undo button and tentative colour cross');
   assert(/Changed your mind\?/.test(src), 'How to play mentions Undo'); }
+
+// #61: if someone locks a row with the white sum and you passed, you can lock it too
+{ const g = Q.newGame(P(3)); Q.roll(g, rngs(9)); set(g, { w1: 6, w2: 6 });
+  g.players[0].rows.red = [0, 1, 2, 3, 4]; g.players[2].rows.red = [0, 1, 2, 3, 5]; g.players[1].rows.red = [0, 1];
+  Q.white(g, 0, null);                       // you pass on the 12
+  Q.white(g, 1, null);                       // can't lock: only 2 crosses
+  Q.white(g, 2, { row: 'red' });             // bot locks red
+  assert.strictEqual(g.phase, 'white', 'step stays open for the late chance');
+  assert.deepStrictEqual(g.offer, [0], 'only the player who passed and can lock is asked');
+  assert(Q.isOffered(g, 0) && !Q.isOffered(g, 1));
+  assert.deepStrictEqual(Q.lateOptions(g, 0).map(o => o.row), ['red']);
+  assert.throws(() => Q.white(g, 0, { row: 'yellow' }), /illegal late lock/);
+  assert.throws(() => Q.white(g, 1, { row: 'red' }), /already chose/);
+  Q.white(g, 0, { row: 'red' });
+  assert(g.players[0].locked.includes('red') && g.players[2].locked.includes('red'), 'both locked it');
+  assert(g.marked, 'roller locking late counts as a cross'); assert.deepStrictEqual(g.closed, ['red']);
+  assert.strictEqual(g.phase, 'color'); }
+// declining the late chance closes the step normally; nobody is asked twice
+{ const g = Q.newGame(P(2)); Q.roll(g, rngs(10)); set(g, { w1: 1, w2: 1 });
+  g.players[0].rows.blue = [0, 1, 2, 3, 4]; g.players[1].rows.blue = [0, 1, 2, 3, 4];
+  Q.white(g, 0, null); Q.white(g, 1, { row: 'blue' });
+  assert.deepStrictEqual(g.offer, [0]); Q.white(g, 0, null);
+  assert.strictEqual(g.phase, 'color'); assert(!g.players[0].locked.includes('blue')); assert.deepStrictEqual(g.closed, ['blue']); }
+// no lock this step: no late chance; a bot offered a late lock picks from the lock only
+{ const g = Q.newGame(P(2)); Q.roll(g, rngs(11)); set(g, { w1: 3, w2: 4 });
+  Q.white(g, 0, null); Q.white(g, 1, null); assert.strictEqual(g.phase, 'color'); assert.deepStrictEqual(g.offer, []); }
+{ const g = Q.newGame(P(2, ['hard', 'hard'])); Q.roll(g, rngs(12)); set(g, { w1: 6, w2: 6 });
+  g.players[0].rows.yellow = [0, 1, 2, 3, 4]; g.players[1].rows.yellow = [0, 1, 2, 3, 4];
+  Q.white(g, 1, null); Q.white(g, 0, { row: 'yellow' });
+  assert.deepStrictEqual(g.offer, [1]); const c = Q.botWhite(g, 1, () => 0.5);
+  assert(!c || c.row === 'yellow', 'late choice is only the lock'); }
+{ const src = require('fs').readFileSync(require('path').join(__dirname, 'src.html'), 'utf8');
+  assert(/G\.offer/.test(src) && /lateOptions/.test(src) && /Locked while you passed/.test(src), 'UI asks for the late lock and How to play explains it'); }
+console.log('qwixx: late lock (#61) ok');

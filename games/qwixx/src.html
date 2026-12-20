@@ -197,13 +197,18 @@ function buttons(act, skip, undo) {
 // Ask a human for a move. kind: 'roll' | 'white' | 'color'
 function ask(kind, pi) {
   return new Promise(res => {
-    const opts = kind === 'white' ? QX.whiteOptions(G, pi) : kind === 'color' ? QX.colorOptions(G) : [];
+    const late = kind === 'white' && QX.isOffered(G, pi);
+    const opts = kind === 'white' ? (late ? QX.lateOptions(G, pi) : QX.whiteOptions(G, pi)) : kind === 'color' ? QX.colorOptions(G) : [];
     asking = { kind, pi, opts, done: v => { asking = null; buttons(null, null); res(v); }, tent: null };
     view = pi; render();
     const who = people() > 1 ? `<b>${esc(G.players[pi].name)}</b>: ` : '';
     if (kind === 'roll') {
       status(`${who}${people() > 1 ? 'your' : 'Your'} roll`);
       buttons({ text: 'Roll dice', on: () => asking.done(true) });
+    } else if (late) {                   // #61: someone locked a row you passed on; you may lock it too
+      const rows = opts.map(o => o.row), by = G.players.filter((q, i) => i !== pi && rows.some(r => q.locked.includes(r))).map(q => esc(q.name));
+      status(`${who}${by.join(' & ') || 'Someone'} locked ${rows.join(' & ')}!`, `You can lock it too with the ${QX.whiteSum(G)}: tap the glowing box, or tap No thanks.`);
+      buttons(null, { text: 'No thanks', on: () => asking.done(null) });
     } else if (kind === 'white') {
       const roller = pi === G.turn;
       status(`${who}White dice make <b class="sum">${QX.whiteSum(G)}</b>`, opts.length ? 'Tap a glowing box to cross it' + (roller ? ', then you get a coloured pair too' : '') + '.' : `No row can take a ${QX.whiteSum(G)} right now.`);
@@ -282,6 +287,16 @@ async function loop(id) {
         if (c) await showCross(pi, c.row, n, 'white');
         save();
       }
+      // #61: a row got locked this step; anyone who passed and could lock it too gets the chance now
+      while (alive() && G.phase === 'white' && G.offer && G.offer.length) {
+        const pi = G.offer[0], p = G.players[pi];
+        const c = p.bot ? QX.botWhite(G, pi) : await ask('white', pi);
+        if (!alive()) return;
+        const n = QX.whiteSum(G);
+        QX.white(G, pi, c ? { row: c.row } : null);
+        if (c) await showCross(pi, c.row, n, 'white');
+        save();
+      }
       await afterLocks(before);
     }
     if (!alive()) break;
@@ -350,6 +365,7 @@ function rules() {
     <li>To cross the last number in a row (red/yellow 12, green/blue 2) you need <b>5 crosses</b> in that row already. That also crosses the 🔒, counts as an extra cross, and <b>locks the row</b> for everyone. Its die leaves the game.</li>
     <li>If you're the roller and cross nothing at all, you take a <b>penalty</b> (−5).</li>
     <li>The game ends when a second row is locked or someone takes a fourth penalty.</li></ul>
+    <p><b>Locked while you passed?</b> Everyone chooses the white total at the same time, so if someone locks a row with it and you passed, you get the chance to lock that row too.</p>
     <p><b>Changed your mind?</b> On your own roll, <b>↩ Undo</b> takes back your crosses until you tap <b>End turn</b>.</p>
     <p><b>Peek anytime:</b> tap a name at the top to see that player's sheet, even while you're deciding. Tap your own name (or “Back to your move”) to return.</p>
     <p><b>Scoring:</b> each row scores more the more crosses it has: 1, 3, 6, 10, 15, 21, 28, 36, 45, 55, 66, 78. Add the rows, subtract penalties.</p>`);

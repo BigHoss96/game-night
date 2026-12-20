@@ -26,6 +26,9 @@ function newGame(players, rng) {
     pendingLocks: [],               // rows locked during the white step (closed when the step ends)
     rollerWhite: null,              // the roller's white cross this roll {row, n} (so they can undo it)
     stepLocks: [],                  // rows the white step closed this roll (reopened if that cross is undone)
+    passed: [],                     // players who passed on the white sum this roll
+    offer: [],                      // players being offered a late lock right now (someone locked a row they could lock too)
+    offered: [],                    // players already given that late chance this roll
     over: false, log: [],
   };
 }
@@ -33,6 +36,7 @@ const rnd = rng => Math.floor((rng || Math.random)() * 6) + 1;
 function roll(g, rng) {
   for (const k of ['w1', 'w2'].concat(ROWS)) g.dice[k] = g.closed.includes(k) ? 0 : rnd(rng);
   g.rolls++; g.phase = 'white'; g.acted = []; g.marked = false; g.pendingLocks = []; g.rollerWhite = null; g.stepLocks = [];
+  g.passed = []; g.offer = []; g.offered = [];
   return g.dice;
 }
 const lastIdx = (p, row) => p.rows[row].length ? p.rows[row][p.rows[row].length - 1] : -1;
@@ -69,25 +73,52 @@ function cross(g, pi, row, n) {
   if (i === LAST) { p.locked.push(row); return true; }
   return false;
 }
-// White step: player pi crosses {row} (or passes with null). Every player gets one choice per roll.
+// Late lock (#61): white choices are made at the same time in the real game, so if someone locks a row with
+// the white sum, a player who passed (and could lock that row too) gets a second chance to lock it as well.
+function lateOptions(g, pi) {
+  return whiteOptions(g, pi).filter(o => (g.pendingLocks || []).includes(o.row) && idxOf(o.row, o.n) === LAST);
+}
+const lateFor = g => g.players.map((_, i) => i).filter(i => (g.passed || []).includes(i) && !(g.offered || []).includes(i) && lateOptions(g, i).length);
+const isOffered = (g, pi) => g.phase === 'white' && (g.offer || []).includes(pi);
+function whiteCross(g, pi, row) {
+  if (cross(g, pi, row, whiteSum(g)) && !g.pendingLocks.includes(row)) g.pendingLocks.push(row);
+  if (pi === g.turn) { g.marked = true; g.rollerWhite = { row, n: whiteSum(g) }; }
+  g.log.push({ pi, step: 'white', row, n: whiteSum(g) });
+}
+// White step: player pi crosses {row} (or passes with null). Every player gets one choice per roll, plus a
+// late chance to lock a row someone else just locked if they passed (see lateOptions).
 function white(g, pi, choice) {
   if (g.phase !== 'white') throw new Error('not the white step');
+  g.passed = g.passed || []; g.offer = g.offer || []; g.offered = g.offered || [];
+  if (g.offer.includes(pi)) {
+    if (choice) {
+      if (!lateOptions(g, pi).some(o => o.row === choice.row)) throw new Error('illegal late lock');
+      whiteCross(g, pi, choice.row);
+      g.passed = g.passed.filter(x => x !== pi);
+    }
+    g.offer = g.offer.filter(x => x !== pi);
+    if (!g.offer.length) closeWhite(g);
+    return;
+  }
   if (g.acted.includes(pi)) throw new Error('already chose');
   if (choice) {
     if (!whiteOptions(g, pi).some(o => o.row === choice.row)) throw new Error('illegal white cross');
-    if (cross(g, pi, choice.row, whiteSum(g)) && !g.pendingLocks.includes(choice.row)) g.pendingLocks.push(choice.row);
-    if (pi === g.turn) { g.marked = true; g.rollerWhite = { row: choice.row, n: whiteSum(g) }; }
-    g.log.push({ pi, step: 'white', row: choice.row, n: whiteSum(g) });
-  }
+    whiteCross(g, pi, choice.row);
+  } else if (!g.passed.includes(pi)) g.passed.push(pi);
   g.acted.push(pi);
   if (g.acted.length === g.players.length) {
-    // rows locked in the white step close now (everyone could still use them during that step)
-    g.stepLocks = g.pendingLocks.filter(r => !g.closed.includes(r));
-    g.pendingLocks.forEach(r => { if (!g.closed.includes(r)) g.closed.push(r); });
-    g.pendingLocks = [];
-    if (endNow(g)) return finish(g);
-    g.phase = 'color';
+    const late = lateFor(g);
+    if (late.length) { g.offer = late; g.offered = g.offered.concat(late); return; }
+    closeWhite(g);
   }
+}
+function closeWhite(g) {
+  // rows locked in the white step close now (everyone could still use them during that step)
+  g.stepLocks = g.pendingLocks.filter(r => !g.closed.includes(r));
+  g.pendingLocks.forEach(r => { if (!g.closed.includes(r)) g.closed.push(r); });
+  g.pendingLocks = [];
+  if (endNow(g)) return finish(g);
+  g.phase = 'color';
 }
 // Undo (roller only, during their colour step): take back the roller's white cross and ask the white step
 // again. Everyone else's white choices stand. Rows that step locked go back to "locked this step", so the
@@ -172,7 +203,7 @@ function botWhite(g, pi, rng) {
   const p = g.players[pi], L = lv(p), r = rng || Math.random;
   const isRoller = pi === g.turn;
   let best = null, bv = -Infinity;
-  for (const o of whiteOptions(g, pi)) {
+  for (const o of isOffered(g, pi) ? lateOptions(g, pi) : whiteOptions(g, pi)) {
     const i = idxOf(o.row, o.n), skip = i - lastIdx(p, o.row) - 1;
     let v = value(g, p, o.row, i) + (r() - 0.5) * L.noise;
     // the roller also has the colour step to come, so a so-so white cross is less needed
@@ -200,7 +231,7 @@ function botColor(g, rng) {
   return bv > -penCost ? { row: best.row, n: best.n } : null;
 }
 
-const api = { LEVELS, ROWS, NUMS, LAST, NEED_TO_LOCK, MAX_PEN, newGame, roll, canMark, whiteSum, whiteOptions, colorOptions, white, color, canUndoWhite, undoWhite, score, rowCount, winners, botWhite, botColor, idxOf, lastIdx, tri };
+const api = { LEVELS, ROWS, NUMS, LAST, NEED_TO_LOCK, MAX_PEN, newGame, roll, canMark, whiteSum, whiteOptions, lateOptions, isOffered, colorOptions, white, color, canUndoWhite, undoWhite, score, rowCount, winners, botWhite, botColor, idxOf, lastIdx, tri };
 if (typeof module !== 'undefined' && module.exports) module.exports = api;
 root.QX = api;
 })(typeof window !== 'undefined' ? window : globalThis);
