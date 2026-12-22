@@ -963,3 +963,44 @@ var __peek = function (cards, seed, levels) {
   assert.ok(r.sections.includes('Class bonuses'), '#56: class bonus has its own section');
   console.log('Doomlings #56: Castle Glass class bonuses (2+ Fish/Coral/Shell score +1/+2/+3 each)');
 }
+
+// Regression (#62): Optimistic Nihilism — "All players discard 1 trait from their
+// trait pile". Each player picks their OWN discard; the player who played it must
+// not choose for everyone else.
+{
+  let r = vm.runInContext(`(() => {
+    resetUids();
+    const g = dealGame(CARDS_ALL.filter((c) => c.set === 'base'), { names: ['A', 'B', 'C'], seed: 62 });
+    const take = (name) => {
+      for (const pile of [g.traitDeck, g.discard, ...g.players.map((p) => p.hand)]) {
+        const i = pile.findIndex((c) => c.name === name);
+        if (i >= 0) return pile.splice(i, 1)[0];
+      }
+      throw new Error('card not found: ' + name);
+    };
+    g.eras[0].push({ ...CARDS_ALL.find((c) => c.name.toLowerCase() === 'flourish'), uid: 'forced-age' });
+    g.phase = 'turn'; g.activeSeat = 0; g.playsLeft = 1;
+    const filler = ['ADORABLE', 'APPEALING', 'BARK', 'BIG EARS', 'BLUBBER', 'FLATULENCE', 'FUSED', 'MIGRATORY', 'QUICK'];
+    g.players.forEach((p, i) => { p.hand = []; p.traitPile = filler.slice(i * 3, i * 3 + 3).map(take); });
+    const a = g.players[0];
+    a.hand = [take('OPTIMISTIC NIHILISM')];
+    const asked = [];
+    let res = playTrait(g, a.hand[0].uid, EFFECTS);
+    while (!res.done) {
+      const q = res.request; asked.push(q);
+      const ok = (q.options || []).filter((o) => !o.disabled);
+      res = answer(g, q.kind === 'trait' ? ok[0] : q.kind === 'reaction' ? null : (q.options || [])[0]);
+    }
+    return {
+      discards: asked.filter((q) => q.kind === 'trait').map((q) => ({ asked: q.playerId, owners: [...new Set(q.options.map((o) => o.playerId))] })),
+      piles: g.players.map((p) => p.traitPile.length),
+      ids: g.players.map((p) => p.id),
+    };
+  })()`, Object.assign(ctx, { CARDS_ALL: allCards }));
+  r = JSON.parse(JSON.stringify(r));   // out of the vm realm, so deepStrictEqual compares plain arrays
+  assert.strictEqual(r.discards.length, 3, '#62: one discard prompt per player');
+  for (const d of r.discards) assert.deepStrictEqual(d.owners, [d.asked], '#62: each player is asked to discard from their own pile');
+  assert.deepStrictEqual(r.discards.map((d) => d.asked).sort(), r.ids.slice().sort(), '#62: every player chooses for themselves');
+  assert.deepStrictEqual(r.piles, [3, 2, 2], '#62: everyone discarded 1 (A also gained Optimistic Nihilism)');
+  console.log('Doomlings #62: Optimistic Nihilism lets each player pick their own discard');
+}

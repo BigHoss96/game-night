@@ -3517,10 +3517,11 @@ const EFFECTS = {
   },
   "optimistic nihilism": {
     canPlay: (g, p) => g.players.every((x) => x.traitPile.length >= 3),
+    // "All players discard 1 trait" — each player picks from their own pile (#62).
     *onPlay(ctx) {
       for (const p of ctx.g.players) {
         const cands = p.traitPile.map((card) => ({ player: p, card }));
-        const hit = yield* pickTrait(ctx, cands, `${p.name}: discard 1 trait`);
+        const hit = yield* pickTrait(ctx, cands, `Optimistic Nihilism — ${p.name}, discard 1 trait from your pile`, false, true, p.id);
         if (hit) yield* ctx.discardTrait(p, hit.card.uid);
       }
     },
