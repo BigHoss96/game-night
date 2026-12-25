@@ -46,6 +46,9 @@ function score(card, cat, d) {
   return raw(cat, d);
 }
 function yahtzeeBonus(card, d) { return isYahtzee(d) && card.yahtzee === 50 ? 100 : 0; }
+// Extra Yahtzee (box already filled): the dice still have to be scored in a box (joker rules);
+// the +100, if any, goes to the separate bonus row, not into that box.
+const extraYahtzee = (card, d) => isYahtzee(d) && card.yahtzee != null;
 
 function newCard() { const c = {}; CATS.forEach(k => c[k] = null); c.ybonus = 0; return c; }
 function upperSum(card) { return UPPER.reduce((a, k) => a + (card[k] || 0), 0); }
@@ -159,6 +162,6 @@ function botChoose(card, dice, skill) {
   return finalValue(card, dice).cat;
 }
 
-const api = { CATS, NAMES, UPPER, raw, score, legal, apply, totals, newCard, done, isYahtzee, yahtzeeBonus, newGame, roll, scoreTurn, bestHold, botChoose, finalValue };
+const api = { CATS, NAMES, UPPER, raw, score, legal, apply, totals, newCard, done, isYahtzee, yahtzeeBonus, extraYahtzee, newGame, roll, scoreTurn, bestHold, botChoose, finalValue };
 if (typeof module !== 'undefined') module.exports = api; else root.YZ = api;
 })(this);

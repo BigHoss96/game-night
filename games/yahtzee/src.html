@@ -58,6 +58,7 @@ table.sc{width:100%;border-collapse:separate;border-spacing:0;background:var(--c
 .sc td.opt{color:#b07d06;background:#fff6dc;cursor:pointer;font-weight:900}
 .sc td.opt.zero{color:#b3ab98;background:#faf7ee}
 .sc td.sel{background:var(--gold)!important;color:var(--ink)!important;box-shadow:inset 0 0 0 2px #b07d06}
+.sc td.ybpend{color:#b07d06!important;background:#fff6dc!important;font-weight:900}
 .sc td.cur{background:#fbf8ef}
 .sc td.flash{animation:flash .9s}
 .sc.many td{font-size:15px}
@@ -240,12 +241,13 @@ function render() {
   const btn = $('#rollBtn');
   if (G.over) { btn.textContent = 'Game over'; btn.disabled = true; }
   else if (p.bot) { btn.textContent = `${p.name} is rolling…`; btn.disabled = true; btn.className = 'big'; }
-  else if (sel) { const s = YZ.score(p.card, sel, G.dice) + YZ.yahtzeeBonus(p.card, G.dice); btn.textContent = `Score ${s} in ${YZ.NAMES[sel]}`; btn.disabled = busy; btn.className = 'big go'; }
+  else if (sel) { const s = YZ.score(p.card, sel, G.dice), yb = YZ.yahtzeeBonus(p.card, G.dice); btn.textContent = `Score ${s} in ${YZ.NAMES[sel]}${yb ? ` +${yb}` : ''}`; btn.disabled = busy; btn.className = 'big go'; }
   else { btn.textContent = G.rolls === 0 ? 'Roll' : G.rolls < 3 ? `Roll again (${3 - G.rolls} left)` : 'Pick a box'; btn.disabled = busy || G.rolls >= 3; btn.className = 'big'; }
   let st = '';
   if (!G.over) {
     if (p.bot) st = `${esc(p.name)}'s turn`;
     else if (G.rolls === 0) st = G.players.length > 1 ? `${people() > 1 ? esc(p.name) + "'s" : 'Your'} turn — round ${G.round} of 13` : `Round ${G.round} of 13`;
+    else if (!sel && G.rolls > 0 && YZ.extraYahtzee(p.card, G.dice)) st = (YZ.yahtzeeBonus(p.card, G.dice) ? 'Extra Yahtzee! +100 goes in the bonus row. ' : 'Extra Yahtzee! ') + 'Now pick one box for these dice.';
     else if (G.rolls < 3 && !sel) st = 'Tap dice to hold them, or pick a box';
     else if (!sel) st = 'Pick a box to score';
   }
@@ -264,10 +266,12 @@ function renderCard() {
     if (i === me && legal.indexOf(k) >= 0) { const s = YZ.score(q.card, k, G.dice); return `<td class="opt ${s ? '' : 'zero'} ${sel === k ? 'sel' : ''}" data-opt="${k}">${s}</td>`; }
     return `<td class="${i === me ? 'cur' : ''}" data-k="${k}" data-p="${i}"></td>`;
   }).join('')}</tr>`;
-  const sub = (label, f) => `<tr class="sub"><td>${label}</td>${G.players.map(q => `<td>${f(YZ.totals(q.card))}</td>`).join('')}</tr>`;
+  const yb = showOpts ? YZ.yahtzeeBonus(p.card, G.dice) : 0;   // extra Yahtzee: show the +100 waiting in the bonus row
+  const sub = (label, f, ybRow) => `<tr class="sub${ybRow ? ' yb' : ''}"><td>${label}</td>${G.players.map((q, i) => `<td${ybRow && yb && i === me ? ' class="ybpend"' : ''}>${ybRow && yb && i === me ? `${q.card.ybonus ? q.card.ybonus + ' ' : ''}+${yb}` : f(YZ.totals(q.card))}</td>`).join('')}</tr>`;
   $('#card').innerHTML = `<table class="sc${many}">${head('Upper')}${YZ.UPPER.map(row).join('')}
       ${sub('Up total', t => many ? t.up : `${t.up}<small>/63</small>`)}${sub('Bonus', t => t.bonus || '—')}</table>
-    <table class="sc${many}">${head('Lower')}${YZ.CATS.slice(6).map(row).join('')}${sub('Yahtzee +', t => t.ybonus || '—')}</table>`;
+    <table class="sc${many}">${head('Lower')}${YZ.CATS.slice(6).map(row).join('')}${sub('Yahtzee +', t => t.ybonus || '—', true)}</table>`;
+  const ybr = $('#card tr.yb'); if (ybr) ybr.onclick = () => toast(YZ.isYahtzee(G.dice) && humanTurn() && G.rolls > 0 ? 'Extra Yahtzees get +100 here automatically. Pick a box above for the dice.' : 'Each extra Yahtzee adds +100 here automatically.');
   document.querySelectorAll('[data-opt]').forEach(td => td.onclick = () => {
     if (busy) return;
     const k = td.dataset.opt;

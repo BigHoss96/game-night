@@ -25,6 +25,17 @@ assert.strictEqual(Y.score(c, 'full', [4, 4, 4, 4, 4]), 25);
 Y.apply(c, 'large', [4, 4, 4, 4, 4]); assert.strictEqual(c.ybonus, 100);
 const z = Y.newCard(); z.yahtzee = 0;
 assert.strictEqual(Y.yahtzeeBonus(z, [2, 2, 2, 2, 2]), 0, 'no bonus after zeroing yahtzee');
+// #63: an extra Yahtzee earns +100 in the bonus row AND fills exactly one box with its normal score
+const x = Y.newCard(); Object.assign(x, { yahtzee: 50, sixes: 24 });
+assert(Y.extraYahtzee(x, [6, 6, 6, 6, 6]) && !Y.extraYahtzee(Y.newCard(), [6, 6, 6, 6, 6]));
+assert(Y.legal(x, [6, 6, 6, 6, 6]).indexOf('yahtzee') < 0, 'filled Yahtzee box is not offered again');
+assert(Y.legal(x, [6, 6, 6, 6, 6]).indexOf('chance') >= 0);
+const before = Y.totals(x).total;
+Y.apply(x, 'chance', [6, 6, 6, 6, 6]);
+assert.strictEqual(x.chance, 30, 'chance gets the dice sum, not the bonus');
+assert.strictEqual(x.ybonus, 100);
+assert.strictEqual(Y.totals(x).total - before, 130);
+assert.strictEqual(Y.CATS.filter(k => x[k] != null).length, 3, 'exactly one box filled');
 // upper bonus
 const u = Y.newCard(); Object.assign(u, { ones: 3, twos: 6, threes: 9, fours: 12, fives: 15, sixes: 18 });
 assert.strictEqual(Y.totals(u).bonus, 35);
