@@ -82,5 +82,6 @@
   {"date": "2026-12-19T03:07:39Z", "game": "qwixx", "issue": 60, "text": "Qwixx has an Undo button: on your own roll you can take back your crosses and choose again, right up until you tap End turn."},
   {"date": "2026-12-20T03:05:37Z", "game": "qwixx", "issue": 61, "text": "Qwixx: if someone locks a row with the white dice after you passed, you now get the chance to lock it too, just like at the table."},
   {"date": "2026-12-22T03:10:38Z", "game": "doomlings", "issue": 62, "text": "Doomlings: when Optimistic Nihilism makes everyone discard a trait, each player now picks their own instead of whoever played it."},
-  {"date": "2026-12-25T03:05:39Z", "game": "yahtzee", "issue": 63, "text": "Yahtzee: when you roll an extra Yahtzee, the game now shows the +100 waiting in the bonus row and explains that you still pick a box for the dice."}
+  {"date": "2026-12-25T03:05:39Z", "game": "yahtzee", "issue": 63, "text": "Yahtzee: when you roll an extra Yahtzee, the game now shows the +100 waiting in the bonus row and explains that you still pick a box for the dice."},
+  {"date": "2026-12-26T03:05:49Z", "game": "sagrada", "issue": 64, "text": "Sagrada has an Undo button: put a die in the wrong space? Tap Undo to take it back (or undo a tool) any time before you tap End turn."}
 ]

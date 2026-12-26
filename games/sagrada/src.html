@@ -70,6 +70,7 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 .status{flex:1;font-weight:700;font-size:14px;line-height:1.25;color:#eee4f6}
 .act{flex:none;padding:10px 15px;border-radius:12px;font-weight:900;font-size:15px;background:#e6b84a;color:#2a1d02;box-shadow:0 4px 0 #8f6a17}
 .act.ghost{background:rgba(255,255,255,.14);color:#fff;box-shadow:none}
+.act.undo{padding:10px 11px}
 .act[hidden]{display:none}
 
 /* the window: lead lines between glowing glass */
@@ -177,6 +178,7 @@ const esc = TK.esc, sleep = TK.sleep;
 const SAVE = 'sagrada.save.v1', PREFS = 'sagrada.prefs.v1';
 const CN = SG.COLORS;
 let G = null, view = 0, sel = null, mode = null, waiting = null, runId = 0, fresh = null;
+let undo = [];     // snapshots taken before each of your moves this turn (#64)
 let freshAt = 0;   // when the last die landed: renders in the next moment keep its landing animation, later ones don't replay it
 const landed = i => fresh === i && performance.now() - freshAt < 150;
 let scoring = false, hl = null, shown = null;   // scoring walkthrough: highlighted cells {cells:Set, bad} and the running total shown
@@ -239,13 +241,14 @@ function start() {
       <div class="track" id="track" aria-label="Round track"></div>
       <div class="pool" id="pool" aria-label="Draft pool"></div>
       <div class="tools" id="tools"></div>
-      <div class="bar"><div class="status" id="status"></div><button class="act ghost" id="cancel" hidden>Cancel</button><button class="act" id="end" hidden>End turn</button></div>
+      <div class="bar"><div class="status" id="status"></div><button class="act ghost" id="cancel" hidden>Cancel</button><button class="act ghost undo" id="undo" hidden>↩ Undo</button><button class="act" id="end" hidden>End turn</button></div>
     </div>
     <div class="frame" id="frame"></div>
     <div class="goalbar" id="goalbar" aria-label="Goals"></div></div>`;
   $('#menu').onclick = menu; $('#obj').onclick = goals;
   $('#cancel').onclick = () => { sel = null; mode = null; render(); prompt(); };
   $('#end').onclick = () => { if (waiting) { const w = waiting; waiting = null; w('end'); } };
+  $('#undo').onclick = takeBack;
   render();
   loop(++runId);
 }
@@ -266,6 +269,7 @@ function render() {
   renderWindow();
   renderGoals();
   $('#cancel').hidden = !(mine && (sel != null || mode));
+  $('#undo').hidden = !(mine && undo.length && !mode);
   $('#end').hidden = !mine && !scoring;
   if (mine) $('#end').textContent = t.placed ? 'End turn' : 'Pass';
 }
@@ -310,7 +314,7 @@ function prompt() {
   const who = people() > 1 ? `<b>${esc(cur().name)}</b>: ` : '';
   if (mode && mode.kind === 'move') status(who + (mode.from == null ? 'Tap a die in your window to move.' : 'Tap where it goes.'));
   else if (mode && mode.kind === 'lens') status(who + 'Tap a die on the round track to swap with.');
-  else if (!canPlaceNow()) status(who + 'Die placed. Use a tool or end your turn.');
+  else if (!canPlaceNow()) status(who + 'Die placed. ' + (G.tools.some((_, ti) => SG.canUseTool(G, ti)) ? 'Use a tool or end your turn.' : 'Tap End turn.') + (undo.length ? ' Undo takes it back.' : ''));
   else if (sel == null) status(who + (t.extra ? 'Running Pliers: draft a second die.' : `Draft a die (turn ${SG.secondTurn(G) ? 2 : 1} of 2 this round).`));
   else status(who + 'Tap a glowing space.' + (SG.legalCells(G, SG.current(G), G.pool[sel], { alone: t.edge && t.held === sel }).length ? '' : ' (No space fits this die.)'));
 }
@@ -329,6 +333,12 @@ function tapCell(i, o) {
     return;
   }
   if (sel != null && o.ok.has(i)) { const k = sel; sel = null; act({ type: 'place', k, i }); }
+}
+// ↩ Undo: put the game back the way it was before your last move this turn (a placed die goes back to the pool, a tool is refunded)
+function takeBack() {
+  if (!myTurn() || !undo.length) return;
+  G = SG.unsnap(undo.pop()); sel = null; mode = null; fresh = null; view = SG.current(G);
+  save(); render(); prompt();
 }
 function act(a) { if (waiting) { const w = waiting; waiting = null; w(a); } }
 function toolSheet(ti) {
@@ -391,16 +401,18 @@ async function loop(id) {
       continue;
     }
     // a person's turn: keep taking actions until they end it
-    view = pi; sel = null; mode = null;
+    // (the turn no longer ends by itself after your die is placed, so you can still Undo it: tap End turn when you're happy)
+    view = pi; sel = null; mode = null; undo = [];
     while (alive() && SG.current(G) === pi && G.turn) {
       render(); prompt();
-      if (G.turn.placed && !canPlaceNow() && !G.tools.some((_, ti) => SG.canUseTool(G, ti))) { await sleep(500); break; }
       const a = await new Promise(res => { waiting = res; render(); });
       if (!alive()) return;
       if (a === 'end') break;
-      try { apply(a); } catch (e) { TK.toast(e.message); }
+      const before = SG.snap(G);
+      try { apply(a); undo.push(before); } catch (e) { TK.toast(e.message); }
       save(); render();
     }
+    undo = [];
     if (!alive()) return;
     const was = G.round;
     SG.pass(G); save();
@@ -497,6 +509,7 @@ function rules() {
     <ul><li>Your first die goes on an <b>edge or corner</b>. Every later die must <b>touch</b> a die you've placed (sides or corners).</li>
     <li>A colored space takes only that color; a shaded space takes only that value.</li>
     <li>A die can never be <b>side by side</b> with a die of the <b>same color</b> or the <b>same value</b>.</li></ul>
+    <p><b>Changed your mind?</b> Until you tap <b>End turn</b>, <b>↩ Undo</b> takes back the die you placed or the tool you used.</p>
     <p><b>Tools</b> cost favor tokens: 1 the first time anyone uses that tool, 2 after that.</p>
     <p><b>Scoring:</b> the three public goals, the pips of your secret color, +1 per favor token left, −1 per empty space.</p>
     <p style="color:var(--tk-mute);font-size:13px">Windows here are randomly made each game rather than the printed cards. Tools in this version: 9 of the 12 from the box (Lathekin, Tap Wheel and Flux Remover are coming later).</p>`);

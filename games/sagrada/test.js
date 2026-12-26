@@ -82,6 +82,25 @@ for (let s = 1; s < 60; s++) {
   assert.strictEqual(b.steps[1].cells.length, 5); assert.strictEqual(b.steps[1].pts, 4);
   assert.deepStrictEqual(b.steps[2].cells.sort((x, y) => x - y), [0, 6]); assert.strictEqual(b.steps[2].detail, '2 dice × 1'); }
 
+// #64: Undo restores the game from a snapshot taken before the move (die back in the pool, tool refunded, no free rerolls)
+{ const g = S.newGame([{ name: 'me', bot: false }, { name: 'b', bot: true }], { seed: 11 });
+  g.players[1].window = blank(); S.chooseWindow(g, 0, 0);   // both have windows: round 1 starts
+  g.players[0].window = blank(); g.players[0].favor = 4;
+  const pi = S.current(g), pool = JSON.stringify(g.pool);
+  const before = S.snap(g); const d = g.pool[0];
+  S.place(g, 0, at(0, 0));
+  assert.strictEqual(g.players[pi].dice[at(0, 0)], d); assert.strictEqual(g.pool.length, 4);
+  const back = S.unsnap(before);
+  assert.strictEqual(back.players[pi].dice[at(0, 0)], null, 'undo empties the wrong box'); assert.strictEqual(JSON.stringify(back.pool), pool, 'the die is back in the pool');
+  assert.strictEqual(back.turn.placed, 0); assert.strictEqual(back.log.length, g.log.length - 1);
+  S.place(back, 0, at(0, 4)); assert.deepStrictEqual(back.players[pi].dice[at(0, 4)], d, 'can place it somewhere else after undo');
+  // tools: refunded on undo, and a reroll after undo comes up the same (the dice generator is in the snapshot)
+  const g2 = S.unsnap(before); g2.tools[0] = { id: 'brush', used: false };
+  const s2 = S.snap(g2); S.useTool(g2, 0, { die: 1 }); const rolled = g2.pool[1].v;
+  assert.strictEqual(g2.players[pi].favor, 3); assert(g2.tools[0].used);
+  const g3 = S.unsnap(s2); assert.strictEqual(g3.players[pi].favor, 4, 'favor refunded'); assert(!g3.tools[0].used, 'tool unused again');
+  S.useTool(g3, 0, { die: 1 }); assert.strictEqual(g3.pool[1].v, rolled, 'no fishing for a better reroll'); }
+
 // self-play
 function play(lv, seed) {
   const g = S.newGame(P(lv.length, lv), { seed }), rng = S.mk(seed + 1);

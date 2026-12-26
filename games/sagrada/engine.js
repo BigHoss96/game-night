@@ -227,6 +227,10 @@ function useTool(g, ti, args, rngIn) {
   p.favor -= toolCost(g, ti); tool.used = true; t.tool = true;
   g.log.push({ pi, act: 'tool', id: tool.id });
 }
+// Undo (#64): the whole game is plain data, so a turn can be taken back by restoring a copy made before the move.
+// The dice generator's state is part of that copy, so undoing a reroll and trying again rolls the same numbers.
+const snap = g => JSON.stringify(g);
+const unsnap = s => JSON.parse(s);
 // End the current player's turn
 function pass(g) {
   if (g.over) return;
@@ -366,7 +370,7 @@ function botWindow(g, pi, rngIn) {
   return k >= 0 ? k : 0;
 }
 
-const api = { COLORS, ROWS, COLS, ROUNDS, PUBLIC, TOOLS, LEVELS, isLine, ORTH, NEAR, EDGE, makeWindow, windowChoices, newGame, chooseWindow, canPlace, legalCells, place, canUseTool, useTool, toolCost, pass, current, secondTurn, score, scoreBreakdown, winners, publicScore, botTurn, botWindow, judge, mk };
+const api = { COLORS, ROWS, COLS, ROUNDS, PUBLIC, TOOLS, LEVELS, isLine, ORTH, NEAR, EDGE, makeWindow, windowChoices, newGame, chooseWindow, canPlace, legalCells, place, canUseTool, useTool, toolCost, pass, current, secondTurn, score, scoreBreakdown, winners, publicScore, snap, unsnap, botTurn, botWindow, judge, mk };
 if (typeof module !== 'undefined' && module.exports) module.exports = api;
 root.SG = api;
 })(typeof window !== 'undefined' ? window : globalThis);
