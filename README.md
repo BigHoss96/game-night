@@ -11,10 +11,10 @@ Free card and tile games that run entirely in the browser. No accounts, no serve
 | `games/doomlings/` | Doomlings: engine + UI sources (`src/`), card data (`data/all_cards.csv`), `build.js` → generated `index.html`, rules tests (`test.js`). Base game plus the Overlush expansion (a setup toggle). Edit `src/`, then run `node games/doomlings/build.js` |
 | `games/paydirt/` | Paydirt: rules engine (`engine.js`), team charts (`teams.js`, built by `tools/make_charts.py` from nflverse play-by-play), UI (`src.html`), simulation tests (`test.js`) |
 | `games/bananagrams/` | Bananagrams: rules engine + bots (`engine.js`), word lists (`words.js`, built by `tools/make_words.py` from the public-domain ENABLE list), UI (`src.html`), rules and bot self-play tests (`test.js`) |
-| `games/qwixx/` | Qwixx (testing): rules engine + bots (`engine.js`), UI (`src.html`, uses the shared dice tray and table kit), rules and bot self-play tests (`test.js`) |
+| `games/qwixx/` | Qwixx: rules engine + bots (`engine.js`), UI (`src.html`, uses the shared dice tray and table kit), rules and bot self-play tests (`test.js`) |
 | `games/azul/` | Azul (testing): rules engine + bots (`engine.js`), UI (`src.html`), rules and bot self-play tests (`test.js`) |
 | `games/monopolydeal/` | Monopoly Deal (testing): rules engine + bots (`engine.js`), UI (`src.html`), rules, fairness and bot self-play tests (`test.js`) |
-| `games/sagrada/` | Sagrada (testing): rules engine + bots (`engine.js`, generated windows, 9 tools), UI (`src.html`), rules and bot self-play tests (`test.js`) |
+| `games/sagrada/` | Sagrada: rules engine + bots (`engine.js`, generated windows, 9 tools), UI (`src.html`), rules and bot self-play tests (`test.js`) |
 | `games/cantstop/` | Can't Stop (testing): rules engine + bots (`engine.js`), UI (`src.html`), rules and bot self-play tests (`test.js`) |
 | `games/clever/` | That's Pretty Clever (testing): rules engine + bots (`engine.js`), UI (`src.html`), rules and bot self-play tests (`test.js`) |
 | `games/kingoftokyo/` | King of Tokyo (testing): rules engine + bots (`engine.js`), UI (`src.html`), rules and bot self-play tests (`test.js`) |

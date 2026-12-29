@@ -85,5 +85,7 @@
   {"date": "2026-12-25T03:05:39Z", "game": "yahtzee", "issue": 63, "text": "Yahtzee: when you roll an extra Yahtzee, the game now shows the +100 waiting in the bonus row and explains that you still pick a box for the dice."},
   {"date": "2026-12-26T03:05:49Z", "game": "sagrada", "issue": 64, "text": "Sagrada has an Undo button: put a die in the wrong space? Tap Undo to take it back (or undo a tool) any time before you tap End turn."},
   {"date": "2026-12-29T03:07:49Z", "game": "yahtzee", "issue": 65, "text": "Yahtzee: on iPhones with the game installed to the home screen, the Play button no longer covers the Sound setting on the new-game screen."},
-  {"date": "2026-12-28T20:00:00Z", "game": "pinball", "text": "New in testing: Pinball. Gridiron is an original football table with flippers, pop bumpers, a ramp, drop targets, glowing lights, a dot-matrix score display and sound. Play solo or pass the phone for 2–4 players."}
+  {"date": "2026-12-28T20:00:00Z", "game": "pinball", "text": "New in testing: Pinball. Gridiron is an original football table with flippers, pop bumpers, a ramp, drop targets, glowing lights, a dot-matrix score display and sound. Play solo or pass the phone for 2–4 players."},
+  {"date": "2026-12-29T04:05:00Z", "game": "qwixx", "text": "Qwixx is out of testing and on the Dice shelf."},
+  {"date": "2026-12-29T04:05:00Z", "game": "sagrada", "text": "Sagrada is out of testing and on the Dice shelf."}
 ]
