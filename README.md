@@ -18,6 +18,7 @@ Free card and tile games that run entirely in the browser. No accounts, no serve
 | `games/cantstop/` | Can't Stop (testing): rules engine + bots (`engine.js`), UI (`src.html`), rules and bot self-play tests (`test.js`) |
 | `games/clever/` | That's Pretty Clever (testing): rules engine + bots (`engine.js`), UI (`src.html`), rules and bot self-play tests (`test.js`) |
 | `games/kingoftokyo/` | King of Tokyo (testing): rules engine + bots (`engine.js`), UI (`src.html`), rules and bot self-play tests (`test.js`) |
+| `games/pinball/` | Pinball (testing): "Gridiron" football table — physics, table layout and rules (`engine.js`), canvas renderer with lights, dot-matrix display and synth sound (`src.html`), physics and rules tests plus bot play (`test.js`) |
 | `site/` | Home page, testing area (`testing.html`) and offline support (`sw.js`) |
 | `icons/` | App icons for each game |
 | `scripts/build-site.js` | Assembles everything into `_site/` |

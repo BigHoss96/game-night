@@ -13,8 +13,9 @@
   const GAMES = [
     ['flip7', 'Flip 7'], ['tap4', 'Tap 4'], ['mahj', 'Mahj'], ['doomlings', 'Doomlings'], ['yahtzee', 'Yahtzee'], ['farkle', 'Farkle'],
     ['uno', 'Uno'], ['phase10', 'Phase 10'], ['skipbo', 'Skip-Bo'], ['monopoly', 'Monopoly'], ['bananagrams', 'Bananagrams'], ['paydirt', 'Paydirt'],
-    ['qwixx', 'Qwixx'], ['azul', 'Azul'], ['monopolydeal', 'Monopoly Deal'], ['sagrada', 'Sagrada'], ['cantstop', "Can't Stop"], ['clever', "That's Pretty Clever"], ['kingoftokyo', 'King of Tokyo'],
+    ['qwixx', 'Qwixx'], ['azul', 'Azul'], ['monopolydeal', 'Monopoly Deal'], ['sagrada', 'Sagrada'], ['cantstop', "Can't Stop"], ['clever', "That's Pretty Clever"], ['kingoftokyo', 'King of Tokyo'], ['pinball', 'Pinball'],
   ];
+  const NOGENERIC = new Set(['pinball']);   // no bots in pinball, so no "win against bots" goals
   const NAME = Object.fromEntries(GAMES);
   // The toughest bots each game offers (Mahj only has easy/normal)
   const TOP = { mahj: 'normal' };
@@ -31,6 +32,7 @@
   const is = g => ev => ev && ev.game === g;
 
   for (const [g, name] of GAMES) {
+    if (NOGENERIC.has(g)) continue;
     const unit = UNIT[g] || 'game', top = TOP[g] || 'hard', goal = WIN_GOAL[g] || 10;
     def(g, 'win1', '🥇', 'First win', `Win a ${unit} of ${name} against bots.`, ev => is(g)(ev) && ev.won);
     def(g, 'top', '💪', top === 'hard' ? 'Beat the best' : 'No easy wins', `Win a ${unit} against ${top === 'hard' ? 'Hard' : 'Normal'} bots.`, ev => is(g)(ev) && ev.won && ev.level === top);
@@ -70,6 +72,11 @@
   def('clever', 'big', '🧠', 'Pretty clever', 'Score 200 or more.', ev => is('clever')(ev) && ev.score >= 200);
   def('clever', 'foxes', '🦊', 'Fox den', 'Finish with 3 or more foxes.', ev => is('clever')(ev) && F(ev, 'foxes') >= 3);
   def('kingoftokyo', 'king', '👑', 'King of the city', 'Win while you hold Tokyo.', ev => is('kingoftokyo')(ev) && ev.won && F(ev, 'tokyo') === 1);
+  def('pinball', 'td', '🏈', 'Six points', 'Score a touchdown in a solo game.', ev => is('pinball')(ev) && ev.score != null && F(ev, 'tds') >= 1);
+  def('pinball', 'hattrick', '🔥', 'Hat trick', 'Score three touchdowns in one solo game.');
+  def('pinball', 'drill', '⏱️', 'Two-minute drill', 'Start the Two-Minute Drill multiball in a solo game.');
+  def('pinball', 'quarter', '💰', 'Quarter million', 'Score 250,000 in a solo game.', ev => is('pinball')(ev) && ev.score >= 250000);
+  def('pinball', 'million', '🏆', 'Millionaire', 'Score 1,000,000 in a solo game.', ev => is('pinball')(ev) && ev.score >= 1000000);
   def('kingoftokyo', 'ko', '💥', 'Last one standing', 'Win by knocking out every other monster.', ev => is('kingoftokyo')(ev) && ev.won && F(ev, 'ko') === 1);
   def('sagrada', 'full', '🪟', 'Every pane', 'Finish your window with no empty spaces.', ev => is('sagrada')(ev) && F(ev, 'empty') === 0);
   def('sagrada', 'sixty', '⛪', 'Cathedral worthy', 'Score 60 or more.', ev => is('sagrada')(ev) && ev.score >= 60);

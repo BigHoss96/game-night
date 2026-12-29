@@ -391,6 +391,22 @@ for k, (x, sym) in enumerate([(150, '♥'), (200, '⚡'), (250, '3')]):
     b += f'<g transform="translate({x},268) rotate({(k - 1) * 8})"><rect x="-21" y="-21" width="42" height="42" rx="9" fill="#f4f1ff" stroke="#1d1a2e" stroke-width="2"/><text x="0" y="10" text-anchor="middle" font-family="Arial,sans-serif" font-weight="900" font-size="26" fill="{["#e2364e", "#1f9fd0", "#1d1a2e"][k]}">{sym}</text></g>'
 covers['kingoftokyo'] = svg(b, '<linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3b2f6e"/><stop offset="1" stop-color="#15122b"/></linearGradient>')
 
+# ---------- Pinball: a lit football playfield seen from the player's end ----------
+b = '<rect width="400" height="320" fill="url(#bg)"/>' + burst(200, 120, 18, 320, '#ffb347', 0.06)
+for y in range(40, 320, 36): b += f'<rect x="0" y="{y}" width="400" height="2" fill="#fff" opacity=".12"/>'
+for k, y in enumerate([290, 262, 236, 212, 190, 170]):
+    s_ = 14 - k * 1.4; lit = k < 4
+    b += f'<path d="M200,{y - s_} L{200 + s_},{y + s_ * .2} L{200 + s_ * .55},{y + s_ * .55} L200,{y + s_ * .05} L{200 - s_ * .55},{y + s_ * .55} L{200 - s_},{y + s_ * .2}Z" fill="{"#ffd23a" if lit else "#5b4a1c"}"/>'
+    if lit: b += f'<circle cx="200" cy="{y}" r="{s_ * 2.2}" fill="#ffd23a" opacity=".18"/>'
+for (x, y, r) in [(140, 92, 30), (262, 92, 30), (201, 150, 30)]:
+    b += f'<circle cx="{x + 3}" cy="{y + 5}" r="{r + 4}" fill="#000" opacity=".4"/><circle cx="{x}" cy="{y}" r="{r + 4}" fill="#cfd5de"/><circle cx="{x}" cy="{y}" r="{r}" fill="#1c3a8a"/><rect x="{x - 4}" y="{y - r + 3}" width="8" height="{2 * r - 6}" fill="#ff8a1f"/><circle cx="{x}" cy="{y}" r="9" fill="#eef1f6"/>'
+b += '<circle cx="262" cy="92" r="58" fill="#ffb347" opacity=".22"/>'
+for (px, sgn) in [(118, 1), (282, -1)]:
+    b += f'<g transform="translate({px},300) rotate({sgn * 24})"><path d="M0,-13 L{sgn * 92},-6 A6,6 0 0 {1 if sgn > 0 else 0} {sgn * 92},6 L0,13 A13,13 0 0 {1 if sgn > 0 else 0} 0,-13Z" fill="#d63a2a"/><path d="M0,-10 L{sgn * 90},-4 L{sgn * 90},4 L0,10Z" fill="#f4f6fa"/><circle r="4" fill="#8a8f99"/></g>'
+b += '<circle cx="232" cy="226" r="28" fill="#cfe6ff" opacity=".12"/><circle cx="236" cy="232" r="17" fill="#000" opacity=".35"/>'
+b += '<circle cx="230" cy="224" r="17" fill="url(#ball)"/>'
+covers['pinball'] = svg(b, '<linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#122a52"/><stop offset=".3" stop-color="#1f5a31"/><stop offset="1" stop-color="#123620"/></linearGradient><radialGradient id="ball" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#fff"/><stop offset=".35" stop-color="#e4e8ee"/><stop offset=".8" stop-color="#8d96a3"/><stop offset="1" stop-color="#3b4049"/></radialGradient>')
+
 for k, v in covers.items():
     with open(os.path.join(OUT, f'cover-{k}.svg'), 'w') as f: f.write(v)
 print('wrote', ', '.join(covers))
