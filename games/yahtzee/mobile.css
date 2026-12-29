@@ -4,6 +4,10 @@ html.gn-mobile .tag{margin-bottom:8px;font-size:14px}
 html.gn-mobile .panel{padding:10px 12px;margin:8px 0}
 html.gn-mobile .wrap{padding-top:6px;padding-bottom:16px}
 @media (max-height:600px){html.gn-mobile .tag{display:none}}
+/* Play sits in its normal spot under Sound. The shared sticky Play can't pin to the screen here
+   (the themed .panel clips overflow), so in an installed iPhone app the home-indicator inset just
+   pushed it up inside the panel, on top of the Sound row (#65). */
+html.gn-mobile .gn-setup .big{position:static}
 /* In play: the whole scorecard and the dice on one screen, even on an iPhone SE */
 html.gn-mobile .sc td.cat small{font-size:11px}
 @media (max-height:720px){

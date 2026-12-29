@@ -165,3 +165,23 @@ console.log('site checks passed (' + log.length + ' changelog entries)');
   assert(!ctx.removePlayer(g, 0) && g.players.length === 1, 'keeps at least one player');
   console.log('tally remove player OK');
 }
+
+// Setup Play button (#65): shared/mobile.css makes .gn-setup .big sticky. Inside a setup panel that
+// clips overflow it can't pin to the screen, and the iPhone home-indicator inset (installed app)
+// only pushes it up over the last setting. Such games must unstick it (or unclip the panel) in their mobile.css.
+{
+  for (const g of fs.readdirSync(path.join(root, 'games'))) {
+    const src = path.join(root, 'games', g, 'src.html');
+    if (!fs.existsSync(src)) continue;
+    const html = fs.readFileSync(src, 'utf8');
+    const m = html.match(/class="(\w+) gn-setup"/);
+    if (!m) continue;
+    const clips = new RegExp(`(^|[},])\\s*(\\.[\\w-]+,)*\\.${m[1]}(,\\.[\\w-]+)*\\{[^}]*overflow:hidden`, 'm').test(html);
+    if (!clips) continue;
+    const mob = path.join(root, 'games', g, 'mobile.css');
+    const css = fs.existsSync(mob) ? fs.readFileSync(mob, 'utf8') : '';
+    const unclipped = new RegExp(`\\.${m[1]}\\.gn-setup\\{[^}]*overflow:visible`).test(css);
+    assert(unclipped || /\.gn-setup \.big\{position:static/.test(css), `${g}: setup panel .${m[1]} clips overflow, so games/${g}/mobile.css must set .gn-setup .big{position:static} (or overflow:visible on the panel)`);
+  }
+  console.log('setup Play button OK');
+}
