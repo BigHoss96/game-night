@@ -87,7 +87,7 @@ function newGame(players, rng) {
 }
 const P = g => g.players[g.cur];
 function award(g, pts, why) { const m = g.drill ? 2 : 1; P(g).score += pts * m; if (why) g.events.push({ t: 'score', pts: pts * m, why }); }
-function say(g, text, sub, ms) { g.msgs.push({ text, sub: sub || '', until: g.t + (ms || 1800) / 1000 }); }
+function say(g, text, sub, ms) { g.msgs.push({ text, sub: sub || '', at: g.t, until: g.t + (ms || 1800) / 1000 }); }
 // Put a fresh ball on the plunger
 function serve(g) {
   g.balls = [{ x: T.shooter.x, y: T.shooter.y, vx: 0, vy: 0, lane: true, ramp: null, still: 0 }];
