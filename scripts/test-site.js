@@ -185,3 +185,15 @@ console.log('site checks passed (' + log.length + ' changelog entries)');
   }
   console.log('setup Play button OK');
 }
+
+// Flip 7 seats (#67): the felt's striped awning covers its top 16px. Seats and piles are placed by a
+// percentage of the felt, which on a short phone screen put the top seat's name under the awning,
+// so every seat/pile position must go through seatTop()/centerTop() (a floor in px).
+{
+  const html = fs.readFileSync(path.join(root, 'games/flip7/src.html'), 'utf8');
+  assert(/--pod-top-min:\s*(\d+)px/.test(html) && +RegExp.$1 >= 16 + 54, 'flip7: --pod-top-min must keep a seat (about 107px tall) below the 16px awning');
+  assert(/const seatTop = y => `max\(\$\{y\}%, var\(--pod-top-min\)\)`/.test(html), 'flip7: seatTop() floors seat positions');
+  assert(!/style\.top = s\[i\]\[1\] \+ '%'/.test(html) && !/top:\$\{slots\[i\]\[1\]\}%/.test(html), 'flip7: seat tops must use seatTop(), not a bare percentage');
+  assert(/class="center" style="top:\$\{centerTop\(/.test(html), 'flip7: the piles must use centerTop() so a lowered top seat cannot cover them');
+  console.log('flip7 seats below the awning OK');
+}

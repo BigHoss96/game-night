@@ -113,7 +113,9 @@ input{font:inherit;color:inherit}
     repeating-radial-gradient(circle at 30% 30%,rgba(0,0,0,.025) 0 1px,transparent 1px 3px),
     radial-gradient(ellipse at 50% 45%,#2b8a58 0%,#1c6c43 55%,#114a2d 100%);
   box-shadow:inset 0 0 0 5px #5e3519,inset 0 0 0 8px #8b5a2b,inset 0 0 0 9px rgba(0,0,0,.4),inset 0 0 50px rgba(0,0,0,.55),0 10px 30px rgba(0,0,0,.5)}
-.ring{position:absolute;left:0;right:0;top:0;bottom:var(--tray-h,132px)}
+.ring{position:absolute;left:0;right:0;top:0;bottom:var(--tray-h,132px);
+  /* Keep the top seats below the striped awning (16px) on short phone screens (#67), and the piles below them */
+  --pod-top-min:78px;--center-top-min:206px}
 
 .pod{position:absolute;width:118px;transform:translate(-50%,-50%);padding:6px 7px 6px;border-radius:14px;
   background:rgba(0,0,0,.24);border:1.5px solid rgba(255,255,255,.08);transition:border-color .25s,box-shadow .25s,opacity .3s}
@@ -567,10 +569,14 @@ const DESK_SLOTS = {
   7: [[9, 74], [10, 34], [29, 18], [50, 18], [71, 18], [90, 34], [91, 74]],
 };
 const slotsFor = n => ((window.GNLayout && GNLayout.desktop) ? DESK_SLOTS : SLOTS)[n] || [];
+// Seat and pile heights as CSS: a percentage of the felt, but never so high that the striped awning
+// covers a seat's name, or the piles run into a top seat, on a short phone screen (#67).
+const seatTop = y => `max(${y}%, var(--pod-top-min))`;
+const centerTop = y => `max(${y}%, var(--center-top-min))`;
 // Switching between desktop and phone layout (e.g. resizing the window) moves the seats
 window.addEventListener('gn-layout', () => {
   const pods = [...document.querySelectorAll('.ring .pod')], s = slotsFor(pods.length);
-  pods.forEach((p, i) => { if (s[i]) { p.style.left = s[i][0] + '%'; p.style.top = s[i][1] + '%'; } });
+  pods.forEach((p, i) => { if (s[i]) { p.style.left = s[i][0] + '%'; p.style.top = seatTop(s[i][1]); } });
 });
 
 function seatEl(p) { return document.querySelector(`[data-seat="${p.id}"]`); }
@@ -585,13 +591,13 @@ function buildTable() {
   $('#felt').innerHTML = `
     <div class="ring">
       ${others.map((p, i) => `
-        <div class="pod" data-seat="${p.id}" style="left:${slots[i][0]}%;top:${slots[i][1]}%">
+        <div class="pod" data-seat="${p.id}" style="left:${slots[i][0]}%;top:${seatTop(slots[i][1])}">
           <div class="ph"><span class="nm">${esc(p.name)}</span><span class="dl hidden">D</span><span class="tot">0</span></div>
           <div class="nums"></div>
           <div class="ex"></div>
           <div class="pf"><span class="badge"></span><span class="uniq"></span><span class="rs"></span></div>
         </div>`).join('')}
-      <div class="center" style="top:${CENTER_Y[others.length] || 56}%">
+      <div class="center" style="top:${centerTop(CENTER_Y[others.length] || 56)}">
         <div class="piles">
           <div class="pile deck" id="deck"><div class="card back"></div><div class="card back"></div><div class="card back"></div><span class="cnt" id="deckN"></span></div>
           <div class="pile discard" id="discard"><div class="slot"></div><span class="cnt" id="discN"></span></div>
