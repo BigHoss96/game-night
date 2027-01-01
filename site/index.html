@@ -28,7 +28,17 @@ body{font-family:"Bricolage Grotesque",system-ui,sans-serif;color:#f6efe2;min-he
     linear-gradient(#3a2618,#24170f 70%,#1a100a);
   padding:calc(env(safe-area-inset-top) + 18px) 14px calc(env(safe-area-inset-bottom) + 28px)}
 button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
-.room{max-width:1120px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1fr);gap:26px}
+.room{max-width:1120px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1fr);gap:26px;position:relative}
+/* doorway to the arcade: a dark opening in the wall with neon spilling out */
+.door{position:absolute;right:-14px;top:-6px;width:50px;height:104px;border-radius:26px 0 0 0;text-decoration:none;color:#ffd6f6;z-index:3;
+  background:radial-gradient(120% 70% at 100% 50%,#5a1d6e,#1a0b24 60%,#0c0612);box-shadow:inset 3px 0 0 #2a1a10,inset 0 3px 0 #2a1a10,-10px 0 28px rgba(255,79,216,.28);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
+.door .lbl{writing-mode:vertical-rl;transform:rotate(180deg);font-weight:800;font-size:12px;letter-spacing:.16em;color:#ff8ae8;text-shadow:0 0 6px #ff4fd8,0 0 14px rgba(255,79,216,.7)}
+.door .arr{font-size:24px;line-height:1;font-weight:800;color:#7fe3ff;text-shadow:0 0 8px #7fe3ff;animation:nudge 1.6s ease-in-out infinite}
+@keyframes nudge{50%{transform:translateX(4px)}}
+.door:focus-visible{outline:3px solid #7fe3ff;outline-offset:2px}
+@media (min-width:900px){.door{right:-24px;width:58px;height:120px}}
+@media (prefers-reduced-motion:reduce){.door .arr{animation:none}}
 .room>*{min-width:0}
 @media (min-width:900px){.room{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);align-items:start}}
 .sign{grid-column:1/-1;justify-self:center;text-align:center;padding:10px 26px 12px;border-radius:10px;
@@ -184,6 +194,7 @@ footer a{color:#ffe6a6;font-weight:700;text-decoration:none}
 </head>
 <body>
 <div class="room">
+  <a class="door" href="arcade.html" aria-label="Go to the arcade"><span class="lbl">ARCADE</span><span class="arr">›</span></a>
   <div class="sign"><h1>Game <span>Night</span></h1><p>Pick a box off the shelf</p></div>
   <section class="ledges" id="ledges" aria-label="Your games" hidden></section>
   <section aria-label="Game shelf"><div class="case" id="case"></div><button class="trophy" id="trophy" aria-label="Achievements" hidden></button></section>
@@ -233,8 +244,10 @@ const GAMES = [
     tag: 'Dice-drafting roll and write', desc: "Pick dice to fill five colored areas of your sheet. Lower dice go to the platter for everyone else. Chain bonuses, rerolls and foxes for a big score.", meta: '2–4 players · bots or pass-and-play', save: 'clever.save.v1' },
   { id: 'kingoftokyo', name: "King of Tokyo", dev: true, bg: 'linear-gradient(90deg,#3b2f6e,#15122b)', band: '#ff5a3c', players: '2–4',
     tag: 'Monsters, dice and a city to smash', desc: "Roll and keep dice to score, heal, power up or smash. Hold Tokyo for points while everyone gangs up on you. First to 20 or last monster standing.", meta: '2–4 players · bots or pass-and-play', save: 'kingoftokyo.save.v1' },
-  { id: 'pinball', name: 'Pinball', dev: true, bg: 'linear-gradient(90deg,#1d4a2b,#0b1a10)', band: '#ff8a1f', players: '1–4',
+  { id: 'pinball', name: 'Pinball', dev: true, arcade: true, bg: 'linear-gradient(90deg,#1d4a2b,#0b1a10)', band: '#ff8a1f', players: '1–4',
     tag: 'Gridiron: a football pinball table', desc: 'Flippers, pop bumpers, a ramp and a dot-matrix display. Drive the ball downfield for touchdowns, light the long pass and survive the Two-Minute Drill.', meta: 'Solo or 2–4 players taking turns', save: 'pinball.save.v1' },
+  { id: 'rockdrift', name: 'Rock Drift', dev: true, arcade: true, bg: 'linear-gradient(90deg,#0f1c2e,#05080e)', band: '#7fe3ff', players: '1',
+    tag: 'Vector rock shooter', desc: 'Drift through a field of space rocks, split them into smaller and smaller pieces, and dodge the scavenger drones.', meta: '1 player · arcade', save: null },
 ];
 const TALLY = { id: 'tally', name: 'Tally', bg: 'linear-gradient(90deg,#e9d98a,#d9c46a)', ink: '#3a2a10', cover: 'repeating-linear-gradient(#fff6a8 0 22px,#9cc3e8 22px 23px)', tag: 'Scorekeeper',
   desc: 'Keep score for real-life game night — any game, any players, who starts each round.', meta: 'Scorekeeper · saved players and rounds', save: null, play: 'Open Tally' };
@@ -264,7 +277,7 @@ function renderShelf() {
   $('#case').innerHTML = CUBBIES.map((c, ci) => `<div class="cubby${CUBBIES.length % 2 && ci === CUBBIES.length - 1 ? ' wide' : ''}"><span class="lbl">${c.label}</span>${c.items.map(id => {
     k++;
     if (id === 'pad') return `<button class="pad" data-id="tally" aria-label="Tally scorekeeper"><b>Tally</b><small>score pad</small></button>`;
-    if (id === 'carton') return `<button class="carton" id="carton" aria-label="In development games"><span class="m">IN DEVELOPMENT<small>${((n) => n + (n === 1 ? ' game' : ' games'))(GAMES.filter(g => g.dev).length)} inside · handle with care</small></span><span class="stk">FRAGILE ↑</span></button>`;
+    if (id === 'carton') return `<button class="carton" id="carton" aria-label="In development games"><span class="m">IN DEVELOPMENT<small>${((n) => n + (n === 1 ? ' game' : ' games'))(GAMES.filter(g => g.dev && !g.arcade).length)} inside · handle with care</small></span><span class="stk">FRAGILE ↑</span></button>`;
     return spineHtml(byId(id), k);
   }).join('')}</div>`).join('');
   document.querySelectorAll('#case .spine, #case .pad').forEach(b => b.onclick = () => pullOut(byId(b.dataset.id), b));
@@ -335,7 +348,7 @@ addEventListener('pageshow', e => { if (e.persisted && open) { open.fromEl.class
 // ---------- the In Development carton ----------
 let carton = null;
 function openCarton() {
-  const devs = GAMES.filter(g => g.dev);
+  const devs = GAMES.filter(g => g.dev && !g.arcade);   // arcade games live in the arcade room
   const st = document.createElement('div'); st.className = 'stage';
   st.innerHTML = `<div class="open-carton"><span class="flap l"></span><span class="flap r"></span><span class="flap t"></span><h3>In development</h3>
     ${devs.map((g, i) => spineHtml(g, 40 + i)).join('')}<div class="hint">Unfinished games — bugs welcome on the board.</div></div>`;

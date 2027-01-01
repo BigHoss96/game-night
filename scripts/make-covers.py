@@ -407,6 +407,25 @@ b += '<circle cx="232" cy="226" r="28" fill="#cfe6ff" opacity=".12"/><circle cx=
 b += '<circle cx="230" cy="224" r="17" fill="url(#ball)"/>'
 covers['pinball'] = svg(b, '<linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#122a52"/><stop offset=".3" stop-color="#1f5a31"/><stop offset="1" stop-color="#123620"/></linearGradient><radialGradient id="ball" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#fff"/><stop offset=".35" stop-color="#e4e8ee"/><stop offset=".8" stop-color="#8d96a3"/><stop offset="1" stop-color="#3b4049"/></radialGradient>')
 
+# ---------- Rock Drift: glowing vector rocks and a ship on a dark tube ----------
+import random as _r
+_r.seed(7)
+def _rock(cx, cy, rad, n=11):
+    pts = []
+    for i in range(n):
+        a = i / n * 6.2832; m = 0.72 + _r.random() * 0.34
+        pts.append(f'{cx + math.cos(a) * rad * m:.1f},{cy + math.sin(a) * rad * m:.1f}')
+    return 'M' + ' L'.join(pts) + 'Z'
+b = '<rect width="400" height="320" fill="url(#bg)"/>'
+for _ in range(60): b += f'<circle cx="{_r.random()*400:.0f}" cy="{_r.random()*320:.0f}" r="{_r.random()*1.2+.3:.1f}" fill="#9fc8ff" opacity="{_r.random()*.5+.15:.2f}"/>'
+paths = [_rock(92, 92, 54), _rock(312, 88, 34), _rock(300, 236, 60), _rock(86, 250, 22), _rock(190, 46, 16)]
+for d in paths: b += f'<path d="{d}" fill="none" stroke="#d9ecf7" stroke-width="10" opacity=".12" stroke-linejoin="round"/><path d="{d}" fill="none" stroke="#e9f6ff" stroke-width="2.6" stroke-linejoin="round"/>'
+ship = 'M0,-26 L17,18 L0,9 L-17,18Z'
+b += f'<g transform="translate(196,176) rotate(28)"><path d="{ship}" fill="none" stroke="#bff3ff" stroke-width="12" opacity=".15" stroke-linejoin="round"/><path d="{ship}" fill="none" stroke="#dffaff" stroke-width="3" stroke-linejoin="round"/><path d="M-7,14 L0,34 L7,14" fill="none" stroke="#ffb347" stroke-width="2.6"/></g>'
+for k in range(3): b += f'<circle cx="{222 + k * 18}" cy="{130 - k * 32}" r="3.2" fill="#fff"/><circle cx="{222 + k * 18}" cy="{130 - k * 32}" r="8" fill="#bff3ff" opacity=".25"/>'
+b += '<rect width="400" height="320" fill="url(#scan)"/>'
+covers['rockdrift'] = svg(b, '<radialGradient id="bg" cx=".5" cy=".45" r=".75"><stop offset="0" stop-color="#0d1626"/><stop offset="1" stop-color="#03050a"/></radialGradient><pattern id="scan" width="4" height="4" patternUnits="userSpaceOnUse"><rect width="4" height="1" fill="#000" opacity=".25"/></pattern>')
+
 for k, v in covers.items():
     with open(os.path.join(OUT, f'cover-{k}.svg'), 'w') as f: f.write(v)
 print('wrote', ', '.join(covers))

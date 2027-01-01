@@ -88,5 +88,7 @@
   {"date": "2026-12-28T20:00:00Z", "game": "pinball", "text": "New in testing: Pinball. Gridiron is an original football table with flippers, pop bumpers, a ramp, drop targets, glowing lights, a dot-matrix score display and sound. Play solo or pass the phone for 2–4 players."},
   {"date": "2026-12-29T04:05:00Z", "game": "qwixx", "text": "Qwixx is out of testing and on the Dice shelf."},
   {"date": "2026-12-29T04:05:00Z", "game": "sagrada", "text": "Sagrada is out of testing and on the Dice shelf."},
-  {"date": "2026-12-31T03:06:07Z", "game": "flip7", "issue": 67, "text": "The player at the top of the table is no longer hidden under the striped awning on shorter phone screens."}
+  {"date": "2026-12-31T03:06:07Z", "game": "flip7", "issue": 67, "text": "The player at the top of the table is no longer hidden under the striped awning on shorter phone screens."},
+  {"date": "2027-01-01T04:00:00Z", "game": "arcade", "text": "New: the Arcade. Take the glowing doorway on the right side of the home page into a room of arcade machines. Gridiron pinball has moved in, and Rock Drift is the first cabinet."},
+  {"date": "2027-01-01T04:00:01Z", "game": "rockdrift", "text": "New in the arcade: Rock Drift, a glowing vector space rock shooter. Split the rocks, dodge the scavenger drones, and put your initials on the high-score table."}
 ]

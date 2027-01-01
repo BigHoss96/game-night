@@ -37,6 +37,7 @@ const SAVE_KEYS = {
   clever: ['clever.save.v1', 'clever.prefs.v1'],
   kingoftokyo: ['kingoftokyo.save.v1', 'kingoftokyo.prefs.v1'],
   pinball: ['pinball.save.v1', 'pinball.prefs.v1', 'pinball.best.v1'],
+  rockdrift: ['rockdrift.prefs.v1', 'rockdrift.best.v1'],
   site: [],
 };
 const reportTags = (game, prefix) =>
@@ -69,6 +70,7 @@ const GAMES = [
   { id: 'clever', name: "That's Pretty Clever", testing: true, color: '#123a3f', bg: '#123a3f', build: () => read('games/clever/src.html').replace('/*TABLEKIT*/', () => read('shared/tablekit.js')).replace('/*ENGINE*/', () => read('games/clever/engine.js')) },
   { id: 'kingoftokyo', name: "King of Tokyo", testing: true, color: '#15122b', bg: '#15122b', build: () => read('games/kingoftokyo/src.html').replace('/*TABLEKIT*/', () => read('shared/tablekit.js')).replace('/*ENGINE*/', () => read('games/kingoftokyo/engine.js')) },
   { id: 'pinball', name: 'Pinball', testing: true, color: '#0a0c12', bg: '#0a0c12', build: () => read('games/pinball/src.html').replace('/*TABLEKIT*/', () => read('shared/tablekit.js')).replace('/*ENGINE*/', () => read('games/pinball/engine.js')) },
+  { id: 'rockdrift', name: 'Rock Drift', testing: true, color: '#04060a', bg: '#04060a', build: () => read('games/rockdrift/src.html').replace('/*TABLEKIT*/', () => read('shared/tablekit.js')).replace('/*ENGINE*/', () => read('games/rockdrift/engine.js')) },
   { id: 'paydirt', name: 'Paydirt', color: '#1f3d24', bg: '#1f3d24', build: () => read('games/paydirt/src.html').replace('/*TEAMS*/', () => read('games/paydirt/teams.js')).replace('/*ENGINE*/', () => read('games/paydirt/engine.js')) },
 ];
 const GAME_NAMES = Object.fromEntries(GAMES.map(g => [g.id, g.name]).concat([['site', 'Home page']]));
@@ -120,7 +122,7 @@ for (const g of GAMES) {
 fs.mkdirSync(path.join(out, 'doomlings-beta'), { recursive: true });
 fs.writeFileSync(path.join(out, 'doomlings-beta', 'index.html'), '<!DOCTYPE html><meta charset="utf-8"><meta name="robots" content="noindex"><title>Doomlings</title><meta http-equiv="refresh" content="0;url=../doomlings/index.html"><script>location.replace("../doomlings/index.html"+location.search+location.hash)</script><a href="../doomlings/index.html">Doomlings has moved — tap here</a>\n');
 // home page and testing area get the report sheet too
-for (const page of ['index.html', 'classic.html', 'testing.html', 'issues.html']) {
+for (const page of ['index.html', 'classic.html', 'testing.html', 'issues.html', 'arcade.html']) {
   const f = path.join(out, page);
   fs.writeFileSync(f, fs.readFileSync(f, 'utf8').replace(/<\/title>/i, m => m + '\n' + reportTags('site', '')));
 }

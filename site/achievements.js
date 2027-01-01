@@ -13,9 +13,9 @@
   const GAMES = [
     ['flip7', 'Flip 7'], ['tap4', 'Tap 4'], ['mahj', 'Mahj'], ['doomlings', 'Doomlings'], ['yahtzee', 'Yahtzee'], ['farkle', 'Farkle'],
     ['uno', 'Uno'], ['phase10', 'Phase 10'], ['skipbo', 'Skip-Bo'], ['monopoly', 'Monopoly'], ['bananagrams', 'Bananagrams'], ['paydirt', 'Paydirt'],
-    ['qwixx', 'Qwixx'], ['azul', 'Azul'], ['monopolydeal', 'Monopoly Deal'], ['sagrada', 'Sagrada'], ['cantstop', "Can't Stop"], ['clever', "That's Pretty Clever"], ['kingoftokyo', 'King of Tokyo'], ['pinball', 'Pinball'],
+    ['qwixx', 'Qwixx'], ['azul', 'Azul'], ['monopolydeal', 'Monopoly Deal'], ['sagrada', 'Sagrada'], ['cantstop', "Can't Stop"], ['clever', "That's Pretty Clever"], ['kingoftokyo', 'King of Tokyo'], ['pinball', 'Pinball'], ['rockdrift', 'Rock Drift'],
   ];
-  const NOGENERIC = new Set(['pinball']);   // no bots in pinball, so no "win against bots" goals
+  const NOGENERIC = new Set(['pinball', 'rockdrift']);   // no bots in pinball, so no "win against bots" goals
   const NAME = Object.fromEntries(GAMES);
   // The toughest bots each game offers (Mahj only has easy/normal)
   const TOP = { mahj: 'normal' };
@@ -72,6 +72,11 @@
   def('clever', 'big', '🧠', 'Pretty clever', 'Score 200 or more.', ev => is('clever')(ev) && ev.score >= 200);
   def('clever', 'foxes', '🦊', 'Fox den', 'Finish with 3 or more foxes.', ev => is('clever')(ev) && F(ev, 'foxes') >= 3);
   def('kingoftokyo', 'king', '👑', 'King of the city', 'Win while you hold Tokyo.', ev => is('kingoftokyo')(ev) && ev.won && F(ev, 'tokyo') === 1);
+  def('rockdrift', 'first', '☄️', 'Rock breaker', 'Score 5,000 in Rock Drift.', ev => is('rockdrift')(ev) && ev.score >= 5000);
+  def('rockdrift', 'extra', '🚀', 'Extra ship', 'Score 10,000 in one game.', ev => is('rockdrift')(ev) && ev.score >= 10000);
+  def('rockdrift', 'fifty', '🌌', 'Deep space', 'Score 50,000 in one game.', ev => is('rockdrift')(ev) && ev.score >= 50000);
+  def('rockdrift', 'wave5', '🌊', 'Fifth wave', 'Reach wave 5.', ev => is('rockdrift')(ev) && F(ev, 'wave') >= 5);
+  def('rockdrift', 'sniper', '🎯', 'Drone sniper', 'Shoot down a small scavenger drone.', ev => is('rockdrift')(ev) && F(ev, 'smallDrones') >= 1);
   def('pinball', 'td', '🏈', 'Six points', 'Score a touchdown in a solo game.', ev => is('pinball')(ev) && ev.score != null && F(ev, 'tds') >= 1);
   def('pinball', 'hattrick', '🔥', 'Hat trick', 'Score three touchdowns in one solo game.');
   def('pinball', 'drill', '⏱️', 'Two-minute drill', 'Start the Two-Minute Drill multiball in a solo game.');

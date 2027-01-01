@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#04060a">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800;900&family=Audiowide&display=swap" rel="stylesheet">
+<title>Rock Drift</title>
+<style>
+/* Rock Drift — glowing vector lines on a dark tube, in the spirit of late-70s vector arcade screens. */
+:root{--tk-bg:#04060a;--tk-panel:#f4f1ea;--tk-ink:#15171d;--tk-mute:#666b77;--tk-line:#ddd8cc;--tk-accent:#7fe3ff;--tk-accent-ink:#04141b;
+  --glow:#9fe8ff;--hot:#ff4fd8;--ink:#e9f6ff}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#04060a;color:var(--ink);font-family:Archivo,system-ui,sans-serif;touch-action:none;-webkit-user-select:none;user-select:none;overscroll-behavior:none}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+#app{height:100%;display:flex;flex-direction:column;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+.hud{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:8px 12px 6px;font-weight:900;font-variant-numeric:tabular-nums;letter-spacing:.02em}
+.hud .sc{font-size:22px;color:var(--ink);text-shadow:0 0 8px rgba(159,232,255,.7)}
+.hud .hi{font-size:12px;color:#8fb6c8;text-align:center;line-height:1.2}.hud .hi b{display:block;font-size:15px;color:var(--ink)}
+.hud .rt{display:flex;justify-content:flex-end;align-items:center;gap:10px}
+.lives{display:flex;gap:4px}
+.lives i{width:12px;height:16px;display:block;background:linear-gradient(var(--glow),var(--glow));clip-path:polygon(50% 0,100% 100%,50% 75%,0 100%);filter:drop-shadow(0 0 3px var(--glow))}
+.menu{width:34px;height:34px;border-radius:50%;background:rgba(159,232,255,.1);font-size:20px;color:var(--glow)}
+.stage{position:relative;flex:1;min-height:0;margin:0 8px;border-radius:14px;overflow:hidden;background:radial-gradient(120% 90% at 50% 45%,#0b1220,#03050a 70%);box-shadow:inset 0 0 0 2px #121a26,inset 0 0 60px rgba(0,0,0,.9)}
+#cv{position:absolute;inset:0;width:100%;height:100%;display:block}
+/* tube: scanlines and a vignette */
+.stage:after{content:'';position:absolute;inset:0;pointer-events:none;border-radius:14px;
+  background:repeating-linear-gradient(rgba(0,0,0,0) 0 2px,rgba(0,0,0,.22) 2px 3px),radial-gradient(110% 100% at 50% 50%,transparent 60%,rgba(0,0,0,.55))}
+.pad{display:grid;grid-template-columns:1fr 1fr auto 1fr 1fr;gap:8px;padding:10px 10px 8px;align-items:stretch}
+.pad button{height:68px;border-radius:16px;background:linear-gradient(#182233,#0e1522);box-shadow:inset 0 0 0 1.5px #2a3a52,0 3px 0 #05080e;font-weight:900;font-size:13px;color:#cfe9f7;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;touch-action:none}
+.pad button svg{width:28px;height:28px}
+.pad button.on{background:linear-gradient(#24405e,#15283e);box-shadow:inset 0 0 0 2px var(--glow),0 0 14px rgba(159,232,255,.35);transform:translateY(2px)}
+.pad .hy{width:62px;font-size:11px;color:var(--hot);box-shadow:inset 0 0 0 1.5px #5a2a55,0 3px 0 #05080e}
+.pad .fire{color:#ffe17a}
+.keys{display:none;text-align:center;font-size:13px;color:#8fb6c8;padding:8px 0 10px}
+html.desk .pad{display:none}html.desk .keys{display:block}
+/* start / game over overlay */
+.ov{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:18px;text-align:center;z-index:2;background:rgba(3,5,10,.35)}
+.logo{font-family:Audiowide,Archivo,sans-serif;font-size:clamp(40px,12vw,64px);line-height:.95;color:transparent;-webkit-text-stroke:2px var(--glow);text-shadow:0 0 18px rgba(159,232,255,.55),0 0 2px #fff;letter-spacing:.04em}
+.tag{color:#a9c7d6;font-size:15px;margin-top:-4px}
+.go{padding:14px 30px;border-radius:999px;background:var(--glow);color:#04141b;font-weight:900;font-size:19px;box-shadow:0 0 24px rgba(159,232,255,.55)}
+.blink{animation:blink 1.1s steps(2) infinite}@keyframes blink{50%{opacity:.2}}
+.table{width:min(300px,86%);background:rgba(4,10,18,.7);border-radius:12px;padding:10px 14px;box-shadow:inset 0 0 0 1px #1d2c40}
+.table h3{margin:0 0 6px;font-size:13px;color:var(--hot);letter-spacing:.08em}
+.table .r{display:grid;grid-template-columns:28px 1fr auto;gap:8px;font-weight:800;font-variant-numeric:tabular-nums;padding:2px 0;font-size:15px}
+.table .r span:first-child{color:#6f8da0}.table .r.me{color:#ffe17a}
+.links{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
+.links a,.links button{color:#bcd9e8;font-weight:700;font-size:14px;padding:8px 10px;text-decoration:none}
+.ini{display:flex;gap:10px;justify-content:center;margin:6px 0 2px}
+.ini input{width:64px;height:72px;text-align:center;font:900 40px Archivo,sans-serif;text-transform:uppercase;border-radius:12px;border:2px solid #cfc7b5;background:#fff;color:#15171d}
+.tk-big{display:block;width:100%;margin-top:12px;padding:14px;border:0;border-radius:12px;background:#15171d;color:#fff;font:900 17px Archivo,sans-serif}
+.tk-ghost{display:block;width:100%;margin-top:8px;padding:12px;border:0;border-radius:12px;background:#e8e3d7;color:#15171d;font:800 15px Archivo,sans-serif}
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="hud"><div class="sc" id="sc">0</div><div class="hi">HIGH<b id="hi">0</b></div><div class="rt"><div class="lives" id="lives"></div><button class="menu" id="menu" aria-label="Menu">⋯</button></div></div>
+  <div class="stage" id="stage"><canvas id="cv"></canvas><div class="ov" id="ov"></div></div>
+  <div class="pad" id="pad">
+    <button data-k="left" aria-label="Turn left"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-2"/></svg></button>
+    <button data-k="right" aria-label="Turn right"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m15 14 5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h2"/></svg></button>
+    <button data-k="hyper" class="hy" aria-label="Hyperspace">HYPER<br>SPACE</button>
+    <button data-k="thrust" aria-label="Thrust"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m6 11 6-6 6 6"/><path d="m6 18 6-6 6 6"/></svg>THRUST</button>
+    <button data-k="fire" class="fire" aria-label="Fire"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="6"/></svg>FIRE</button>
+  </div>
+  <div class="keys">← → turn · ↑ thrust · Space fire · Shift hyperspace · P pause</div>
+</div>
+<script>
+/*TABLEKIT*/
+</script>
+<script>
+/*ENGINE*/
+</script>
+<script>
+'use strict';
+const $ = s => document.querySelector(s), esc = TK.esc;
+const BEST = 'rockdrift.best.v1', PREFS = 'rockdrift.prefs.v1';
+let prefs = Object.assign({ sound: true, ini: '' }, TK.store.get(PREFS, {}));
+if (matchMedia('(pointer:fine)').matches && !matchMedia('(pointer:coarse)').matches) document.documentElement.classList.add('desk');
+
+// ================= sound =================
+const SND = (() => {
+  let ctx = null, master = null, thrustG = null;
+  const ok = () => { if (!prefs.sound) return false; if (!ctx) { try { ctx = new (window.AudioContext || window.webkitAudioContext)(); master = ctx.createGain(); master.gain.value = 0.45; master.connect(ctx.destination); } catch (e) { return false; } } if (ctx.state === 'suspended') ctx.resume(); return true; };
+  const tone = (f, d, type, vol, slide) => { if (!ok()) return; const t = ctx.currentTime, o = ctx.createOscillator(), g = ctx.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); if (slide) o.frequency.exponentialRampToValueAtTime(slide, t + d); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + d); o.connect(g); g.connect(master); o.start(t); o.stop(t + d + 0.02); };
+  const noiseBuf = () => { const n = ctx.sampleRate | 0, b = ctx.createBuffer(1, n, ctx.sampleRate), a = b.getChannelData(0); for (let i = 0; i < n; i++) a[i] = Math.random() * 2 - 1; return b; };
+  let nb = null;
+  const boom = (d, vol, freq) => { if (!ok()) return; nb = nb || noiseBuf(); const t = ctx.currentTime, s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(); s.buffer = nb; f.type = 'lowpass'; f.frequency.setValueAtTime(freq, t); f.frequency.exponentialRampToValueAtTime(80, t + d); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + d); s.connect(f); f.connect(g); g.connect(master); s.start(t); s.stop(t + d); };
+  return {
+    unlock: ok,
+    shoot: () => tone(1400, 0.09, 'square', 0.08, 300),
+    dshoot: () => tone(900, 0.12, 'sawtooth', 0.05, 500),
+    boom: size => boom([0, 0.25, 0.45, 0.8][size] || 0.4, [0, 0.35, 0.5, 0.7][size] || 0.5, [0, 3500, 2000, 1200][size] || 2000),
+    die: () => { boom(1.2, 0.8, 1500); tone(300, 1, 'sawtooth', 0.08, 40); },
+    beat: hi => tone(hi ? 62 : 55, 0.12, 'square', 0.18),
+    extra: () => [880, 1175, 1568].forEach((f, i) => setTimeout(() => tone(f, 0.14, 'square', 0.08), i * 90)),
+    hyper: () => tone(200, 0.4, 'sine', 0.18, 1800),
+    drone: small => { for (let i = 0; i < 6; i++) setTimeout(() => tone(small ? 1200 : 700, 0.12, 'triangle', 0.05, small ? 1500 : 900), i * 140); },
+    thrust: on => { if (!ok()) { return; } if (!thrustG) { nb = nb || noiseBuf(); const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(); thrustG = ctx.createGain(); thrustG.gain.value = 0; s.buffer = nb; s.loop = true; f.type = 'lowpass'; f.frequency.value = 500; s.connect(f); f.connect(thrustG); thrustG.connect(master); s.start(); } thrustG.gain.setTargetAtTime(on ? 0.22 : 0, ctx.currentTime, 0.04); },
+    stopThrust: () => { if (thrustG && ctx) thrustG.gain.setTargetAtTime(0, ctx.currentTime, 0.02); },
+  };
+})();
+
+// ================= sizing =================
+const cv = $('#cv'), cx = cv.getContext('2d');
+let scale = 1, dpr = 1, worldH = 900;
+function size() {
+  dpr = Math.min(2, window.devicePixelRatio || 1);
+  const r = $('#stage').getBoundingClientRect();
+  cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr);
+  scale = r.width / RD.W; worldH = r.height / scale;
+  if (G && !G.over && Math.abs(G.H - worldH) > 2) { G.H = Math.max(600, Math.min(1300, Math.round(worldH))); }
+}
+addEventListener('resize', size);
+
+// ================= game state =================
+let G = null, attract = null, mode = 'attract', paused = false, startedAt = 0, last = 0;
+const input = { left: false, right: false, thrust: false, fire: false, hyper: false };
+const parts = [];      // explosion shards and sparks
+const stars = Array.from({ length: 90 }, () => ({ x: Math.random(), y: Math.random(), b: Math.random() }));
+let banner = null;     // { text, t0 }
+const best = () => TK.store.get(BEST, []);
+
+function newAttract() { attract = RD.newGame({ h: worldH, seed: (Math.random() * 1e9) | 0 }); attract.lives = 99; }
+function startGame() {
+  SND.unlock();
+  G = RD.newGame({ h: worldH }); mode = 'play'; paused = false; parts.length = 0; startedAt = Date.now();
+  $('#ov').innerHTML = ''; $('#ov').style.display = 'none';
+  banner = { text: 'WAVE 1', t0: performance.now() };
+  hud(true);
+}
+
+// ================= input =================
+document.querySelectorAll('#pad button').forEach(b => {
+  const k = b.dataset.k;
+  const on = e => { e.preventDefault(); SND.unlock(); b.setPointerCapture && b.setPointerCapture(e.pointerId); b.classList.add('on'); input[k] = true; if (navigator.vibrate && k === 'hyper') navigator.vibrate(15); };
+  const off = e => { b.classList.remove('on'); input[k] = false; };
+  b.onpointerdown = on; b.onpointerup = off; b.onpointercancel = off; b.onlostpointercapture = off;
+  b.oncontextmenu = e => e.preventDefault();
+});
+const KEYS = { ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', ArrowUp: 'thrust', KeyW: 'thrust', Space: 'fire', KeyJ: 'fire', ShiftLeft: 'hyper', ShiftRight: 'hyper', KeyH: 'hyper', ArrowDown: 'hyper' };
+document.onkeydown = e => {
+  if (e.code === 'KeyP' || e.code === 'Escape') { if (mode === 'play') menu(); return; }
+  if (mode !== 'play') { if ((e.code === 'Space' || e.code === 'Enter') && mode === 'attract' && !document.querySelector('.tk-scrim')) { e.preventDefault(); startGame(); } return; }
+  const k = KEYS[e.code]; if (!k) return; e.preventDefault(); SND.unlock(); input[k] = true;
+};
+document.onkeyup = e => { const k = KEYS[e.code]; if (k) input[k] = false; };
+$('#menu').onclick = () => mode === 'play' ? menu() : rules();
+addEventListener('visibilitychange', () => { if (document.hidden && mode === 'play' && !paused) menu(); });
+
+// ================= drawing =================
+// every vector stroke is drawn three times — wide and faint, medium, then thin and bright — for a phosphor glow
+function glowStroke(col, w) {
+  cx.strokeStyle = col;
+  cx.globalAlpha = 0.2; cx.lineWidth = w * 5; cx.stroke();
+  cx.globalAlpha = 0.45; cx.lineWidth = w * 2.2; cx.stroke();
+  cx.globalAlpha = 1; cx.lineWidth = w; cx.stroke();
+}
+// draw something at its position and, near an edge, again on the far side so it slides across smoothly
+function wrapDraw(g, x, y, r, fn) {
+  const xs = [x], ys = [y];
+  if (x < r) xs.push(x + g.W); else if (x > g.W - r) xs.push(x - g.W);
+  if (y < r) ys.push(y + g.H); else if (y > g.H - r) ys.push(y - g.H);
+  for (const X of xs) for (const Y of ys) fn(X, Y);
+}
+function drawShip(s, t, g) {
+  const blink = s.inv > 0 && Math.floor(t * 10) % 2 === 0;
+  if (blink) return;
+  wrapDraw(g, s.x, s.y, 20, (x, y) => {
+    cx.save(); cx.translate(x, y); cx.rotate(s.a);
+    cx.beginPath(); cx.moveTo(15, 0); cx.lineTo(-10, 9); cx.lineTo(-5, 0); cx.lineTo(-10, -9); cx.closePath();
+    cx.moveTo(1, -3.5); cx.lineTo(6, 0); cx.lineTo(1, 3.5);                           // cockpit mark
+    glowStroke('#c8f6ff', 2);
+    if (s.thrusting && Math.random() < 0.8) { cx.beginPath(); cx.moveTo(-7, 4); cx.lineTo(-14 - Math.random() * 9, 0); cx.lineTo(-7, -4); glowStroke('#ffb347', 1.4); }
+    cx.restore();
+  });
+}
+function drawRock(r, g) {
+  wrapDraw(g, r.x, r.y, r.r + 4, (x, y) => {
+    cx.beginPath();
+    const n = r.shape.length;
+    for (let i = 0; i <= n; i++) { const a = r.rot + (i % n) / n * Math.PI * 2, rr = r.r * r.shape[i % n]; i ? cx.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr) : cx.moveTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); }
+    glowStroke('#e2f2fb', r.size === 3 ? 2 : 1.7);
+  });
+}
+// scavenger drone: a hexagonal hull with two forward claws and a blinking eye
+function drawDrone(d, t, g) {
+  wrapDraw(g, d.x, d.y, d.r + 8, (x, y) => {
+    const s = d.r / 18;
+    cx.save(); cx.translate(x, y); cx.scale(s * Math.sign(d.vx || 1), s);
+    cx.beginPath();
+    for (let i = 0; i <= 6; i++) { const a = i / 6 * Math.PI * 2 + Math.PI / 6; i ? cx.lineTo(Math.cos(a) * 14, Math.sin(a) * 10) : cx.moveTo(Math.cos(a) * 14, Math.sin(a) * 10); }
+    cx.moveTo(10, -6); cx.lineTo(22, -11); cx.lineTo(19, -3);
+    cx.moveTo(10, 6); cx.lineTo(22, 11); cx.lineTo(19, 3);
+    cx.moveTo(-14, 0); cx.lineTo(-20, 0);
+    glowStroke('#ff6fe0', 1.6 / s);
+    if (Math.floor(t * 4) % 2) { cx.beginPath(); cx.arc(2, 0, 3.2, 0, 7); glowStroke('#ffe17a', 1.4 / s); }
+    cx.restore();
+  });
+}
+function dot(x, y, col, r) { cx.beginPath(); cx.arc(x, y, r, 0, 7); cx.fillStyle = col; cx.globalAlpha = 0.25; cx.fill(); cx.beginPath(); cx.arc(x, y, r * 0.45, 0, 7); cx.globalAlpha = 1; cx.fillStyle = '#fff'; cx.fill(); }
+function burst(x, y, size, col, ship) {
+  const n = ship ? 0 : [0, 7, 11, 16][size];
+  for (let i = 0; i < n; i++) { const a = Math.random() * 6.28, sp = 40 + Math.random() * 120 * size; parts.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 0.5 + Math.random() * 0.5, max: 1, len: 0, col }); }
+  const shards = ship ? 6 : size + 1;
+  for (let i = 0; i < shards; i++) { const a = Math.random() * 6.28, sp = 20 + Math.random() * 70; parts.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: ship ? 1.6 : 0.8, max: ship ? 1.6 : 0.8, len: ship ? 12 : 4 + size * 3, rot: Math.random() * 6.28, spin: (Math.random() - 0.5) * 6, col }); }
+}
+function render(g, t, dt) {
+  const s = scale * dpr;
+  cx.setTransform(1, 0, 0, 1, 0, 0); cx.clearRect(0, 0, cv.width, cv.height);
+  cx.setTransform(s, 0, 0, s, 0, 0);
+  // stars
+  for (const st of stars) { cx.globalAlpha = 0.15 + 0.25 * st.b * (0.7 + 0.3 * Math.sin(t * 2 + st.b * 20)); cx.fillStyle = '#9fc8ff'; cx.fillRect(st.x * g.W, st.y * g.H, 1.4, 1.4); }
+  cx.globalAlpha = 1; cx.lineCap = 'round'; cx.lineJoin = 'round';
+  cx.globalCompositeOperation = 'lighter';
+  for (const r of g.rocks) drawRock(r, g);
+  for (const d of g.drones) drawDrone(d, t, g);
+  for (const b of g.bullets) dot(b.x, b.y, '#bff3ff', 4);
+  for (const b of g.dbullets) dot(b.x, b.y, '#ff6fe0', 4);
+  if (g.ship.alive && g.hyper <= 0) drawShip(g.ship, g.t, g);
+  // particles
+  for (let i = parts.length - 1; i >= 0; i--) {
+    const p = parts[i]; p.life -= dt; if (p.life <= 0) { parts.splice(i, 1); continue; }
+    p.x += p.vx * dt; p.y += p.vy * dt; const a = p.life / p.max;
+    if (p.len) { p.rot += p.spin * dt; cx.beginPath(); cx.moveTo(p.x - Math.cos(p.rot) * p.len / 2, p.y - Math.sin(p.rot) * p.len / 2); cx.lineTo(p.x + Math.cos(p.rot) * p.len / 2, p.y + Math.sin(p.rot) * p.len / 2); cx.globalAlpha = a; cx.strokeStyle = p.col; cx.lineWidth = 1.5; cx.stroke(); }
+    else { cx.globalAlpha = a; cx.fillStyle = p.col; cx.fillRect(p.x - 1, p.y - 1, 2, 2); }
+  }
+  cx.globalAlpha = 1; cx.globalCompositeOperation = 'source-over';
+  // wave banner
+  if (banner && mode === 'play') {
+    const e = (performance.now() - banner.t0) / 1000;
+    if (e < 2) { cx.globalAlpha = e < 1.4 ? 1 : (2 - e) / 0.6; cx.font = '900 34px Audiowide, Archivo, sans-serif'; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.lineWidth = 1.5; cx.strokeStyle = '#9fe8ff'; cx.shadowColor = '#9fe8ff'; cx.shadowBlur = 14; cx.strokeText(banner.text, g.W / 2, g.H * 0.32); cx.shadowBlur = 0; cx.globalAlpha = 1; }
+  }
+}
+function events(g) {
+  for (const e of g.events) {
+    const play = g === G;
+    switch (e.t) {
+      case 'boom': burst(e.x, e.y, e.size, e.drone ? '#ff6fe0' : '#d9ecf7'); if (play) SND.boom(e.size); break;
+      case 'die': burst(e.x, e.y, 2, '#ffb347'); burst(e.x, e.y, 2, '#bff3ff', true); if (play) { SND.die(); SND.stopThrust(); if (navigator.vibrate) navigator.vibrate(120); } break;
+      case 'shoot': if (play) SND.shoot(); break;
+      case 'dshoot': if (play) SND.dshoot(); break;
+      case 'beat': if (play) SND.beat(e.hi); break;
+      case 'extra': if (play) { SND.extra(); banner = { text: 'EXTRA SHIP', t0: performance.now() }; } break;
+      case 'hyper': burst(e.x, e.y, 1, '#ff6fe0'); if (play) SND.hyper(); break;
+      case 'hyperOut': burst(e.x, e.y, 1, '#bff3ff'); break;
+      case 'drone': if (play) SND.drone(e.small); break;
+      case 'wave': if (play && e.n > 1) banner = { text: 'WAVE ' + e.n, t0: performance.now() }; break;
+      case 'over': if (play) setTimeout(gameOver, 1400); break;
+    }
+  }
+  g.events.length = 0;
+}
+let hudKey = '';
+function hud(force) {
+  const g = mode === 'play' || mode === 'over' ? G : null, top = (best()[0] || {}).score || 0;
+  const k = g ? g.score + '|' + g.lives : 'a' + top;
+  if (k === hudKey && !force) return; hudKey = k;
+  $('#sc').textContent = (g ? g.score : 0).toLocaleString();
+  $('#hi').textContent = Math.max(top, g ? g.score : 0).toLocaleString();
+  $('#lives').innerHTML = g ? '<i></i>'.repeat(Math.max(0, Math.min(8, g.lives - (g.ship.alive ? 1 : 0)))) : '';
+}
+
+// ================= loop =================
+function frame(now) {
+  requestAnimationFrame(frame);
+  const dt = Math.min(0.05, (now - last) / 1000 || 0); last = now;
+  if (mode === 'play' && !paused) {
+    if (input.hyper) { RD.hyperspace(G); input.hyper = false; document.querySelector('[data-k=hyper]').classList.remove('on'); }
+    SND.thrust(input.thrust && G.ship.alive && G.hyper <= 0);
+    RD.step(G, dt, input); events(G); hud();
+    render(G, now / 1000, dt);
+  } else if (mode === 'attract' || mode === 'over') {
+    if (!attract || attract.over) newAttract();
+    RD.step(attract, dt, RD.autopilot(attract)); events(attract);
+    if (attract.wave > 3) newAttract();
+    render(attract, now / 1000, dt);
+  } else if (paused && G) render(G, now / 1000, 0);
+}
+
+// ================= screens =================
+function tableHtml(hl) {
+  const b = best();
+  if (!b.length) return '<div class="table"><h3>HIGH SCORES</h3><div style="color:#8fb6c8;font-size:14px">No scores yet. Set the first one.</div></div>';
+  return `<div class="table"><h3>HIGH SCORES</h3>${b.slice(0, 8).map((r, i) => `<div class="r${i === hl ? ' me' : ''}"><span>${i + 1}</span><span>${esc(r.ini)}</span><span>${r.score.toLocaleString()}</span></div>`).join('')}</div>`;
+}
+function home(hl) {
+  mode = 'attract'; SND.stopThrust(); hud(true);
+  const ov = $('#ov'); ov.style.display = 'flex';
+  ov.innerHTML = `<div class="logo">ROCK<br>DRIFT</div><div class="tag">Blast the rocks. Dodge the drones.</div>
+    <button class="go" id="start"><span class="blink">▶</span> Start</button>${tableHtml(hl)}
+    <div class="links"><button id="how">How to play</button>${location.protocol.startsWith('http') ? '<a href="../arcade.html">← Arcade</a>' : ''}${window.GNReport ? '<button id="bug">⚑ Report bug</button>' : ''}</div>`;
+  $('#start').onclick = startGame; $('#how').onclick = rules;
+  if ($('#bug')) $('#bug').onclick = () => GNReport.open();
+}
+function gameOver() {
+  mode = 'over'; SND.stopThrust();
+  Object.keys(input).forEach(k => input[k] = false); document.querySelectorAll('#pad button').forEach(b => b.classList.remove('on'));
+  const b = best(), score = G.score, place = b.filter(r => r.score >= score).length;
+  const finish = ini => {
+    if (ini != null && score > 0) { b.splice(place, 0, { ini, score, wave: G.wave, d: Date.now() }); TK.store.set(BEST, b.slice(0, 10)); }
+    if (window.GNAch) GNAch.record({ players: [{ name: ini || prefs.ini || 'You', bot: false, score }], winners: [0], ms: Date.now() - startedAt, facts: { wave: G.stats.maxWave, smallDrones: G.stats.smallDrones, drones: G.stats.drones, rocks: G.stats.rocks } });
+    home(ini != null && score > 0 ? place : -1);
+  };
+  if (score > 0 && place < 10) {
+    const s = TK.sheet(`<h2>${place === 0 ? 'New high score!' : 'You made the high scores'}</h2>
+      <p style="margin:0">${score.toLocaleString()} points · wave ${G.wave}. Enter your initials.</p>
+      <div class="ini">${[0, 1, 2].map(i => `<input maxlength="1" inputmode="text" autocomplete="off" autocapitalize="characters" value="${esc((prefs.ini || '')[i] || '')}">`).join('')}</div>
+      <button class="tk-big" id="save">Save</button>`, s => {
+      const ins = [...s.querySelectorAll('.ini input')];
+      ins.forEach((inp, i) => { inp.oninput = () => { inp.value = inp.value.replace(/[^a-z0-9]/gi, '').toUpperCase().slice(-1); if (inp.value && ins[i + 1]) ins[i + 1].focus(); }; inp.onkeydown = e => { if (e.key === 'Backspace' && !inp.value && ins[i - 1]) ins[i - 1].focus(); if (e.key === 'Enter') save(); }; });
+      const save = () => { const ini = ins.map(x => x.value || '-').join('').toUpperCase(); prefs.ini = ini; TK.store.set(PREFS, prefs); s.remove(); finish(ini); };
+      s.querySelector('#save').onclick = save;
+      s.querySelector('.tk-x').onclick = () => { s.remove(); finish(prefs.ini || 'YOU'); };
+      s.onclick = e => { if (e.target === s) { s.remove(); finish(prefs.ini || 'YOU'); } };
+      setTimeout(() => ins[0].focus(), 50);
+    });
+  } else {
+    const ov = $('#ov'); ov.style.display = 'flex';
+    ov.innerHTML = `<div class="logo" style="font-size:44px">GAME<br>OVER</div><div class="tag">${score.toLocaleString()} points · wave ${G.wave}</div>`;
+    setTimeout(() => finish(null), 2200);
+  }
+}
+function menu() {
+  if (mode !== 'play') return;
+  paused = true; SND.stopThrust(); Object.keys(input).forEach(k => input[k] = false);
+  TK.sheet(`<h2>Paused</h2>
+    <button class="tk-big" id="mBack">Resume</button>
+    <button class="tk-ghost" id="mSound">Sound: ${prefs.sound ? 'on' : 'off'}</button>
+    <button class="tk-ghost" id="mRules">How to play</button>
+    ${window.GNReport ? '<button class="tk-ghost" id="mBug">⚑ Report a bug</button>' : ''}
+    <button class="tk-ghost" id="mQuit">End game</button>`, s => {
+    const resume = () => { s.remove(); paused = false; last = performance.now(); };
+    s.querySelector('#mBack').onclick = resume; s.querySelector('.tk-x').onclick = resume; s.onclick = e => { if (e.target === s) resume(); };
+    s.querySelector('#mSound').onclick = () => { prefs.sound = !prefs.sound; TK.store.set(PREFS, prefs); s.querySelector('#mSound').textContent = 'Sound: ' + (prefs.sound ? 'on' : 'off'); };
+    s.querySelector('#mRules').onclick = () => { s.remove(); rules(true); };
+    if (s.querySelector('#mBug')) s.querySelector('#mBug').onclick = () => { s.remove(); GNReport.open(); };
+    s.querySelector('#mQuit').onclick = () => { s.remove(); paused = false; G.lives = 0; G.over = true; gameOver(); };
+  });
+}
+function rules(fromGame) {
+  const s = TK.sheet(`<h2>How to play</h2>
+    <p>Shoot the rocks. Big rocks split into two medium rocks, and medium rocks split into two small ones. Clear every rock to start the next wave.</p>
+    <ul><li><b>Turn</b> with the curved arrows, <b>thrust</b> to drift forward, <b>fire</b> to shoot. Your ship keeps drifting: there's no brake, so turn around and thrust the other way.</li>
+    <li>Everything wraps: fly off one edge and you come back on the other.</li>
+    <li><b>Hyperspace</b> jumps you somewhere random. It can save you, or drop you next to a rock.</li>
+    <li>Scavenger drones fly across and shoot. The small ones aim at you.</li></ul>
+    <p><b>Points:</b> big rock 20, medium 50, small 100, big drone 200, small drone 1,000. Extra ship every 10,000.</p>
+    <p style="color:var(--tk-mute);font-size:14px">Keyboard: ← → turn, ↑ thrust, Space fire, Shift hyperspace, P pause.</p>`, () => {});
+  if (fromGame) { const resume = () => { s.remove(); paused = false; last = performance.now(); }; s.querySelector('.tk-x').onclick = resume; s.onclick = e => { if (e.target === s) resume(); }; }
+}
+
+size(); newAttract(); home(-1); requestAnimationFrame(t => { last = t; frame(t); });
+</script>
+</body>
+</html>

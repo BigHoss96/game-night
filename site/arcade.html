@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0d0714">
+<meta name="robots" content="noindex">
+<title>Arcade · Game Night</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/site-192.png">
+<link rel="apple-touch-icon" href="icons/site-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Audiowide&display=swap" rel="stylesheet">
+<style>
+/* The arcade: the room next door to the game shelf. Dark walls, cosmic carpet, a neon sign and a row of cabinets. */
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--pink:#ff4fd8;--cyan:#7fe3ff;--amber:#ffb347;--wall:#140a20}
+html{background:#0d0714}
+html,body{max-width:100%;overflow-x:hidden;overflow-x:clip}
+body{font-family:"Bricolage Grotesque",system-ui,sans-serif;color:#f2eaf7;min-height:100vh;
+  background:
+    radial-gradient(70% 38% at 50% 0%,rgba(255,79,216,.16),transparent 70%),
+    repeating-linear-gradient(90deg,rgba(255,255,255,.018) 0 2px,transparent 2px 90px),
+    linear-gradient(var(--wall),#0d0714 58%);
+  padding:calc(env(safe-area-inset-top) + 18px) 14px 0}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+a{color:inherit}
+.room{max-width:1120px;margin:0 auto;position:relative}
+/* doorway back to the game shelf: warm wood light spilling in */
+.door{position:absolute;left:-14px;top:-6px;width:50px;height:104px;border-radius:0 26px 0 0;text-decoration:none;z-index:3;
+  background:radial-gradient(120% 70% at 0% 50%,#8a5a33,#3a2416 60%,#1a0f08);box-shadow:inset -3px 0 0 #2b1b30,inset 0 3px 0 #2b1b30,10px 0 28px rgba(255,190,110,.2);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
+.door .lbl{writing-mode:vertical-rl;font-weight:800;font-size:12px;letter-spacing:.16em;color:#ffe2a8}
+.door .arr{font-size:24px;line-height:1;font-weight:800;color:#ffc94d;animation:nudge 1.6s ease-in-out infinite}
+@keyframes nudge{50%{transform:translateX(-4px)}}
+@media (min-width:900px){.door{left:-24px;width:58px;height:120px}}
+/* neon sign */
+.sign{text-align:center;padding:6px 40px 2px}
+@media (min-width:900px){.sign{padding:6px 0 2px}}
+.sign h1{font-family:Audiowide,sans-serif;font-weight:400;font-size:clamp(40px,11.5vw,92px);line-height:1;letter-spacing:.05em;color:#ffe6fb;
+  text-shadow:0 0 4px #fff,0 0 12px var(--pink),0 0 28px var(--pink),0 0 60px rgba(255,79,216,.6);animation:flicker 2.2s linear 1}
+.sign p{margin-top:6px;color:#bfa9cf;font-size:15px}
+@keyframes flicker{0%,8%,12%,22%,26%{opacity:.25}10%,24%,30%,100%{opacity:1}}
+/* the floor of machines */
+.floor{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 14px;margin:26px 0 0;align-items:end}
+@media (min-width:760px){.floor{grid-template-columns:repeat(4,minmax(0,1fr));gap:26px}}
+.cab{position:relative;display:flex;flex-direction:column;align-items:stretch;text-decoration:none;color:inherit;filter:drop-shadow(0 18px 18px rgba(0,0,0,.55))}
+.cab .mq{height:40px;border-radius:10px 10px 0 0;display:flex;align-items:center;justify-content:center;font-family:Audiowide,sans-serif;font-size:clamp(13px,3.8vw,17px);letter-spacing:.06em;color:#fff;
+  background:linear-gradient(var(--c1),var(--c2));box-shadow:inset 0 0 0 3px rgba(0,0,0,.35),0 0 22px var(--c1);text-shadow:0 0 6px rgba(255,255,255,.7)}
+.cab .body{position:relative;padding:10px 12px 12px;background:linear-gradient(90deg,var(--side) 0 9px,#17121f 9px calc(100% - 9px),var(--side) calc(100% - 9px));border-radius:0 0 6px 6px}
+.cab .scr{position:relative;aspect-ratio:3/4;border-radius:12px;overflow:hidden;background:#05070c;box-shadow:inset 0 0 0 4px #000,inset 0 0 24px rgba(0,0,0,.9),0 0 0 3px #2a2433}
+.cab .scr canvas{width:100%;height:100%;display:block}
+.cab .scr:after{content:'';position:absolute;inset:0;background:repeating-linear-gradient(rgba(0,0,0,0) 0 2px,rgba(0,0,0,.25) 2px 3px),radial-gradient(110% 100% at 50% 40%,transparent 55%,rgba(0,0,0,.6));pointer-events:none}
+.cab .cp{height:34px;margin:10px -4px 0;border-radius:6px;background:linear-gradient(#2b2238,#1a1424);box-shadow:inset 0 2px 0 rgba(255,255,255,.08);position:relative}
+.cab .cp:before{content:'';position:absolute;left:18%;top:7px;width:8px;height:14px;border-radius:4px;background:#111;box-shadow:0 -6px 0 3px var(--c1)}
+.cab .cp:after{content:'';position:absolute;right:14%;top:11px;width:12px;height:12px;border-radius:50%;background:var(--amber);box-shadow:-20px 0 0 var(--pink),-40px 0 0 var(--cyan)}
+.cab .coin{margin:10px auto 0;width:56%;height:28px;border-radius:4px;background:#0c0910;display:flex;align-items:center;justify-content:center;gap:6px;font-size:10px;font-weight:800;letter-spacing:.12em;color:#ffcf6e;box-shadow:inset 0 0 0 1px #2e2538}
+.cab .coin i{width:4px;height:14px;border-radius:2px;background:#ff5a3c;box-shadow:0 0 6px #ff5a3c}
+.cab .name{text-align:center;margin-top:10px;font-weight:800;font-size:15px}
+.cab .name small{display:block;font-weight:600;font-size:12px;color:#ab98bd}
+.cab .stk{position:absolute;top:50px;right:-4px;z-index:2;background:#fff7d6;color:#7a3a10;font-size:10px;font-weight:800;padding:3px 6px;transform:rotate(6deg);box-shadow:0 1px 3px rgba(0,0,0,.4)}
+.cab.soon{cursor:default}
+.cab.soon .scr:before{content:'COMING SOON';position:absolute;left:50%;top:50%;z-index:2;transform:translate(-50%,-50%) rotate(-8deg);background:#ffe14d;color:#1a1208;font-weight:800;font-size:12px;letter-spacing:.1em;padding:5px 9px;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,.5)}
+a.cab:hover .mq,a.cab:focus-visible .mq{filter:brightness(1.2)}
+a.cab:focus-visible{outline:3px solid var(--cyan);outline-offset:4px;border-radius:10px}
+a.cab:active{transform:translateY(2px)}
+/* pinball machine: backbox on a glass table, on legs */
+.pin .back{aspect-ratio:4/3.1;border-radius:10px 10px 4px 4px;overflow:hidden;position:relative;background:#111;box-shadow:inset 0 0 0 4px #000,0 0 0 3px #2a2433,0 0 26px rgba(255,138,31,.35)}
+.pin .back img{width:100%;height:100%;object-fit:cover;display:block}
+.pin .back b{position:absolute;left:0;right:0;bottom:6px;text-align:center;font-style:italic;font-weight:800;font-size:clamp(16px,4.6vw,22px);color:#ff8a1f;-webkit-text-stroke:1px #fff3e0;text-shadow:0 2px 0 rgba(0,0,0,.5)}
+.pin .neck{height:12px;margin:0 38%;background:#0c0910}
+.pin .table{height:clamp(70px,17vw,96px);border-radius:6px;position:relative;overflow:hidden;background:linear-gradient(90deg,#4a2a16 0 8px,transparent 8px calc(100% - 8px),#4a2a16 calc(100% - 8px)),linear-gradient(#1f5a31,#123620);box-shadow:inset 0 0 0 2px #000;transform:perspective(300px) rotateX(38deg);transform-origin:top}
+.pin .table i{position:absolute;width:9px;height:9px;border-radius:50%;background:#ffd23a;box-shadow:0 0 8px #ffd23a;animation:lamp 1.2s steps(2) infinite}
+.pin .legs{display:flex;justify-content:space-between;padding:0 10%;margin-top:-6px}
+.pin .legs span{width:8px;height:clamp(44px,12vw,70px);background:linear-gradient(90deg,#8a8f99,#d7dce4,#8a8f99);border-radius:2px}
+@keyframes lamp{50%{opacity:.25}}
+/* high-score board on the wall */
+.board{margin:34px auto 0;max-width:560px;border-radius:14px;padding:14px 16px;background:#0a0710;box-shadow:inset 0 0 0 2px #2d2440,0 0 30px rgba(127,227,255,.12)}
+.board h2{font-family:Audiowide,sans-serif;font-weight:400;font-size:20px;letter-spacing:.08em;text-align:center;color:var(--cyan);text-shadow:0 0 10px var(--cyan)}
+.board .cols{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:10px}
+.board h3{font-size:13px;color:var(--pink);letter-spacing:.08em;margin-bottom:4px}
+.board .r{display:grid;grid-template-columns:18px 1fr auto;gap:6px;font-weight:800;font-size:14px;font-variant-numeric:tabular-nums;padding:2px 0}
+.board .r span:first-child{color:#6e5d82}
+.board .none{color:#8a7a9c;font-size:13px}
+/* carpet: dark with little neon shapes, the floor everything stands on */
+.carpet{margin:34px -14px 0;padding:26px 14px calc(env(safe-area-inset-bottom) + 30px);text-align:center;font-size:13px;color:#a896b9;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cg fill='none' stroke-width='3' stroke-linecap='round'%3E%3Cpath d='M12 20q8-10 16 0t16 0' stroke='%23ff4fd8' opacity='.55'/%3E%3Ccircle cx='86' cy='28' r='6' stroke='%237fe3ff' opacity='.5'/%3E%3Cpath d='M60 70l10 10M70 70l-10 10' stroke='%23ffb347' opacity='.5'/%3E%3Cpath d='M18 92l12-10 6 14z' stroke='%237fe3ff' opacity='.45'/%3E%3Cpath d='M92 96q6-8 12 0' stroke='%23ffe14d' opacity='.5'/%3E%3C/g%3E%3C/svg%3E"),#0a0610;border-top:3px solid #241a33}
+.carpet p{display:inline-block;max-width:560px;background:rgba(10,6,16,.88);border-radius:10px;padding:10px 14px;line-height:1.6;box-shadow:0 0 0 1px #241a33}
+.carpet a{color:#e2d3f0}
+@media (prefers-reduced-motion:reduce){.sign h1,.door .arr,.pin .table i{animation:none}}
+</style>
+</head>
+<body>
+<div class="room">
+  <a class="door" href="index.html" aria-label="Back to the game shelf"><span class="arr">‹</span><span class="lbl">GAMES</span></a>
+  <div class="sign"><h1>ARCADE</h1><p>Pick a machine. Free play, no quarters needed.</p></div>
+  <section class="floor" id="floor" aria-label="Arcade machines"></section>
+  <section class="board" aria-label="High scores"><h2>HIGH SCORES</h2><div class="cols" id="scores"></div></section>
+</div>
+<div class="carpet"><p>Original arcade-style games, made for friends and family. Scores are saved only in this browser.<br><a href="index.html">← Back to the game shelf</a> · <a href="issues.html">Known issues</a></p></div>
+<script>
+'use strict';
+// The machines on the floor. live: false = a cabinet with a "coming soon" sign.
+const MACHINES = [
+  { id: 'rockdrift', name: 'Rock Drift', sub: 'Vector rock shooter', c1: '#2fb7e6', c2: '#0f4d73', side: '#123a5a', live: true, testing: true, best: 'rockdrift.best.v1' },
+  { id: 'starswarm', name: 'Star Swarm', sub: 'Formation shooter', c1: '#ff4fd8', c2: '#6a1a66', side: '#4a1848', live: false },
+  { id: 'hedgehog', name: 'Hedge Hog', sub: 'Maze chase', c1: '#58d26b', c2: '#1d5a2a', side: '#1f4a28', live: false },
+  { id: 'pinball', name: 'Gridiron', sub: 'Football pinball', live: true, testing: true, pin: true, best: 'pinball.best.v1' },
+];
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const get = k => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } };
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+function cabinet(m) {
+  const tag = m.live ? 'a' : 'div', href = m.live ? ` href="${m.id}/index.html"` : '';
+  const stk = m.testing ? '<span class="stk">TESTING</span>' : '';
+  if (m.pin) return `<a class="cab pin"${href} aria-label="${esc(m.name)} pinball">${stk}
+    <div class="back"><img src="icons/cover-pinball.svg" alt=""><b>GRIDIRON</b></div><div class="neck"></div>
+    <div class="table">${[[20, 30], [45, 55], [70, 25], [32, 70], [60, 78]].map(([x, y], i) => `<i style="left:${x}%;top:${y}%;animation-delay:${i * 0.22}s"></i>`).join('')}</div>
+    <div class="legs"><span></span><span></span></div><div class="name">${esc(m.name)}<small>${esc(m.sub)}</small></div></a>`;
+  return `<${tag} class="cab${m.live ? '' : ' soon'}"${href} style="--c1:${m.c1};--c2:${m.c2};--side:${m.side}" aria-label="${esc(m.name)}${m.live ? '' : ', coming soon'}">${stk}
+    <div class="mq">${esc(m.name.toUpperCase())}</div>
+    <div class="body"><div class="scr"><canvas data-id="${m.id}"></canvas></div><div class="cp"></div><div class="coin"><i></i>${m.live ? 'PLAY' : 'SOON'}<i></i></div></div>
+    <div class="name">${esc(m.name)}<small>${esc(m.sub)}</small></div></${tag}>`;
+}
+$('#floor').innerHTML = MACHINES.map(cabinet).join('');
+
+// high-score board: top three from each live machine
+$('#scores').innerHTML = MACHINES.filter(m => m.best).map(m => {
+  const rows = (get(m.best) || []).slice(0, 3);
+  return `<div><h3>${esc(m.name.toUpperCase())}</h3>${rows.length ? rows.map((r, i) => `<div class="r"><span>${i + 1}</span><span>${esc(r.ini || r.name || '—')}</span><span>${Number(r.score).toLocaleString()}</span></div>`).join('') : '<div class="none">No scores yet</div>'}</div>`;
+}).join('');
+
+// ---------- attract screens: each cabinet plays a little demo ----------
+const screens = [...document.querySelectorAll('.scr canvas')].map(cv => ({ cv, id: cv.dataset.id, cx: cv.getContext('2d'), st: null }));
+function fit(s) { const r = s.cv.getBoundingClientRect(), d = Math.min(2, devicePixelRatio || 1); s.cv.width = Math.round(r.width * d); s.cv.height = Math.round(r.height * d); s.w = 150; s.h = 200; s.k = s.cv.width / 150; }
+screens.forEach(fit); addEventListener('resize', () => screens.forEach(fit));
+function glow(c, col, w) { c.strokeStyle = col; c.globalAlpha = .18; c.lineWidth = w * 4; c.stroke(); c.globalAlpha = 1; c.lineWidth = w; c.stroke(); }
+const DEMO = {
+  rockdrift(s, t) {
+    const c = s.cx;
+    if (!s.st) s.st = { rocks: Array.from({ length: 6 }, (_, i) => ({ x: Math.random() * 150, y: Math.random() * 200, vx: (Math.random() - .5) * 18, vy: (Math.random() - .5) * 18, r: [16, 10, 6][i % 3], rot: 0, sh: Array.from({ length: 10 }, () => .75 + Math.random() * .3) })) };
+    c.globalCompositeOperation = 'lighter'; c.lineJoin = 'round';
+    for (const r of s.st.rocks) {
+      r.x = (r.x + r.vx / 60 + 150) % 150; r.y = (r.y + r.vy / 60 + 200) % 200; r.rot += .01;
+      c.beginPath(); r.sh.forEach((m, i) => { const a = r.rot + i / r.sh.length * 6.283; c[i ? 'lineTo' : 'moveTo'](r.x + Math.cos(a) * r.r * m, r.y + Math.sin(a) * r.r * m); }); c.closePath(); glow(c, '#d9ecf7', 1.1);
+    }
+    c.save(); c.translate(75, 100); c.rotate(t * .9); c.beginPath(); c.moveTo(9, 0); c.lineTo(-6, 5.5); c.lineTo(-3, 0); c.lineTo(-6, -5.5); c.closePath(); glow(c, '#bff3ff', 1.2); c.restore();
+    if (Math.floor(t * 3) % 2) { const a = t * .9; c.fillStyle = '#fff'; c.fillRect(75 + Math.cos(a) * (14 + (t * 90) % 50), 100 + Math.sin(a) * (14 + (t * 90) % 50), 2, 2); }
+    c.globalCompositeOperation = 'source-over';
+    c.font = '12px Audiowide, sans-serif'; c.textAlign = 'center'; c.fillStyle = '#9fe8ff'; if (Math.floor(t * 1.5) % 2) c.fillText('PRESS START', 75, 186);
+  },
+  starswarm(s, t) {
+    const c = s.cx; c.globalCompositeOperation = 'lighter';
+    for (let row = 0; row < 4; row++) for (let col = 0; col < 6; col++) {
+      const x = 22 + col * 21 + Math.sin(t * 1.4 + row) * 6, y = 34 + row * 20 + Math.sin(t * 2 + col) * 2, flap = Math.floor(t * 3 + col) % 2;
+      c.beginPath(); c.moveTo(x, y - 5); c.lineTo(x + 6, y); c.lineTo(x, y + 5); c.lineTo(x - 6, y); c.closePath();
+      c.moveTo(x - 6, y); c.lineTo(x - 9, y + (flap ? -4 : 4)); c.moveTo(x + 6, y); c.lineTo(x + 9, y + (flap ? -4 : 4));
+      glow(c, ['#ff6fe0', '#ffb347', '#7fe3ff', '#ff6fe0'][row], 1);
+    }
+    c.beginPath(); c.moveTo(75, 168); c.lineTo(83, 180); c.lineTo(67, 180); c.closePath(); glow(c, '#bff3ff', 1.2);
+    c.globalCompositeOperation = 'source-over';
+  },
+  hedgehog(s, t) {
+    const c = s.cx; c.lineCap = 'round';
+    c.beginPath();
+    [[15, 20, 135, 20], [15, 20, 15, 180], [135, 20, 135, 180], [15, 180, 135, 180], [40, 45, 110, 45], [40, 45, 40, 80], [110, 45, 110, 80], [15, 105, 60, 105], [90, 105, 135, 105], [40, 130, 110, 130], [75, 130, 75, 160], [40, 155, 40, 180], [110, 155, 110, 180]].forEach(([a, b, d, e]) => { c.moveTo(a, b); c.lineTo(d, e); });
+    glow(c, '#58d26b', 2);
+    for (let i = 0; i < 12; i++) { const x = 27 + i * 8.5; if (x > 27 + ((t * 30) % 110)) { c.fillStyle = '#ffd6a0'; c.fillRect(x, 92, 2.5, 2.5); } }
+    const hx = 27 + ((t * 30) % 110); c.beginPath(); c.arc(hx, 93, 6, 0, 7); c.fillStyle = '#c9a27a'; c.fill();
+    c.beginPath(); c.arc(hx - 40, 93, 6, Math.PI, 0); c.lineTo(hx - 34, 99); c.lineTo(hx - 46, 99); c.closePath(); c.fillStyle = '#ff8a3c'; c.fill();
+  },
+};
+let last = 0;
+function loop(now) {
+  requestAnimationFrame(loop);
+  if (now - last < 33) return; last = now;          // ~30 fps is plenty for attract screens
+  const t = now / 1000;
+  for (const s of screens) {
+    const c = s.cx; c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, s.cv.width, s.cv.height); c.setTransform(s.k, 0, 0, s.k, 0, 0);
+    DEMO[s.id] && DEMO[s.id](s, reduce ? 1 : t);
+  }
+}
+if (reduce) loop(1000); else requestAnimationFrame(loop);
+</script>
+</body>
+</html>
