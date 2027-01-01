@@ -24,6 +24,7 @@ assert.strictEqual(F.catOf(p('dunkin', 'coffee_shop'), 'breakfast'), 'coffee');
 // snacks: treat shops only
 assert.strictEqual(F.catOf(p('cones', 'ice_cream_shop'), 'snack'), 'icecream');
 assert.strictEqual(F.catOf(p('bjs', 'restaurant', 0, ['dessert_restaurant']), 'snack'), null);
+assert.strictEqual(F.catOf(p('cookies', 'dessert_shop'), 'snack'), 'sweets');
 assert.strictEqual(F.catOf(p('steak', 'steak_house', 0, ['bakery']), 'snack'), null);
 assert.strictEqual(F.catOf(p('grocer', 'grocery_store', 0, ['bakery']), 'snack'), null);
 assert.strictEqual(F.catOf(p('pretzels', 'store', 0, ['bakery']), 'snack'), 'bakery');

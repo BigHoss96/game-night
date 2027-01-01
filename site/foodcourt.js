@@ -10,7 +10,8 @@
   // What goes on the menu board. First match wins, so specific kinds come before broad ones.
   // ids: Google place types that belong here · dishes: ideas printed on the receipt (our guess, not the real menu)
   const CATS = [
-    { id: 'icecream', name: 'Ice cream', ids: ['ice_cream_shop', 'frozen_yogurt_shop', 'dessert_shop', 'dessert_restaurant'], dishes: ['a scoop of the weirdest flavor', 'a sundae with everything', 'a milkshake'] },
+    { id: 'icecream', name: 'Ice cream', ids: ['ice_cream_shop', 'frozen_yogurt_shop'], dishes: ['a scoop of the weirdest flavor', 'a sundae with everything', 'a milkshake'] },
+    { id: 'sweets', name: 'Sweets', ids: ['dessert_shop', 'dessert_restaurant'], dishes: ['the richest dessert they have', 'something sweet to share', 'a treat you’ve never tried'] },
     { id: 'donuts', name: 'Donuts', ids: ['donut_shop'], dishes: ['a glazed donut', 'a half dozen to share', 'an apple fritter'] },
     { id: 'bakery', name: 'Bakery', ids: ['bakery', 'bagel_shop', 'cake_shop', 'pastry_shop'], dishes: ['whatever just came out of the oven', 'a cinnamon roll', 'a bagel with the works'] },
     { id: 'candy', name: 'Candy', ids: ['candy_store', 'chocolate_shop', 'chocolate_factory', 'confectionery'], dishes: ['a bag of mixed candy', 'fudge', 'something chocolate'] },
@@ -43,13 +44,13 @@
     breakfast: ['breakfast', 'donuts', 'bakery', 'coffee', 'juice', 'fast'],
     lunch: ['burgers', 'pizza', 'subs', 'mexican', 'chinese', 'bbq', 'wings', 'med', 'fast'],
     dinner: ['pizza', 'italian', 'mexican', 'japanese', 'bbq', 'steak', 'asian', 'indian', 'pub'],
-    snack: ['icecream', 'donuts', 'bakery', 'juice', 'candy', 'gas'],
+    snack: ['icecream', 'sweets', 'donuts', 'bakery', 'juice', 'coffee', 'candy', 'gas'],
   };
 
   // Which board entry a place belongs to for this meal, or null if it doesn't belong on that menu.
   // Google's main type decides. The extra types are only a fallback, and for meals they can't make a place a
   // treat shop: a brewpub that also serves dessert is not "Ice cream".
-  const TREATS = ['icecream', 'donuts', 'bakery', 'candy', 'juice', 'coffee', 'gas'];
+  const TREATS = ['icecream', 'sweets', 'donuts', 'bakery', 'candy', 'juice', 'coffee', 'gas'];
   const MEAL_TREATS = { breakfast: ['donuts', 'bakery', 'juice', 'coffee'], lunch: ['bakery', 'coffee'], dinner: [] };
   function catOf(p, meal) {
     const has = (c, t) => c.ids.includes(t), extra = p.types || [];
