@@ -96,5 +96,5 @@
   {"date": "2027-01-01T05:00:02Z", "game": "rollball", "text": "New on the arcade midway: Roll Ball. Flick the ball up the lane into the rings and win tickets."},
   {"date": "2027-01-01T05:00:03Z", "game": "gopher", "text": "New on the arcade midway: Gopher Bop. Bop the gophers, spare the bunnies, and win tickets."},
   {"date": "2027-01-01T05:00:04Z", "game": "canslam", "text": "New on the arcade midway: Can Slam. Three balls to knock every can off the shelf, and tickets for your score."},
-  {"date": "2027-01-01T06:30:00Z", "game": "rollball", "text": "Roll Ball is rebuilt in 3D with real physics: a glossy maple lane, a curved hump, a caged target board with raised ring walls and corner cups, a marquee of chasing bulbs, an LED score panel and a ball return. Rolls bounce off the rims for real and score where they settle."}
+  {"date": "2027-01-01T06:30:00Z", "game": "rollball", "text": "Roll Ball is rebuilt in 3D with real physics: a glossy lane, a curved hump, and a caged board with raised rings. Balls bounce off the rims and score where they settle."}
 ]
