@@ -35,11 +35,14 @@ let n = 0; const ok = async (name, fn) => { try { await fn(); n++; } catch (e) {
       const sim = CS.create(CANNON); sim.stack(5); const c = sim.cans.find(k => heavy ? k.heavy : k.row === 0 && !k.heavy);
       for (const k of sim.cans) if (k.row > 0) { sim.world.removeBody(k.body); }
       sim.cans = sim.cans.filter(k => k.row === 0);
-      sim.toss([c.body.position.x, c.body.position.y, S.z], 0.3); settle(sim);
-      return c.body.position.distanceTo(c.home);
+      // how hard the can gets knocked: its top speed in the moment after the hit (the ball's spin is fixed so runs match)
+      const rand = Math.random; Math.random = () => 0.5;
+      sim.toss([c.body.position.x, c.body.position.y, S.z], 0.3); Math.random = rand;
+      let top = 0; for (let k = 0; k < 120; k++) { sim.step(1 / 60); top = Math.max(top, c.body.velocity.length()); }
+      return top;
     };
     const h = moved(true), nrm = moved(false);
-    assert.ok(h < nrm * 0.6, `heavy moved ${h.toFixed(3)} m, normal ${nrm.toFixed(3)} m`);
+    assert.ok(h < nrm * 0.6, `heavy knocked to ${h.toFixed(2)} m/s, normal ${nrm.toFixed(2)} m/s`);
   });
   await ok('the game: 10 a can, clear bonus, next round, game over with cans standing', () => {
     const sim = CS.create(CANNON), g = CS.newGame();
