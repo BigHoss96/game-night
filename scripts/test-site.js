@@ -69,8 +69,9 @@ console.log('site checks passed (' + log.length + ' changelog entries)');
   let n = 0;
   for (const f of pages) {
     const html = fs.readFileSync(path.join(root, f), 'utf8');
-    for (const m of html.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/gi)) {
-      try { new vm.Script(m[1], { filename: f }); n++; }
+    for (const m of html.matchAll(/<script(?![^>]*\bsrc=)([^>]*)>([\s\S]*?)<\/script>/gi)) {
+      // module scripts (the 3D arcade games) can use import: check them as modules
+      try { if (/type=["']module/.test(m[1])) new vm.Script('(async () => {' + m[2].replace(/^\s*import\s.*$/gm, '') + '\n})', { filename: f }); else new vm.Script(m[2], { filename: f }); n++; }
       catch (e) { assert.fail(`${f}: script does not parse: ${e.message}`); }
     }
   }

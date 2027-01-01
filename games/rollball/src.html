@@ -3,13 +3,24 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
-<meta name="theme-color" content="#1a0f0a">
+<meta name="theme-color" content="#0b0710">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800;900&family=Audiowide&display=swap" rel="stylesheet">
 <title>Roll Ball</title>
 <style>
-:root{--bg:#1a0f0a;--stage:radial-gradient(120% 70% at 50% 20%,#3a2414,#140b06 75%);--glow:#ffcf3a;--hot:#ff6a3c;--logo:#fff3d0;--ink:#fbf1e1;
-  --tk-bg:#1a0f0a;--tk-panel:#f4f1ea;--tk-ink:#15171d;--tk-mute:#666b77;--tk-line:#ddd8cc;--tk-accent:#ffcf3a;--tk-accent-ink:#2a1a00}
-.bl{display:flex;gap:3px}.bl i{width:11px;height:11px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#d8d2c4 60%,#8d877a)}
+:root{--bg:#0b0710;--stage:#0b0710;--glow:#ffcf3a;--hot:#ff6a3c;--logo:#fff3d0;--ink:#fbf1e1;
+  --tk-bg:#0b0710;--tk-panel:#f4f1ea;--tk-ink:#15171d;--tk-mute:#666b77;--tk-line:#ddd8cc;--tk-accent:#ffcf3a;--tk-accent-ink:#2a1a00}
+.ak-stage{margin:0 !important;border-radius:0 !important}
+#gl{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.bl{display:flex;gap:3px}.bl i{width:11px;height:11px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#e6dcc6 60%,#9c917c)}
+.pop{position:absolute;left:0;top:0;transform:translate(-50%,-50%);font:900 34px Archivo,sans-serif;color:#fff3d0;-webkit-text-stroke:2px #3a1a00;pointer-events:none;text-shadow:0 4px 14px rgba(0,0,0,.6);animation:pop 1.3s ease-out forwards;z-index:3}
+.pop.big{font-size:46px;color:#ffe14d}
+@keyframes pop{0%{opacity:0;transform:translate(-50%,-30%) scale(.5)}12%{opacity:1;transform:translate(-50%,-60%) scale(1.12)}25%{transform:translate(-50%,-65%) scale(1)}100%{opacity:0;transform:translate(-50%,-150%)}}
+.hintbar{position:absolute;left:0;right:0;bottom:calc(14px + env(safe-area-inset-bottom));text-align:center;font:800 14px Archivo,sans-serif;color:rgba(255,245,220,.85);text-shadow:0 2px 6px #000;pointer-events:none;transition:opacity .5s;z-index:2}
+.panel{display:flex;flex-direction:column;align-items:center;gap:12px;padding:20px 18px 14px;border-radius:20px;background:rgba(14,8,22,.72);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);box-shadow:0 0 0 1px rgba(255,220,150,.15),0 20px 50px rgba(0,0,0,.5);max-width:340px;width:100%}
+.loading{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#ffe9b8;font:800 16px Archivo,sans-serif;z-index:4;background:#0b0710}
+.ticket{position:absolute;left:50%;bottom:0;width:120px;transform:translateX(-50%);z-index:3;pointer-events:none}
+.ticket i{display:flex;height:34px;margin-top:-2px;background:linear-gradient(90deg,#ffcf3a,#ffe27a 50%,#ffcf3a);border:2px dashed #b3860f;border-radius:3px;font:900 12px Archivo;color:#6a4500;align-items:center;justify-content:center;animation:tix .25s ease-out backwards}
+@keyframes tix{from{transform:translateY(34px);opacity:0}}
 </style>
 </head>
 <body>
@@ -23,179 +34,391 @@
 <script>
 /*ENGINE*/
 </script>
-<script>
-'use strict';
-const BEST = 'rollball.best.v1', PREFS = 'rollball.prefs.v1', W = 400, H = 700;
+<script type="module">
+import * as T from '../arcade3d.js';
+const { CANNON } = T;
+const RB = window.RB, L = RB.L;
+const BEST = 'rollball.best.v1', PREFS = 'rollball.prefs.v1';
 let prefs = Object.assign({ sound: true, ini: '' }, AK.store.get(PREFS, {}));
-const S = AK.screen({ W, H, hiLabel: 'BEST' });
-const cx = S.cx;
+const S = AK.screen({ W: 1, H: 1, hiLabel: 'BEST' });
+S.cv.style.display = 'none';
+const stage = S.stage;
+stage.insertAdjacentHTML('beforeend', '<canvas id="gl"></canvas><div class="hintbar" id="hint"></div><div class="loading" id="loading">Setting up the lane…</div>');
+const glc = document.getElementById('gl');
+
+// ================= sound =================
 const SND = AK.sound(() => prefs.sound);
+let rollNode = null;
+function rollSound(level) {   // a continuous low rumble whose volume follows the ball's speed
+  if (!rollNode) {
+    if (!prefs.sound || level <= 0) return;
+    try {
+      const ac = new (window.AudioContext || window.webkitAudioContext)(), n = ac.sampleRate, buf = ac.createBuffer(1, n, n), d = buf.getChannelData(0);
+      let lastS = 0; for (let i = 0; i < n; i++) { lastS = lastS * 0.97 + (Math.random() * 2 - 1) * 0.03; d[i] = lastS * 6; }
+      const src = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(); src.buffer = buf; src.loop = true; f.type = 'lowpass'; f.frequency.value = 320; g.gain.value = 0;
+      src.connect(f); f.connect(g); g.connect(ac.destination); src.start(); rollNode = { ac, g, f };
+    } catch (e) { rollNode = { g: null }; }
+  }
+  if (rollNode.g) { if (rollNode.ac.state === 'suspended') rollNode.ac.resume(); rollNode.g.gain.setTargetAtTime(prefs.sound ? Math.min(0.5, level) : 0, rollNode.ac.currentTime, 0.05); rollNode.f.frequency.setTargetAtTime(200 + level * 500, rollNode.ac.currentTime, 0.05); }
+}
 const sfx = {
-  roll: d => SND.noise(d, 0.25, 260),
-  thunk: () => { SND.tone(120, 0.12, 'sine', 0.3, 60); SND.noise(0.08, 0.3, 900); },
-  clack: () => { SND.noise(0.05, 0.35, 3000, 'highpass'); SND.tone(700, 0.05, 'square', 0.05); },
-  pts: p => SND.tune(p >= 100 ? [784, 988, 1175, 1568, 1976] : p >= 50 ? [784, 988, 1319] : p >= 30 ? [659, 880] : [523], 'square', 0.07, 0.08),
-  gutter: () => SND.tone(300, 0.4, 'triangle', 0.08, 120),
-  tickets: () => SND.tune([1047, 1319, 1047, 1319, 1568], 'square', 0.06, 0.07),
+  thunk: v => { SND.tone(110, 0.14, 'sine', Math.min(0.4, 0.12 + v * 0.06), 55); SND.noise(0.07, 0.25, 700); },
+  clack: v => { SND.noise(0.04, Math.min(0.5, 0.1 + v * 0.12), 3800, 'highpass'); SND.tone(900 + Math.random() * 500, 0.05, 'triangle', Math.min(0.08, 0.02 + v * 0.02)); },
+  board: v => SND.noise(0.08, Math.min(0.35, 0.08 + v * 0.08), 900),
+  drop: () => { SND.tone(180, 0.18, 'sine', 0.3, 90); setTimeout(() => SND.noise(0.12, 0.3, 500), 90); },
+  score: p => SND.tune(p >= 100 ? [784, 988, 1175, 1568, 1976, 2349] : p >= 50 ? [784, 988, 1319, 1568] : p >= 40 ? [659, 880, 1047] : p >= 30 ? [659, 880] : p >= 20 ? [587, 740] : [523], 'square', 0.06, 0.075),
+  gutter: () => SND.tone(330, 0.5, 'triangle', 0.07, 110),
+  ticket: () => SND.noise(0.03, 0.15, 2500, 'bandpass'),
 };
 
-// ---------- geometry: the lane in perspective and the tilted target board above it ----------
-const LANE_BOT = 680, LANE_TOP = 320;
-function lanePt(x, d) { const t = d / RB.HUMP, y = LANE_BOT - t * (LANE_BOT - LANE_TOP), hw = 150 - t * 58; return { x: W / 2 + (x / RB.WALL) * (hw - 16), y, s: 1 - t * 0.38 }; }
-function boardPt(bx, by) { return { x: W / 2 + bx * 150 * (1 - by * 0.14), y: 300 - by * 200, s: 0.62 - by * 0.16 }; }
-function ring(bx, by, r, fill, stroke, lw) { const p = boardPt(bx, by); cx.beginPath(); cx.ellipse(p.x, p.y, r * 150 * (1 - by * 0.14), r * RB.SQUASH * 200, 0, 0, 7); if (fill) { cx.fillStyle = fill; cx.fill(); } if (stroke) { cx.strokeStyle = stroke; cx.lineWidth = lw || 2; cx.stroke(); } }
-
-let G = null, mode = 'attract', paused = false, startedAt = 0, last = 0;
-let anim = null;          // the ball in motion: { res, t0 }
-let swipe = null, trail = [];
-const pops = [];
-let lightsT = 0;
-
-function drawCabinet(t) {
-  // side rails and lane
-  cx.fillStyle = '#5a3418'; cx.beginPath(); cx.moveTo(30, H); cx.lineTo(W - 30, H); cx.lineTo(W / 2 + 104, LANE_TOP - 10); cx.lineTo(W / 2 - 104, LANE_TOP - 10); cx.closePath(); cx.fill();
-  const lg = cx.createLinearGradient(0, LANE_TOP, 0, LANE_BOT); lg.addColorStop(0, '#c8904f'); lg.addColorStop(1, '#e6b474');
-  cx.fillStyle = lg; cx.beginPath(); cx.moveTo(W / 2 - 150, LANE_BOT + 20); cx.lineTo(W / 2 + 150, LANE_BOT + 20); cx.lineTo(W / 2 + 92, LANE_TOP); cx.lineTo(W / 2 - 92, LANE_TOP); cx.closePath(); cx.fill();
-  // lane boards
-  cx.strokeStyle = 'rgba(120,70,30,.35)'; cx.lineWidth = 1;
-  for (let k = -3; k <= 3; k++) { const a = lanePt(k / 3.5 * RB.WALL, 0), b = lanePt(k / 3.5 * RB.WALL, RB.HUMP); cx.beginPath(); cx.moveTo(a.x, a.y + 20); cx.lineTo(b.x, b.y); cx.stroke(); }
-  // the hump
-  const h1 = lanePt(-RB.WALL, RB.HUMP), h2 = lanePt(RB.WALL, RB.HUMP);
-  const hg = cx.createLinearGradient(0, LANE_TOP - 16, 0, LANE_TOP + 8); hg.addColorStop(0, '#f2cf96'); hg.addColorStop(1, '#a56a35');
-  cx.fillStyle = hg; cx.beginPath(); cx.moveTo(h1.x - 14, LANE_TOP + 6); cx.quadraticCurveTo(W / 2, LANE_TOP - 26, h2.x + 14, LANE_TOP + 6); cx.closePath(); cx.fill();
-  // target board: dark wood with raised rings
-  cx.fillStyle = '#2a170b'; cx.beginPath(); cx.moveTo(W / 2 - 124, 310); cx.lineTo(W / 2 + 124, 310); cx.lineTo(W / 2 + 104, 70); cx.lineTo(W / 2 - 104, 70); cx.closePath(); cx.fill();
-  const bg2 = cx.createLinearGradient(0, 80, 0, 300); bg2.addColorStop(0, '#5b3318'); bg2.addColorStop(1, '#7b4822');
-  cx.fillStyle = bg2; cx.beginPath(); cx.moveTo(W / 2 - 116, 302); cx.lineTo(W / 2 + 116, 302); cx.lineTo(W / 2 + 98, 78); cx.lineTo(W / 2 - 98, 78); cx.closePath(); cx.fill();
-  // bottom trough (10)
-  cx.fillStyle = '#1a0d05'; cx.beginPath(); cx.ellipse(W / 2, 292, 104, 10, 0, 0, 7); cx.fill();
-  // rings from the outside in
-  const C = RB.CENTER;
-  const R = RB.RINGS.map(r => r[0]);                    // 50, 40, 30, 20 ring radii
-  [[R[3], '#8a5428'], [R[2], '#a0642f'], [R[1], '#b87538'], [R[0], '#1a0d05']].forEach(([r, col]) => { ring(C.x, C.y, r + 0.02, '#e9c27d'); ring(C.x, C.y, r, col); });
-  ring(C.x, C.y, R[0] * 0.55, '#000');
-  // corner cups
-  for (const c of RB.CORNERS) { ring(c.x, c.y, RB.CORNER_R + 0.02, '#ffcf3a'); ring(c.x, c.y, RB.CORNER_R, '#000'); }
-  // ring numbers, in each band just below the centre
-  cx.font = '900 12px Archivo'; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.fillStyle = '#ffe6b0';
-  const cp = boardPt(C.x, C.y), band = (a, b) => ((a + b) / 2) * 150 * (1 - C.y * 0.14);
-  [['40', R[0], R[1]], ['30', R[1], R[2]], ['20', R[2], R[3]]].forEach(([n, a2, b2]) => { cx.fillText(n, cp.x - band(a2, b2), cp.y + 1); cx.fillText(n, cp.x + band(a2, b2), cp.y + 1); });
-  cx.fillText('10', cp.x, 287); cx.fillStyle = '#ffcf3a'; cx.fillText('50', cp.x, cp.y - R[0] * RB.SQUASH * 200 - 8);
-  let p;
-  for (const c of RB.CORNERS) { p = boardPt(c.x, c.y); cx.fillStyle = '#ffcf3a'; cx.fillText('100', p.x, p.y - 14); }
-  // marquee bulbs along the top
-  for (let i = 0; i < 11; i++) { const x = 60 + i * 28, on = (Math.floor(t * 4) + i) % 3 !== 0; cx.beginPath(); cx.arc(x, 44, 5, 0, 7); cx.fillStyle = on ? '#ffe27a' : '#6a4a1a'; cx.fill(); if (on) { cx.fillStyle = 'rgba(255,220,120,.25)'; cx.beginPath(); cx.arc(x, 44, 11, 0, 7); cx.fill(); } }
-  cx.font = '20px Audiowide, Archivo'; cx.fillStyle = '#fff3d0'; cx.fillText('ROLL BALL', W / 2, 20);
+// ================= procedural textures =================
+function tex(w, h, draw, repeat) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h);
+  const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8;
+  if (repeat) { t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(repeat[0], repeat[1]); }
+  return t;
 }
-function drawBall(x, y, r) {
-  cx.fillStyle = 'rgba(0,0,0,.35)'; cx.beginPath(); cx.ellipse(x + r * 0.2, y + r * 0.7, r, r * 0.4, 0, 0, 7); cx.fill();
-  const g2 = cx.createRadialGradient(x - r * 0.35, y - r * 0.4, r * 0.1, x, y, r); g2.addColorStop(0, '#ffffff'); g2.addColorStop(0.5, '#e4ddcf'); g2.addColorStop(1, '#8d877a');
-  cx.fillStyle = g2; cx.beginPath(); cx.arc(x, y, r, 0, 7); cx.fill();
-}
-// where the ball is at time e (seconds) into a roll
-function ballAt(res, e) {
-  const laneT = 0.75 / (0.6 + res.v0 * 0.35);
-  const lanePos = f => { const L = res.lane, k = Math.min(L.length - 1, f * (L.length - 1)), i = Math.floor(k), fr = k - i, a = L[i], b = L[Math.min(L.length - 1, i + 1)]; return lanePt(a.x + (b.x - a.x) * fr, a.d + (b.d - a.d) * fr); };
-  if (res.short) {
-    const up = laneT * 0.9;
-    if (e < up) { const p = lanePos(Math.sin(e / up * Math.PI / 2)); return { ...p, r: 15 * p.s, phase: 'lane' }; }
-    if (e < up * 2) { const p = lanePos(Math.cos((e - up) / up * Math.PI / 2)); return { ...p, r: 15 * p.s, phase: 'back' }; }
-    return null;
+const rnd = (a) => { let s = a * 9301 + 49297; return () => (s = (s * 9301 + 49297) % 233280) / 233280; };
+// maple boards: long planks with fine grain
+const mapleTex = tex(512, 1024, (c, w, h) => {
+  const r = rnd(3);
+  c.fillStyle = '#d9a866'; c.fillRect(0, 0, w, h);
+  const planks = 8, pw = w / planks;
+  for (let p = 0; p < planks; p++) {
+    const base = [216 + r() * 18, 160 + r() * 18, 96 + r() * 16]; c.fillStyle = `rgb(${base.map(Math.round)})`; c.fillRect(p * pw, 0, pw, h);
+    for (let i = 0; i < 70; i++) { const x = p * pw + r() * pw, a = 0.05 + r() * 0.12; c.strokeStyle = `rgba(120,70,30,${a})`; c.lineWidth = 0.6 + r() * 1.4; c.beginPath(); c.moveTo(x, 0); for (let y = 0; y <= h; y += 32) c.lineTo(x + Math.sin(y * 0.01 + i) * 3 + (r() - 0.5) * 2, y); c.stroke(); }
+    c.fillStyle = 'rgba(60,30,10,.35)'; c.fillRect(p * pw, 0, 1.5, h);
   }
-  if (e < laneT) { const p = lanePos(e / laneT); return { ...p, r: 15 * p.s, phase: 'lane' }; }
-  const fly = 0.34, settle = 0.4, a = lanePt(res.lane[res.lane.length - 1].x, RB.HUMP), b = boardPt(res.land.x, res.land.y);
-  if (e < laneT + fly) { const f = (e - laneT) / fly; return { x: a.x + (b.x - a.x) * f, y: a.y + (b.y - a.y) * f - Math.sin(f * Math.PI) * (40 + res.vh * 16), r: (15 * a.s) * (1 - f) + 15 * b.s * f + Math.sin(f * Math.PI) * 3, phase: 'fly' }; }
-  if (e < laneT + fly + settle) { const f = (e - laneT - fly) / settle, c = res.cup.back ? boardPt(res.cup.x, 0.03) : boardPt(res.cup.x, res.cup.y), k = res.pts === 10 && !res.cup.back ? Math.min(1, f * 1.3) : f; const tx = res.pts === 10 ? boardPt(b.x > W / 2 ? 0.3 : -0.3, 0.03) : c; return { x: b.x + (tx.x - b.x) * k, y: b.y + (tx.y - b.y) * k, r: 15 * b.s * (1 - f * 0.5), phase: 'settle', fade: f }; }
-  return null;
+});
+// painted target board: bright bands, white numbers
+function boardTex() {
+  const c = document.createElement('canvas'); c.width = 1024; c.height = Math.round(1024 * L.board.len / L.board.w);
+  const g = c.getContext('2d'), W2 = c.width, H2 = c.height, px = W2 / L.board.w;
+  const toPx = (u, v) => [W2 / 2 + u * px, H2 - v * px];
+  const grad = g.createLinearGradient(0, 0, 0, H2); grad.addColorStop(0, '#1b0f3a'); grad.addColorStop(1, '#2d155e'); g.fillStyle = grad; g.fillRect(0, 0, W2, H2);
+  const [cx0, cy0] = toPx(0, L.ringCenterV);
+  for (let i = 0; i < 24; i++) { g.fillStyle = i % 2 ? 'rgba(255,255,255,.04)' : 'rgba(255,140,60,.07)'; g.beginPath(); g.moveTo(cx0, cy0); g.arc(cx0, cy0, W2, i / 24 * Math.PI * 2, (i + 1) / 24 * Math.PI * 2); g.fill(); }
+  const cols = ['#ff4a3c', '#ff9a1f', '#ffd23a', '#2fd3ff'];   // 20, 30, 40, 50
+  for (let k = 3; k >= 0; k--) { g.fillStyle = cols[3 - k]; g.beginPath(); g.arc(cx0, cy0, L.rings[k][0] * px, 0, 7); g.fill(); g.fillStyle = 'rgba(0,0,0,.2)'; g.beginPath(); g.arc(cx0, cy0, L.rings[k][0] * px, 0, 7); g.arc(cx0, cy0, (L.rings[k][0] - 0.012) * px, 0, 7, true); g.fill(); }
+  g.fillStyle = '#05030a'; g.beginPath(); g.arc(cx0, cy0, (L.rings[0][0] - 0.016) * px, 0, 7); g.fill();
+  g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `900 ${Math.round(px * 0.045)}px Archivo, Arial`;
+  [[40, L.rings[0][0], L.rings[1][0]], [30, L.rings[1][0], L.rings[2][0]], [20, L.rings[2][0], L.rings[3][0]]].forEach(([n, a, b]) => { const rr = (a + b) / 2; for (const ang of [-0.55, 0.55]) { const [x, y] = toPx(Math.sin(ang) * rr, L.ringCenterV - Math.cos(ang) * rr); g.lineWidth = 6; g.strokeStyle = 'rgba(0,0,0,.35)'; g.strokeText(n, x, y); g.fillText(n, x, y); } });
+  g.font = `900 ${Math.round(px * 0.05)}px Archivo, Arial`; g.fillStyle = '#ffe14d'; g.fillText('50', cx0, cy0 - L.rings[0][0] * px - px * 0.03);
+  for (const [u, v] of L.corners) { const [x, y] = toPx(u, v); g.fillStyle = '#ffcf3a'; g.beginPath(); g.arc(x, y, L.cornerR * px, 0, 7); g.fill(); g.fillStyle = '#05030a'; g.beginPath(); g.arc(x, y, (L.cornerR - 0.014) * px, 0, 7); g.fill(); g.fillStyle = '#ffe14d'; g.font = `900 ${Math.round(px * 0.042)}px Archivo, Arial`; g.fillText('100', x, y + L.cornerR * px + px * 0.035); }
+  g.fillStyle = 'rgba(255,255,255,.85)'; g.font = `900 ${Math.round(px * 0.045)}px Archivo, Arial`; g.fillText('10', W2 / 2, H2 - px * 0.035);
+  const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; return t;
 }
-function rollTime(res) { const laneT = 0.75 / (0.6 + res.v0 * 0.35); return res.short ? laneT * 1.8 : laneT + 0.74; }
+const carpetTex = tex(512, 512, (c, w, h) => {
+  c.fillStyle = '#0c0814'; c.fillRect(0, 0, w, h); const r = rnd(9), cols = ['#ff4fd8', '#7fe3ff', '#ffcf3a', '#7dff9a'];
+  for (let i = 0; i < 90; i++) { c.strokeStyle = cols[i % 4]; c.globalAlpha = 0.55; c.lineWidth = 4; const x = r() * w, y = r() * h, k = r(); c.beginPath(); if (k < 0.33) { c.arc(x, y, 8 + r() * 8, 0, 7); } else if (k < 0.66) { c.moveTo(x - 12, y); c.quadraticCurveTo(x, y - 14, x + 12, y); c.quadraticCurveTo(x + 24, y + 14, x + 36, y); } else { c.moveTo(x, y - 10); c.lineTo(x + 10, y + 8); c.lineTo(x - 10, y + 8); c.closePath(); } c.stroke(); }
+}, [8, 8]);
+const netTex = tex(256, 256, (c, w, h) => { c.clearRect(0, 0, w, h); c.strokeStyle = 'rgba(30,30,36,.95)'; c.lineWidth = 3; for (let i = 0; i <= w; i += 32) { c.beginPath(); c.moveTo(i, 0); c.lineTo(i, h); c.moveTo(0, i); c.lineTo(w, i); c.stroke(); } }, [6, 6]);
+const marqueeTex = () => tex(1024, 256, (c, w, h) => {
+  const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#3a0c55'); g.addColorStop(1, '#14052a'); c.fillStyle = g; c.fillRect(0, 0, w, h);
+  c.font = 'italic 900 150px Archivo, Arial'; c.textAlign = 'center'; c.textBaseline = 'middle';
+  c.lineWidth = 14; c.strokeStyle = '#ff3c7a'; c.shadowColor = '#ff3c7a'; c.shadowBlur = 40; c.strokeText('ROLL BALL', w / 2, h / 2 + 6);
+  c.shadowBlur = 0; c.fillStyle = '#fff3d0'; c.fillText('ROLL BALL', w / 2, h / 2 + 6);
+});
+const haloTex = tex(128, 128, (c, w) => { const g = c.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.2, 'rgba(255,230,180,.6)'); g.addColorStop(1, 'rgba(255,200,120,0)'); c.fillStyle = g; c.fillRect(0, 0, w, w); });
 
-function render(t) {
-  S.begin();
-  drawCabinet(t);
-  // balls waiting in the return at the bottom
-  if (G) for (let i = 0; i < G.balls - (anim ? 0 : 1); i++) drawBall(W / 2 - 100 + i * 25, 690, 9);
-  // the ball in hand (when nothing is rolling)
-  if (G && !G.over && !anim && mode === 'play') {
-    const x0 = swipe ? swipe.x0 : 0, p = lanePt(x0, 0.02);
-    drawBall(p.x, p.y, 15);
-    if (trail.length > 1) { cx.strokeStyle = 'rgba(255,230,160,.5)'; cx.lineWidth = 6; cx.lineCap = 'round'; cx.beginPath(); trail.forEach((q, i) => i ? cx.lineTo(q.x, q.y) : cx.moveTo(q.x, q.y)); cx.stroke(); }
-  }
-  if (anim) {
-    const e = t - anim.t0, b = ballAt(anim.res, e);
-    if (b) { cx.globalAlpha = b.fade ? 1 - b.fade * 0.8 : 1; drawBall(b.x, b.y, b.r); cx.globalAlpha = 1; if (b.phase === 'fly' && !anim.thunked) { anim.thunked = true; sfx.thunk(); } }
-    if (e > rollTime(anim.res)) { const r = anim.res; anim = null; landed(r, t); }
-  }
-  for (let i = pops.length - 1; i >= 0; i--) { const p = pops[i], e = t - p.t0; if (e > 1.2) { pops.splice(i, 1); continue; } cx.globalAlpha = Math.min(1, (1.2 - e) / 0.4); cx.font = `900 ${p.big ? 40 : 30}px Archivo`; cx.textAlign = 'center'; cx.lineWidth = 5; cx.strokeStyle = '#3a1a00'; cx.strokeText(p.text, p.x, p.y - e * 30); cx.fillStyle = p.big ? '#ffe14d' : '#fff3d0'; cx.fillText(p.text, p.x, p.y - e * 30); cx.globalAlpha = 1; }
-}
-function landed(res, t) {
-  if (res.short) { sfx.gutter(); pops.push({ x: W / 2, y: 520, text: 'Too soft', t0: t }); }
-  else { sfx.clack(); setTimeout(() => sfx.pts(res.pts), 80); const p = res.pts === 10 ? boardPt(0, 0.1) : boardPt(res.cup.x, res.cup.y); pops.push({ x: p.x, y: p.y - 10, text: '+' + res.pts, t0: t, big: res.pts >= 50 }); }
-  hud();
-  if (G.over) setTimeout(gameOver, 900);
-}
+// ================= the 3D scene =================
+const renderer = new T.WebGLRenderer({ canvas: glc, antialias: true, powerPreference: 'high-performance' });
+renderer.outputColorSpace = T.SRGBColorSpace; renderer.toneMapping = T.ACESFilmicToneMapping; renderer.toneMappingExposure = 0.92;
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFShadowMap;
+const scene = new T.Scene();
+scene.background = new T.Color('#0b0710'); scene.fog = new T.Fog('#0b0710', 4, 11);
+const pmrem = new T.PMREMGenerator(renderer); scene.environment = pmrem.fromScene(new T.RoomEnvironment(), 0.04).texture; scene.environmentIntensity = 0.32;
+const camera = new T.PerspectiveCamera(46, 1, 0.02, 30);
 
-// ---------- input: swipe up the lane ----------
-S.cv.addEventListener('pointerdown', e => {
+scene.add(new T.HemisphereLight('#ffd9b0', '#1a0f2a', 0.22));
+const key = new T.SpotLight('#ffe2b8', 22, 0, Math.PI / 5, 0.55, 1.6); key.position.set(0.2, 2.6, -1.8); key.target.position.set(0, 0.2, -2.6); key.castShadow = true; key.shadow.mapSize.set(1024, 1024); key.shadow.bias = -0.0004; key.shadow.camera.near = 0.5; key.shadow.camera.far = 6; scene.add(key, key.target);
+const laneLight = new T.SpotLight('#fff0dc', 6.5, 0, Math.PI / 4.5, 0.7, 1.6); laneLight.position.set(0, 2.2, 0.2); laneLight.target.position.set(0, 0, -1.2); laneLight.castShadow = true; laneLight.shadow.mapSize.set(1024, 1024); laneLight.shadow.bias = -0.0004; scene.add(laneLight, laneLight.target);
+const boardGlow = new T.PointLight('#ff7a3c', 1.2, 2.4, 1.6); boardGlow.position.set(0, 0.9, -2.4); scene.add(boardGlow);
+
+const M = {
+  maple: new T.MeshPhysicalMaterial({ map: mapleTex, roughness: 0.38, clearcoat: 0.8, clearcoatRoughness: 0.18, color: '#d8c8b0' }),
+  lacquer: new T.MeshPhysicalMaterial({ color: '#6e0c1a', roughness: 0.42, clearcoat: 0.6, clearcoatRoughness: 0.25 }),
+  dark: new T.MeshStandardMaterial({ color: '#1a1020', roughness: 0.7 }),
+  chrome: new T.MeshStandardMaterial({ color: '#e8ecf2', metalness: 1, roughness: 0.14 }),
+  enamel: new T.MeshPhysicalMaterial({ color: '#f2b51c', roughness: 0.25, clearcoat: 1, metalness: 0.1, side: T.DoubleSide }),
+  glass: new T.MeshPhysicalMaterial({ color: '#cfe8ff', transparent: true, opacity: 0.08, roughness: 0.05, metalness: 0, depthWrite: false }),
+  net: new T.MeshBasicMaterial({ map: netTex, transparent: true, alphaTest: 0.3, side: T.DoubleSide, color: '#8a8f99' }),
+  ball: new T.MeshPhysicalMaterial({ color: '#efe3c8', roughness: 0.28, clearcoat: 0.9, clearcoatRoughness: 0.15 }),
+  trough: new T.MeshStandardMaterial({ color: '#0d0a12', roughness: 0.9 }),
+};
+const mesh = (geo, mat, pos, rot, shadow) => { const m = new T.Mesh(geo, mat); if (pos) m.position.set(pos[0], pos[1], pos[2]); if (rot) m.rotation.set(rot[0], rot[1], rot[2]); if (shadow !== false) { m.receiveShadow = true; m.castShadow = shadow === 'cast'; } return m; };
+
+function buildMachine(withDetail) {
+  const g = new T.Group();
+  const laneLen = L.laneZ0 - L.laneZ1, laneAng = Math.atan2(L.laneRise, laneLen), laneMid = (L.laneZ0 + L.laneZ1) / 2;
+  g.add(mesh(new T.BoxGeometry(L.laneW, 0.04, laneLen / Math.cos(laneAng)), M.maple, [0, L.laneRise / 2 - 0.02, laneMid], [laneAng, 0, 0]));
+  // rails along the lane with chrome caps
+  for (const s of [-1, 1]) {
+    g.add(mesh(new T.RoundedBoxGeometry(0.05, 0.13, laneLen + 0.1, 3, 0.012), M.lacquer, [s * (L.laneW / 2 + 0.025), 0.1, laneMid - 0.02], [laneAng, 0, 0]));
+    g.add(mesh(new T.BoxGeometry(0.056, 0.008, laneLen + 0.1), M.chrome, [s * (L.laneW / 2 + 0.025), 0.168, laneMid - 0.02], [laneAng, 0, 0]));
+  }
+  g.add(mesh(new T.BoxGeometry(L.laneW + 0.12, 0.5, laneLen), M.dark, [0, -0.25, laneMid]));
+  // hump: a smooth curve following the physics slats, extruded across the lane
+  const prof = new T.Shape(); const pts = [[0, 0], [0.04, 0.008], [0.08, 0.02], [0.115, 0.042], [0.145, 0.075], [0.16, 0.1]];
+  prof.moveTo(0, 0); pts.forEach(([z, y]) => prof.lineTo(z, y)); prof.lineTo(0.16, -0.06); prof.lineTo(0, -0.06); prof.closePath();
+  const hump = new T.Mesh(new T.ExtrudeGeometry(prof, { depth: L.laneW, bevelEnabled: false, curveSegments: 12 }), M.maple);
+  hump.rotation.y = Math.PI / 2; hump.position.set(-L.laneW / 2, L.laneRise, L.laneZ1); hump.scale.x = -1; hump.receiveShadow = true; g.add(hump);
+  g.add(mesh(new T.BoxGeometry(L.laneW, 0.008, 0.02), M.chrome, [0, L.laneRise + 0.1, L.laneZ1 - 0.165]));
+  g.add(mesh(new T.BoxGeometry(L.board.w + 0.05, 0.06, 0.16), M.trough, [0, -0.01, (L.humpZ1 + L.board.z0) / 2 - 0.02]));
+  // the board, tilted; board-local: x across, -z up the slope, +y out of the board
+  const bg = new T.Group(); const o = RB.boardToWorld(0, 0, 0); bg.position.set(o[0], o[1], o[2]); bg.rotation.x = L.board.tilt; g.add(bg);
+  bg.add(mesh(new T.PlaneGeometry(L.board.w, L.board.len), new T.MeshPhysicalMaterial({ map: boardTex(), roughness: 0.4, clearcoat: 0.6 }), [0, 0.001, -L.board.len / 2], [-Math.PI / 2, 0, 0]));
+  bg.add(mesh(new T.BoxGeometry(L.board.w + 0.08, 0.06, L.board.len + 0.06), M.dark, [0, -0.032, -L.board.len / 2]));
+  const addRing = (u, v, R) => { bg.add(mesh(new T.CylinderGeometry(R, R, L.rimH, 72, 1, true), M.enamel, [u, L.rimH / 2, -v])); bg.add(mesh(new T.TorusGeometry(R, 0.006, 8, 72), M.chrome, [u, L.rimH, -v], [Math.PI / 2, 0, 0])); };
+  L.rings.forEach(([R]) => addRing(0, L.ringCenterV, R));
+  L.corners.forEach(([u, v]) => addRing(u, v, L.cornerR));
+  for (const s of [-1, 1]) bg.add(mesh(new T.BoxGeometry(0.03, 0.12, L.board.len + 0.06), M.lacquer, [s * (L.board.w / 2 + 0.015), 0.06, -L.board.len / 2]));
+  // cage: glass on the sides, net on the back and top
+  const top = RB.boardToWorld(0, L.board.len, 0);
+  for (const s of [-1, 1]) g.add(mesh(new T.PlaneGeometry(1.5, 1.2), M.glass, [s * (L.board.w / 2 + 0.03), 0.62, L.laneZ1 - 0.72], [0, Math.PI / 2, 0], false));
+  g.add(mesh(new T.PlaneGeometry(L.board.w + 0.1, 0.9), M.net, [0, top[1] + 0.3, top[2] - 0.03], null, false));
+  g.add(mesh(new T.PlaneGeometry(L.board.w + 0.1, 0.9), M.net, [0, top[1] + 0.63, top[2] + 0.35], [Math.PI / 2, 0, 0], false));
+  for (const s of [-1, 1]) g.add(mesh(new T.BoxGeometry(0.06, 1.5, 1.4), M.lacquer, [s * (L.board.w / 2 + 0.09), 0.4, L.laneZ1 - 0.6]));
+  // backbox with marquee and score panel
+  const bb = new T.Group(); bb.position.set(0, top[1] + 0.9, top[2] + 0.2); g.add(bb);
+  bb.add(mesh(new T.BoxGeometry(L.board.w + 0.24, 0.62, 0.22), M.lacquer, [0, 0, -0.05]));
+  bb.add(mesh(new T.PlaneGeometry(L.board.w + 0.12, 0.24), new T.MeshBasicMaterial({ map: marqueeTex(), toneMapped: false }), [0, 0.15, 0.062], null, false));
+  const bulbs = [];
+  if (withDetail) {
+    const bulbGeo = new T.SphereGeometry(0.014, 12, 8), W2 = L.board.w + 0.2, H2 = 0.56, n = 26;
+    for (let i = 0; i < n; i++) {
+      const per = 2 * (W2 + H2); let d = i / n * per, x, y;
+      if (d < W2) { x = -W2 / 2 + d; y = H2 / 2; } else if ((d -= W2) < H2) { x = W2 / 2; y = H2 / 2 - d; } else if ((d -= H2) < W2) { x = W2 / 2 - d; y = -H2 / 2; } else { d -= W2; x = -W2 / 2; y = -H2 / 2 + d; }
+      const m = new T.Mesh(bulbGeo, new T.MeshBasicMaterial({ color: '#ffd77a', toneMapped: false })); m.position.set(x, y, 0.07); bb.add(m); bulbs.push(m);
+      const halo = new T.Sprite(new T.SpriteMaterial({ map: haloTex, color: '#ffb84a', transparent: true, blending: T.AdditiveBlending, depthWrite: false })); halo.scale.set(0.07, 0.07, 1); halo.position.set(x, y, 0.075); bb.add(halo); m.userData.halo = halo;
+    }
+  }
+  return { g, bb, bulbs };
+}
+const machine = buildMachine(true); scene.add(machine.g);
+// score panel: an LED readout on the backbox
+const ledCanvas = document.createElement('canvas'); ledCanvas.width = 512; ledCanvas.height = 128;
+const ledTex = new T.CanvasTexture(ledCanvas); ledTex.colorSpace = T.SRGBColorSpace;
+machine.bb.add(mesh(new T.PlaneGeometry(0.5, 0.125), new T.MeshBasicMaterial({ map: ledTex, toneMapped: false }), [0, -0.12, 0.062], null, false));
+function drawLED(score, balls) {
+  const c = ledCanvas.getContext('2d'); c.fillStyle = '#080205'; c.fillRect(0, 0, 512, 128);
+  c.font = '900 76px Archivo, Arial'; c.textBaseline = 'middle'; c.textAlign = 'left';
+  c.fillStyle = 'rgba(255,60,40,.12)'; c.fillText('8888', 24, 66); c.fillStyle = '#ff3c28'; c.shadowColor = '#ff3c28'; c.shadowBlur = 18; c.fillText(String(score).padStart(4, ' '), 24, 66);
+  c.textAlign = 'right'; c.font = '900 30px Archivo'; c.shadowBlur = 0; c.fillStyle = '#ffb347'; c.fillText('BALLS', 490, 38); c.font = '900 58px Archivo'; c.fillStyle = '#ffcf3a'; c.shadowColor = '#ffcf3a'; c.shadowBlur = 14; c.fillText(balls, 490, 86); c.shadowBlur = 0;
+  ledTex.needsUpdate = true;
+}
+// neighbouring lanes, dim, for the feel of a real arcade row
+for (const s of [-1, 1]) { const m2 = buildMachine(false); m2.g.position.set(s * 1.05, 0, 0.05); m2.g.traverse(o => { o.castShadow = false; }); scene.add(m2.g); }
+scene.add(mesh(new T.PlaneGeometry(20, 20), new T.MeshStandardMaterial({ map: carpetTex, roughness: 0.95 }), [0, -0.5, -2], [-Math.PI / 2, 0, 0]));
+scene.add(mesh(new T.PlaneGeometry(20, 6), new T.MeshStandardMaterial({ color: '#150b22', roughness: 1 }), [0, 2, -4.2], null, false));
+scene.add(mesh(new T.BoxGeometry(6, 0.03, 0.03), new T.MeshBasicMaterial({ color: '#ff4fd8', toneMapped: false }), [0, 2.4, -4.15], null, false));
+
+// ball return: the balls you have left sit in a tray in front of you
+const ballGeo = new T.SphereGeometry(L.ballR, 40, 24);
+const trayBalls = [];
+const tray = new T.Group(); tray.position.set(0, -0.03, 0.34); scene.add(tray);
+tray.add(mesh(new T.BoxGeometry(L.laneW + 0.08, 0.03, 0.09), M.chrome, [0, -0.02, 0]));
+for (let i = 0; i < L.balls; i++) { const b = mesh(ballGeo, M.ball, [-0.2 + i * 0.05, L.ballR, 0], null, 'cast'); tray.add(b); trayBalls.push(b); }
+const ball = mesh(ballGeo, M.ball, [0, 0, 0], null, 'cast'); scene.add(ball);
+
+// ================= physics + game =================
+const sim = RB.create(CANNON);
+let G = null, mode = 'attract', paused = false, startedAt = 0;
+let phase = 'aim';           // aim → rolling → settle → aim
+let settle = null, x0 = 0;
+const camAim = new T.Vector3(), camPos = new T.Vector3();
+const CAM_HOME = { pos: new T.Vector3(0, 0.52, 0.5), look: new T.Vector3(0, 0.19, -2.5) };
+const CAM_FOLLOW = { pos: new T.Vector3(0, 0.78, -0.9), look: new T.Vector3(0, 0.38, -2.75) };
+camPos.copy(CAM_HOME.pos); camAim.copy(CAM_HOME.look);
+
+function syncBall() { const p = sim.ball.position, q = sim.ball.quaternion; ball.position.set(p.x, p.y, p.z); ball.quaternion.set(q.x, q.y, q.z, q.w); }
+function placeBall() { sim.place(x0); syncBall(); ball.visible = true; ball.scale.setScalar(1); phase = 'aim'; }
+function updateTray() { const left = G ? G.balls - (phase === 'aim' ? 1 : 0) : L.balls - 1; trayBalls.forEach((b, i) => b.visible = i < Math.max(0, left)); }
+
+// ---------- input: touch the lane, slide to line up, flick up to roll ----------
+let swipe = null;
+const hint = document.getElementById('hint');
+const setHint = t => { hint.textContent = t; hint.style.opacity = t ? 1 : 0; };
+glc.addEventListener('pointerdown', e => {
   e.preventDefault(); SND.unlock();
-  if (mode !== 'play' || anim || G.over) return;
-  const p = S.toWorld(e); S.cv.setPointerCapture(e.pointerId);
-  const x0 = Math.max(-RB.WALL, Math.min(RB.WALL, (p.x - W / 2) / 134 * RB.WALL));
-  swipe = { id: e.pointerId, x0, pts: [{ x: p.x, y: p.y, t: performance.now() }] }; trail = [p];
+  if (mode !== 'play' || phase !== 'aim' || paused) return;
+  glc.setPointerCapture(e.pointerId);
+  const r = glc.getBoundingClientRect();
+  swipe = { id: e.pointerId, pts: [{ x: e.clientX, y: e.clientY, t: e.timeStamp }], h: r.height, w: r.width, x: e.clientX, startX0: x0 };
 });
-S.cv.addEventListener('pointermove', e => { if (!swipe || e.pointerId !== swipe.id) return; const p = S.toWorld(e); swipe.pts.push({ x: p.x, y: p.y, t: performance.now() }); if (swipe.pts.length > 12) swipe.pts.shift(); trail.push(p); if (trail.length > 14) trail.shift(); });
-S.cv.addEventListener('pointerup', e => {
+glc.addEventListener('pointermove', e => {
   if (!swipe || e.pointerId !== swipe.id) return;
-  const P = swipe.pts, now = performance.now(), recent = P.filter(q => now - q.t < 140), a = recent[0] || P[0], b = P[P.length - 1];
-  const dt = Math.max(16, b.t - a.t) / 1000, vy = (a.y - b.y) / dt, vx = (b.x - a.x) / dt;   // world units per second, up is positive
-  const x0 = swipe.x0; swipe = null; trail = [];
-  if (vy < 250) return;                                      // not a roll, just a touch
-  const power = Math.min(1.5, vy / 2300), aim = Math.max(-1.2, Math.min(1.2, (vx / vy) * 2.2));
-  const res = RB.roll(G, power, aim, x0);
-  if (res) { anim = { res, t0: performance.now() / 1000 }; sfx.roll(res.short ? 0.6 : 0.5); hud(); }
+  // use every coalesced sample with its own timestamp, so the flick speed is right even when frames are slow
+  const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
+  for (const ev of (evs.length ? evs : [e])) swipe.pts.push({ x: ev.clientX, y: ev.clientY, t: ev.timeStamp });
+  while (swipe.pts.length > 24) swipe.pts.shift();
+  const dy = swipe.pts[0].y - e.clientY;
+  if (dy < swipe.h * 0.04) { x0 = Math.max(-0.17, Math.min(0.17, swipe.startX0 + (e.clientX - swipe.x) / swipe.w * 0.6)); sim.place(x0); syncBall(); }
 });
-S.cv.addEventListener('pointercancel', () => { swipe = null; trail = []; });
-document.getElementById('akMenu').onclick = () => mode === 'play' ? menu() : AK.rules(RULES);
-document.addEventListener('keydown', e => { if ((e.code === 'Space' || e.code === 'Enter') && mode === 'attract' && !document.querySelector('.tk-scrim')) { e.preventDefault(); start(); } if (e.code === 'Escape' && mode === 'play') menu(); });
-
-function hud() {
-  const top = AK.top(BEST);
-  S.hud(G && mode !== 'attract' ? G.score : 0, Math.max(top, G && mode !== 'attract' ? G.score : 0), G && mode !== 'attract' ? `<span class="bl">${'<i></i>'.repeat(G.balls)}</span>` : `<span class="ak-tix">🎟 ${AK.tickets.get()}</span>`);
+glc.addEventListener('pointerup', e => {
+  if (!swipe || e.pointerId !== swipe.id) return;
+  swipe.pts.push({ x: e.clientX, y: e.clientY, t: e.timeStamp });
+  // flick speed over the last quarter second of the swipe (or the whole swipe if it was quicker)
+  const P = swipe.pts, now = e.timeStamp, b = P[P.length - 1];
+  let i = P.findIndex(q => now - q.t <= 250); if (i < 0) i = 0;
+  while (i > 0 && Math.abs(P[i].y - b.y) < 6) i--;          // skip samples that haven't moved yet
+  const a = P[i], dt = Math.max(0.03, (b.t - a.t) / 1000), up = (a.y - b.y) / swipe.h / dt, side = (b.x - a.x) / swipe.h / dt;
+  swipe = null;
+  flick(up, side);
+});
+// up = flick speed in screen heights per second, side = sideways speed in the same units
+function flick(up, side) {
+  if (mode !== 'play' || phase !== 'aim' || up < 0.35) return false;   // a touch or a slide, not a roll
+  const L2 = RB.swipeToLaunch(up, side / up);
+  sim.launch(L2.speed, L2.side); phase = 'rolling'; lastHump = false; setHint(''); updateTray();
+  return true;
 }
-function frame(now) { requestAnimationFrame(frame); last = now; render(now / 1000); }
+glc.addEventListener('pointercancel', () => { swipe = null; });
 
-const RULES = `<p>Roll the ball up the lane and off the hump into the rings. Nine balls a game.</p>
-  <ul><li><b>Roll:</b> put your finger on the lane and flick up. Flick harder to roll farther, and angle your flick to steer left or right. Where you start your swipe is where the ball starts.</li>
-  <li>The rings score 10, 20, 30, 40 and 50 in the middle. The gold cups in the top corners are worth 100.</li>
-  <li>Too soft and the ball rolls back for nothing. Too hard and it bounces off the back into the 10.</li></ul>
+// ---------- effects ----------
+function popAt(text, worldPos, big) {
+  const v = worldPos.clone().project(camera), r = stage.getBoundingClientRect();
+  const d = document.createElement('div'); d.className = 'pop' + (big ? ' big' : ''); d.textContent = text;
+  d.style.left = ((v.x + 1) / 2 * r.width) + 'px'; d.style.top = ((1 - v.y) / 2 * r.height) + 'px';
+  stage.appendChild(d); setTimeout(() => d.remove(), 1400);
+}
+let show = { kind: 'idle', t0: 0 };
+const confetti = [], confGeo = new T.PlaneGeometry(0.012, 0.02);
+function burst(pos, n) {
+  const cols = ['#ff4fd8', '#7fe3ff', '#ffcf3a', '#7dff9a', '#ff6a3c'];
+  for (let i = 0; i < n; i++) {
+    const m = new T.Mesh(confGeo, new T.MeshBasicMaterial({ color: cols[i % 5], side: T.DoubleSide, toneMapped: false }));
+    m.position.copy(pos); scene.add(m);
+    confetti.push({ m, v: new T.Vector3((Math.random() - 0.5) * 1.6, 1 + Math.random() * 1.6, (Math.random() - 0.5) * 1.2), s: new T.Vector3(Math.random() * 10, Math.random() * 10, Math.random() * 10), life: 1.8 });
+  }
+}
+
+// ---------- each frame ----------
+let last = performance.now(), lastHump = false, dispLED = '';
+function frame(now) {
+  requestAnimationFrame(frame);
+  const dt = Math.min(0.05, (now - last) / 1000); last = now; const t = now / 1000;
+  if (!paused) {
+    if (phase === 'rolling') {
+      sim.step(dt); syncBall();
+      const p = sim.ball.position, sp = sim.ball.velocity.length();
+      rollSound(mode === 'play' && p.z > L.laneZ1 - 0.02 && p.y < 0.25 ? sp * 0.12 : 0);
+      if (!lastHump && p.z < L.laneZ1 - 0.12) { lastHump = true; if (mode === 'play') sfx.thunk(sp); }
+      for (const c of sim.contacts.splice(0)) if (mode === 'play') (c.rim ? sfx.clack : sfx.board)(c.v);
+      if (sim.state === 'done') landed(sim.result);
+    } else rollSound(0);
+    if (phase === 'settle' && settle) {
+      const e = (t - settle.t0) / settle.d;
+      if (e >= 1) { ball.visible = false; settle = null; afterRoll(); }
+      else { ball.position.lerpVectors(settle.from, settle.to, Math.min(1, e * 1.6)); if (e > 0.6) { const k = (e - 0.6) / 0.4; ball.position.addScaledVector(settle.n, -k * 0.05); ball.scale.setScalar(1 - k * 0.7); } }
+    }
+    const p = sim.ball.position, follow = (phase === 'rolling' && p.z < -1.4) || phase === 'settle';
+    const k = 1 - Math.pow(follow ? 0.02 : 0.004, dt); camPos.lerp(follow ? CAM_FOLLOW.pos : CAM_HOME.pos, k); camAim.lerp(follow ? CAM_FOLLOW.look : CAM_HOME.look, k);
+    camera.position.copy(camPos); camera.lookAt(camAim);
+    const es = t - show.t0;
+    machine.bulbs.forEach((b, i) => {
+      let on;
+      if (show.kind === 'big' && es < 2) on = Math.floor(es * 12) % 2 === 0;
+      else if (show.kind === 'good' && es < 1.4) on = (i + Math.floor(es * 22)) % 4 < 2;
+      else on = (i + Math.floor(t * 6)) % 3 !== 0;
+      b.material.color.set(on ? '#ffe9a8' : '#4a3010'); b.userData.halo.visible = on;
+    });
+    boardGlow.intensity = show.kind === 'big' && es < 2 ? 2.5 + Math.sin(t * 30) : 1.2;
+    for (let i = confetti.length - 1; i >= 0; i--) { const c = confetti[i]; c.life -= dt; c.v.y -= 2.4 * dt; c.v.multiplyScalar(0.985); c.m.position.addScaledVector(c.v, dt); c.m.rotation.x += c.s.x * dt; c.m.rotation.y += c.s.y * dt; if (c.life <= 0) { scene.remove(c.m); c.m.material.dispose(); confetti.splice(i, 1); } }
+    const led = G && mode !== 'attract' ? G.score + '|' + G.balls : 'a';
+    if (led !== dispLED) { dispLED = led; drawLED(G && mode !== 'attract' ? G.score : AK.top(BEST), G && mode !== 'attract' ? G.balls : L.balls); }
+    // attract mode: the machine rolls a ball by itself now and then
+    if (mode === 'attract' && phase === 'aim' && ((t - attractAt) > 2.6)) { attractAt = t; x0 = (Math.random() - 0.5) * 0.2; sim.place(x0); sim.launch(2.5 + Math.random() * 1.1, (Math.random() - 0.5) * 0.3); phase = 'rolling'; lastHump = false; }
+  }
+  renderer.render(scene, camera);
+}
+let attractAt = 0;
+function landed(res) {
+  phase = 'settle';
+  const p = ball.position.clone();
+  let to, n = new T.Vector3(0, Math.cos(L.board.tilt), Math.sin(L.board.tilt));
+  if (res.how === 'cup' && res.at) to = new T.Vector3(...RB.boardToWorld(res.at.u, res.at.v, L.ballR));
+  else if (res.how === 'ring') { const k = L.rings.findIndex(r => r[1] === res.pts), R = k > 0 ? (L.rings[k][0] + L.rings[k - 1][0]) / 2 : 0, ang = Math.atan2(res.at.u, -(res.at.v - L.ringCenterV)) * 0.5; to = new T.Vector3(...RB.boardToWorld(Math.sin(ang) * R, L.ringCenterV - Math.cos(ang) * R, L.ballR)); }
+  else { to = p.clone(); n = new T.Vector3(0, 1, 0); }
+  settle = { from: p, to, n, t0: performance.now() / 1000, d: res.pts > 0 ? 0.55 : 0.35 };
+  if (mode !== 'play') return;
+  RB.record(G, res.pts);
+  if (res.pts > 0) { sfx.drop(); setTimeout(() => sfx.score(res.pts), 120); popAt('+' + res.pts, to.clone().add(new T.Vector3(0, 0.08, 0)), res.pts >= 50); }
+  else { sfx.gutter(); popAt('Too soft', ball.position.clone().add(new T.Vector3(0, 0.1, 0)), false); }
+  if (res.pts >= 100) { show = { kind: 'big', t0: performance.now() / 1000 }; burst(to.clone(), 70); }
+  else if (res.pts >= 40) { show = { kind: 'good', t0: performance.now() / 1000 }; if (res.pts === 50) burst(to.clone(), 36); }
+  hud();
+}
+function afterRoll() {
+  if (mode === 'play' && G.over) { phase = 'done'; setTimeout(gameOver, 700); return; }
+  placeBall(); updateTray();
+}
+
+// ---------- screens ----------
+function hud() {
+  const on = G && mode !== 'attract', top = AK.top(BEST);
+  S.hud(on ? G.score : 0, Math.max(top, on ? G.score : 0), on ? `<span class="bl">${'<i></i>'.repeat(G.balls)}</span>` : `<span class="ak-tix">🎟 ${AK.tickets.get()}</span>`);
+}
+const RULES = `<p>Roll the ball up the lane, off the hump and into the rings. Nine balls a game.</p>
+  <ul><li><b>Roll:</b> put your finger on the lane and flick up. A harder flick rolls farther; angle your flick to steer.</li>
+  <li><b>Line up:</b> before you flick, slide your finger left or right to move the ball along the line.</li>
+  <li>The rings score 20, 30, 40 and 50 in the middle. The gold cups in the top corners are worth 100. Anything that misses the rings drops into the 10 at the bottom.</li>
+  <li>Too soft and the ball rolls back to you for nothing.</li></ul>
   <p>Your score turns into <b>tickets</b> at the end. Save them up in the arcade.</p>`;
-function start() { SND.unlock(); G = RB.newGame(); mode = 'play'; anim = null; pops.length = 0; startedAt = Date.now(); S.ov.style.display = 'none'; hud(); }
+function start() {
+  SND.unlock(); G = RB.newGame(); mode = 'play'; startedAt = Date.now(); S.ov.style.display = 'none';
+  x0 = 0; settle = null; placeBall(); updateTray(); hud();
+  setHint('Flick up the lane to roll · slide first to line up');
+}
 function home(hl) {
-  mode = 'attract'; hud();
+  mode = 'attract'; hud(); setHint('');
   S.ov.style.display = 'flex';
-  S.ov.innerHTML = `<div class="ak-logo">ROLL<br>BALL</div><div class="ak-tag">Flick it up the lane, over the hump, into the rings.</div>
+  S.ov.style.background = 'transparent';
+  S.ov.innerHTML = `<div class="panel"><div class="ak-logo">ROLL<br>BALL</div><div class="ak-tag">Flick it up the lane, over the hump, into the rings.</div>
     <button class="ak-go" id="go"><span class="ak-blink">▶</span> Play</button>${AK.table(BEST, hl, 'BEST SCORES')}
-    <div class="ak-links"><button id="how">How to play</button>${location.protocol.startsWith('http') ? '<a href="../arcade.html">← Arcade</a>' : ''}${window.GNReport ? '<button id="bug">⚑ Report bug</button>' : ''}</div>`;
+    <div class="ak-links"><button id="how">How to play</button>${location.protocol.startsWith('http') ? '<a href="../arcade.html">← Arcade</a>' : ''}${window.GNReport ? '<button id="bug">⚑ Report bug</button>' : ''}</div></div>`;
   document.getElementById('go').onclick = start; document.getElementById('how').onclick = () => AK.rules(RULES);
   if (document.getElementById('bug')) document.getElementById('bug').onclick = () => GNReport.open();
 }
 function gameOver() {
   mode = 'over';
   const tix = RB.tickets(G.score), total = AK.tickets.add(tix);
-  sfx.tickets();
-  S.ov.style.display = 'flex'; S.ov.innerHTML = `<div class="ak-logo" style="font-size:40px">${G.score.toLocaleString()}</div><div class="ak-tag">points</div><div class="ak-tix" style="font-size:22px;padding:6px 14px">You won 🎟 ${tix} tickets</div><div class="ak-tag">${total.toLocaleString()} tickets saved</div>`;
-  const facts = { fifties: G.stats.fifties, hundreds: G.stats.hundreds, tickets: tix };
-  setTimeout(() => AK.initials({ key: BEST, prefsKey: PREFS, score: G.score, done: (place, ini) => {
-    if (window.GNAch) GNAch.record({ players: [{ name: ini || 'You', bot: false, score: G.score }], winners: [0], ms: Date.now() - startedAt, facts });
-    home(place);
-  } }), 1800);
+  const strip = document.createElement('div'); strip.className = 'ticket'; stage.appendChild(strip);
+  const showN = Math.min(12, tix);
+  for (let i = 0; i < showN; i++) setTimeout(() => { strip.insertAdjacentHTML('afterbegin', '<i>TICKET</i>'); sfx.ticket(); }, 120 * i);
+  setTimeout(() => {
+    strip.remove();
+    S.ov.style.display = 'flex'; S.ov.innerHTML = `<div class="panel"><div class="ak-logo" style="font-size:48px">${G.score.toLocaleString()}</div><div class="ak-tag">points</div><div class="ak-tix" style="font-size:22px;padding:6px 14px">You won 🎟 ${tix} tickets</div><div class="ak-tag">${total.toLocaleString()} tickets saved</div></div>`;
+    const facts = { fifties: G.stats.fifties, hundreds: G.stats.hundreds, tickets: tix };
+    setTimeout(() => AK.initials({ key: BEST, prefsKey: PREFS, score: G.score, done: (place, ini) => {
+      if (window.GNAch) GNAch.record({ players: [{ name: ini || 'You', bot: false, score: G.score }], winners: [0], ms: Date.now() - startedAt, facts });
+      G = null; placeBall(); updateTray(); home(place);
+    } }), 1500);
+  }, 120 * showN + 600);
 }
 function menu() {
+  if (mode !== 'play') return AK.rules(RULES);
   paused = true;
-  AK.pauseMenu({ resume: () => { paused = false; }, quit: () => { paused = false; anim = null; G.over = true; gameOver(); },
-    sound: () => prefs.sound, toggleSound: () => { prefs.sound = !prefs.sound; AK.store.set(PREFS, Object.assign(AK.store.get(PREFS, {}), { sound: prefs.sound })); }, rules: RULES });
+  AK.pauseMenu({ resume: () => { paused = false; last = performance.now(); }, quit: () => { paused = false; G.over = true; phase = 'done'; gameOver(); },
+    sound: () => prefs.sound, toggleSound: () => { prefs.sound = !prefs.sound; AK.store.set(PREFS, Object.assign(AK.store.get(PREFS, {}), { sound: prefs.sound })); if (!prefs.sound) rollSound(0); }, rules: RULES });
 }
-home(-1); requestAnimationFrame(frame);
+document.getElementById('akMenu').onclick = menu;
+document.addEventListener('keydown', e => { if ((e.code === 'Space' || e.code === 'Enter') && mode === 'attract' && !document.querySelector('.tk-scrim')) { e.preventDefault(); start(); } if (e.code === 'Escape' && mode === 'play') menu(); });
+addEventListener('visibilitychange', () => { if (document.hidden && mode === 'play' && !paused) menu(); });
+
+function resize() {
+  const r = stage.getBoundingClientRect();
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setSize(r.width, r.height, false);
+  camera.aspect = r.width / r.height;
+  camera.fov = camera.aspect < 0.62 ? 52 : 42; camera.updateProjectionMatrix();
+}
+addEventListener('resize', resize); resize();
+placeBall(); updateTray(); drawLED(AK.top(BEST), L.balls);
+home(-1);
+document.getElementById('loading').remove();
+window.__rb = { sim, get G() { return G; }, get phase() { return phase; }, start, camera, RB, flick, ball, scene };   // for automated checks
+requestAnimationFrame(frame);
 </script>
 </body>
 </html>
