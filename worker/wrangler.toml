@@ -1,0 +1,8 @@
+# Lets Cloudflare deploy this worker from GitHub (Workers Builds, root directory: worker).
+# The name must match the worker in the Cloudflare dashboard.
+name = "game-night-bugs"
+main = "bug-report-worker.js"
+compatibility_date = "2026-10-01"
+workers_dev = true
+# Settings (REPO, ALLOWED_ORIGINS, ...) live in the dashboard. Without this line a deploy would delete them.
+keep_vars = true
