@@ -9,6 +9,7 @@
 //   HOURLY_CAP      (Text)    optional: most reports filed per hour, site-wide (default 20)
 //   TURNSTILE_SECRET (Secret) optional: Cloudflare Turnstile secret key. When set, every report
 //                             must pass the bot check (also put the site key in report.config.json)
+//   GOOGLE_PLACES_KEY (Secret) optional: turns on the food court (POST /food). See SETUP.md.
 
 // Only these ids are accepted as a game (and become a game:<id> label); anything else is filed as 'site'.
 export const GAME_NAMES = {
@@ -32,9 +33,10 @@ export default {
     const reply = (obj, status = 200) => new Response(JSON.stringify(obj), { status, headers: { ...cors, 'Content-Type': 'application/json' } });
 
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
-    if (req.method === 'GET') return reply({ ok: true, service: 'game-night bug reports', configured: !!(env.GITHUB_TOKEN && env.REPO) });
+    if (req.method === 'GET') return reply({ ok: true, service: 'game-night bug reports', configured: !!(env.GITHUB_TOKEN && env.REPO), food: !!env.GOOGLE_PLACES_KEY });
     if (req.method !== 'POST') return reply({ error: 'Use POST' }, 405);
     if (!allowed.includes(origin)) return reply({ error: 'This site is not allowed to send reports' }, 403);
+    if (new URL(req.url).pathname === '/food') return food(req, env, reply);
     if (!env.GITHUB_TOKEN || !env.REPO) return reply({ error: 'Bug reports are not configured yet' }, 503);
 
     // Best-effort rate limit (per Cloudflare instance)
@@ -107,6 +109,74 @@ export default {
     return reply({ ok: true, number: made.number });
   },
 };
+
+// ---------- food court ----------
+// Finds places to eat near a spot with Google's Places API (Text Search). Nothing is stored or logged:
+// Google doesn't allow saving place names, and we don't want visitors' locations.
+// Only "Pro" fields are requested (5,000 free lookups a month). Adding ratings, prices or opening hours to
+// FOOD_FIELDS moves every lookup to a dearer tier with 1,000 free. "Open now" is a filter, not a field.
+const FOOD_FIELDS = ['id', 'displayName', 'primaryType', 'types', 'location', 'shortFormattedAddress', 'googleMapsUri', 'businessStatus'].map(f => 'places.' + f).join(',') + ',nextPageToken';
+const FOOD_QUERY = {
+  breakfast: 'breakfast restaurants', lunch: 'lunch restaurants', dinner: 'dinner restaurants',
+  snack: 'ice cream, donut, bakery, candy, smoothie and convenience store snacks',
+};
+const FOOD_MILES = [2, 5, 10, 25];
+const FOOD_LIMIT = 30; // lookups per visitor per window, best effort. The real cap is the daily quota set in Google Cloud.
+const foodHits = new Map();
+
+async function food(req, env, reply0) {
+  const reply = (obj, status) => reply0({ food: true, ...obj }, status); // food: true tells the page this worker knows about the food court
+  if (!env.GOOGLE_PLACES_KEY) return reply({ error: 'The food court is not connected to Google yet', setup: true }, 503);
+
+  const ip = req.headers.get('CF-Connecting-IP') || 'unknown', now = Date.now();
+  const recent = (foodHits.get(ip) || []).filter(t => now - t < LIMIT.windowMs);
+  if (recent.length >= FOOD_LIMIT) return reply({ error: 'The kitchen needs a break. Try again in a few minutes' }, 429);
+  recent.push(now); foodHits.set(ip, recent);
+
+  let b;
+  try { const text = await req.text(); if (text.length > 6000) throw 0; b = JSON.parse(text); } catch (e) { b = null; }
+  if (!b || typeof b !== 'object') return reply({ error: 'Bad request' }, 400);
+  const query = Object.prototype.hasOwnProperty.call(FOOD_QUERY, b.meal) ? FOOD_QUERY[b.meal] : null;
+  const mi = FOOD_MILES.includes(b.miles) ? b.miles : 10;
+  if (!query) return reply({ error: 'Pick a meal first' }, 400);
+
+  const google = async (body, fields) => {
+    const r = await fetch('https://places.googleapis.com/v1/places:searchText', {
+      method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Goog-Api-Key': env.GOOGLE_PLACES_KEY, 'X-Goog-FieldMask': fields }, body: JSON.stringify(body),
+    });
+    if (!r.ok) throw r.status;
+    return r.json();
+  };
+  try {
+    let center = null;
+    const ok = (v, max) => typeof v === 'number' && Number.isFinite(v) && Math.abs(v) <= max;
+    if (ok(b.lat, 85) && ok(b.lng, 180)) center = { lat: b.lat, lng: b.lng };
+    else {
+      const town = String(b.town || '').replace(/\s+/g, ' ').trim().slice(0, 80);
+      if (town.length < 2) return reply({ error: 'Type a town or ZIP code' }, 400);
+      const found = ((await google({ textQuery: town, pageSize: 1 }, 'places.location,places.formattedAddress')).places || [])[0];
+      if (!found || !found.location) return reply({ error: 'Couldn\u2019t find that town. Try adding the state' }, 404);
+      center = { lat: found.location.latitude, lng: found.location.longitude, label: found.formattedAddress || town };
+    }
+    // a square around the spot; the page trims it to a circle
+    const dLat = mi / 69, dLng = Math.min(20, mi / (69 * Math.max(0.05, Math.cos(center.lat * Math.PI / 180))));
+    const wrap = x => (x > 180 ? x - 360 : x < -180 ? x + 360 : x);
+    const body = {
+      textQuery: query, pageSize: 20, openNow: b.open !== false,
+      locationRestriction: { rectangle: { low: { latitude: center.lat - dLat, longitude: wrap(center.lng - dLng) }, high: { latitude: center.lat + dLat, longitude: wrap(center.lng + dLng) } } },
+    };
+    if (typeof b.page === 'string' && b.page) body.pageToken = b.page;
+    const j = await google(body, FOOD_FIELDS);
+    const places = (j.places || []).filter(p => p.id && p.displayName && (!p.businessStatus || p.businessStatus === 'OPERATIONAL')).map(p => ({
+      id: p.id, name: p.displayName.text, type: p.primaryType || '', types: p.types || [], addr: p.shortFormattedAddress || '',
+      lat: p.location && p.location.latitude, lng: p.location && p.location.longitude, url: p.googleMapsUri || '',
+    }));
+    return reply({ ok: true, center, places, next: j.nextPageToken || '' });
+  } catch (e) {
+    if (e === 429) return reply({ error: 'The food court is closed for today (daily limit reached). Try again tomorrow' }, 429);
+    return reply({ error: 'Google didn\u2019t answer. Try again in a minute', google: typeof e === 'number' ? e : 0 }, 502);
+  }
+}
 
 // ---------- formatting ----------
 const clip = (s, n) => { s = String(s ?? ''); return s.length > n ? s.slice(0, n) + '…' : s; };

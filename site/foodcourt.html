@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0f5a5e">
+<meta name="robots" content="noindex">
+<title>Food Court · Game Night</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/site-192.png">
+<link rel="apple-touch-icon" href="icons/site-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Shrikhand&family=IBM+Plex+Mono:wght@500;700&family=Roboto&display=swap" rel="stylesheet">
+<style>
+/* The food court: a tiled wall, a backlit menu board, and an order counter with a register and a bell. Fits one screen. */
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--teal:#0f5a5e;--tealdk:#093c40;--red:#d8402a;--must:#f6b93b;--cream:#fff4dc;--ink:#2a1a12}
+html{background:var(--tealdk)}
+html,body{max-width:100%;overflow-x:hidden;overflow-x:clip}
+body{font-family:"Bricolage Grotesque",system-ui,sans-serif;color:var(--cream);min-height:100vh;min-height:100dvh;
+  background:linear-gradient(rgba(9,60,64,0),rgba(9,60,64,.75) 75%),repeating-linear-gradient(0deg,rgba(0,0,0,.16) 0 2px,transparent 2px 30px),repeating-linear-gradient(90deg,rgba(0,0,0,.16) 0 2px,transparent 2px 60px),var(--teal)}
+button,input{font:inherit;color:inherit}
+button{border:0;background:none;cursor:pointer;touch-action:manipulation}
+a{color:inherit}
+:focus-visible{outline:3px solid var(--must);outline-offset:2px}
+.hall{max-width:900px;margin:0 auto;height:100vh;height:100dvh;min-height:620px;display:flex;flex-direction:column;position:relative;padding-top:calc(env(safe-area-inset-top) + 8px)}
+header{display:flex;align-items:center;gap:8px;padding:0 12px 8px}
+header a,header button{flex:none;min-width:44px;height:44px;border-radius:12px;background:rgba(0,0,0,.28);display:grid;place-items:center;text-decoration:none;font-size:20px;font-weight:800}
+h1{flex:1;text-align:center;font-family:Shrikhand,serif;font-weight:400;font-size:clamp(28px,8.4vw,46px);line-height:1;color:var(--must);text-shadow:0 2px 0 var(--red),0 4px 0 rgba(0,0,0,.35)}
+/* menu board */
+.board{margin:0 10px;border-radius:10px;background:#1d1512;padding:7px;box-shadow:0 10px 20px rgba(0,0,0,.4),inset 0 0 0 2px #3b2c25;position:relative}
+.tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}
+.tabs button{height:44px;border-radius:5px 5px 0 0;font-weight:800;font-size:clamp(14px,4vw,18px);color:#cdbba3;background:#33261f}
+.tabs button[aria-pressed=true]{background:var(--red);color:#fff}
+.menu{background:linear-gradient(#fffaf0,#ffeec6);color:var(--ink);padding:7px;border-radius:0 0 5px 5px;box-shadow:inset 0 0 26px rgba(246,185,59,.45)}
+.items{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;max-height:31vh;overflow-y:auto;overscroll-behavior:contain}
+@media (min-width:640px){.items{grid-template-columns:repeat(5,minmax(0,1fr))}}
+.items button{min-height:40px;padding:3px 4px;border-radius:5px;background:#fff;box-shadow:inset 0 0 0 1.5px #e3cfa3;font-weight:800;font-size:clamp(12.5px,3.55vw,15px);line-height:1.08;color:var(--ink)}
+.items button small{font-weight:600;color:#7a6248;font-size:12px}
+.items button.off{background:#eadfc8;color:#7d6c55;text-decoration:line-through;box-shadow:none}
+.items button.lit{background:var(--must);box-shadow:inset 0 0 0 2px var(--red)}
+.tip{font-size:13px;color:#654f38;padding:6px 2px 0;display:flex;justify-content:space-between;gap:10px;align-items:center}
+.gm{font:400 13px Roboto,Arial,sans-serif;color:#5e5e5e;white-space:nowrap}
+/* order slip: where and how far */
+.slip{margin:8px 10px 0;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.slip form{display:flex;gap:6px;flex:1 1 100%}
+.slip input{flex:1;min-width:0;height:44px;border-radius:10px;border:0;background:#fff;color:var(--ink);padding:0 12px;font-size:16px;font-weight:600}
+.slip input::placeholder{color:#75695e}
+.btn{height:44px;padding:0 14px;border-radius:10px;background:var(--must);color:#2a1a12;font-weight:800;font-size:15px;white-space:nowrap}
+.chip{height:40px;padding:0 11px;border-radius:10px;background:rgba(0,0,0,.32);font-weight:800;font-size:14px;white-space:nowrap}
+.chip[aria-pressed=true]{background:var(--cream);color:var(--ink)}
+.where{flex:1 1 100%;display:flex;align-items:center;gap:8px;font-weight:600;font-size:15px;min-width:0}
+.where b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+[hidden]{display:none!important}
+/* counter */
+.counter{flex:1;min-height:216px;margin-top:8px;position:relative;display:flex;flex-direction:column;justify-content:flex-end}
+.stage{position:relative;display:flex;align-items:flex-end;gap:10px;padding:0 12px;z-index:1}
+.glass{flex:1 1 56%;min-width:0;height:clamp(118px,21vh,180px);border-radius:12px 12px 0 0;position:relative;overflow:hidden;
+  background:linear-gradient(rgba(255,236,190,.95),rgba(255,206,120,.75));box-shadow:inset 0 0 0 4px #c9ced3,inset 0 0 0 5px #7c858c}
+.glass svg{position:absolute;inset:6px;width:calc(100% - 12px);height:calc(100% - 8px)}
+.glass:after{content:'';position:absolute;inset:0;background:linear-gradient(115deg,transparent 34%,rgba(255,255,255,.5) 38%,rgba(255,255,255,.12) 48%,transparent 50%);pointer-events:none}
+.reg{flex:0 1 158px;min-width:132px;position:relative}
+.scr{background:#10201a;color:#8dffb0;border-radius:8px 8px 3px 3px;border:5px solid #40474d;border-bottom-width:7px;font:700 13px/1.25 "IBM Plex Mono",monospace;height:74px;padding:6px 7px;overflow:hidden;overflow-wrap:break-word}
+.body{background:linear-gradient(#e9e3d6,#bdb4a2);border-radius:4px 4px 0 0;padding:7px 9px 0;height:62px;color:#40474d}
+.keys{display:grid;grid-template-columns:repeat(6,1fr);gap:3px}
+.keys i{height:9px;border-radius:2px;background:#faf7f0;box-shadow:0 1px 0 #857c6c}
+.keys i:nth-child(6n){background:var(--red)}.keys i:nth-child(6n+5){background:var(--must)}
+.drawer{position:absolute;left:0;right:0;bottom:0;height:17px;background:#40474d;border-radius:2px;transition:transform .18s}
+.drawer:after{content:'';position:absolute;left:42%;right:42%;top:6px;height:4px;border-radius:2px;background:#c9ced3}
+.reg.open .drawer{transform:translateY(7px) scaleX(1.05)}
+.top{height:16px;background:linear-gradient(#eef1f3,#9aa4ab);box-shadow:0 3px 6px rgba(0,0,0,.4);position:relative;z-index:2}
+.front{background:conic-gradient(var(--red) 25%,var(--cream) 0 50%,var(--red) 0 75%,var(--cream) 0) 0 0/44px 44px;padding:12px 12px calc(env(safe-area-inset-bottom) + 10px);display:flex;flex-direction:column;align-items:center;gap:8px}
+.bell{width:min(330px,100%);height:64px;border-radius:16px;background:linear-gradient(#ffd36b,#eea21f);color:#2a1a12;font-weight:800;font-size:21px;display:flex;align-items:center;justify-content:center;gap:12px;box-shadow:0 5px 0 #8d5a08,0 9px 16px rgba(0,0,0,.45)}
+.bell:active{transform:translateY(4px);box-shadow:0 1px 0 #8d5a08}
+.bell:disabled{opacity:.75;cursor:default}
+.bell svg{width:38px;height:38px}
+.bell.ring svg{animation:ring .5s}
+@keyframes ring{20%{transform:rotate(-12deg)}50%{transform:rotate(10deg)}80%{transform:rotate(-5deg)}}
+.fine{font-size:13px;background:var(--tealdk);border-radius:8px;padding:4px 10px;text-align:center}
+/* receipt */
+.rcpt{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom) + 10px);z-index:5;width:min(340px,calc(100% - 28px));transform:translateX(-50%);color:#26221d;font-family:"IBM Plex Mono",monospace;font-weight:500;font-size:14px;line-height:1.4;
+  filter:drop-shadow(0 12px 18px rgba(0,0,0,.55));animation:print .55s steps(9)}
+.paper{background:#fffdf7;padding:18px 18px 20px;--z:conic-gradient(from 135deg at top,#0000,#000 1deg 89deg,#0000 90deg) 50%/14px 100%;clip-path:polygon(0 0,100% 0,100% calc(100% - 7px),95% 100%,90% calc(100% - 7px),85% 100%,80% calc(100% - 7px),75% 100%,70% calc(100% - 7px),65% 100%,60% calc(100% - 7px),55% 100%,50% calc(100% - 7px),45% 100%,40% calc(100% - 7px),35% 100%,30% calc(100% - 7px),25% 100%,20% calc(100% - 7px),15% 100%,10% calc(100% - 7px),5% 100%,0 calc(100% - 7px))}
+@keyframes print{from{transform:translate(-50%,60%);opacity:0}}
+.paper .hd{display:flex;justify-content:space-between;border-bottom:2px dashed #b9b09f;padding-bottom:6px;margin-bottom:10px}
+.paper h2{font-family:"Bricolage Grotesque",sans-serif;font-weight:800;font-size:25px;line-height:1.1;overflow-wrap:anywhere;outline:0}
+.paper p{margin-top:6px}
+.acts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px;font-family:"Bricolage Grotesque",sans-serif}
+.acts>*{min-height:46px;border-radius:10px;font-weight:800;font-size:15px;display:grid;place-items:center;text-decoration:none;text-align:center;padding:0 6px}
+.go{grid-column:1/-1;background:var(--red);color:#fff}.back{background:var(--ink);color:#fff}.keep{background:#eadfc8;color:var(--ink)}
+.paper .ft{display:flex;justify-content:space-between;margin-top:10px;font-size:12.5px;color:#5b5349}
+@media (max-height:700px){.hall{min-height:560px}.glass{height:112px}.counter{min-height:0;flex:1 0 auto}.bell{height:54px}.items{max-height:118px}.items button{min-height:36px}.scr{height:58px}.slip{gap:5px;margin-top:6px}}
+@media (min-width:640px){.slip form{flex:1 1 320px}.where{flex:1 1 240px}.reg{flex-basis:210px}.glass{height:clamp(150px,26vh,230px)}}
+@media (prefers-reduced-motion:reduce){.rcpt,.bell.ring svg{animation:none}.drawer{transition:none}}
+</style>
+</head>
+<body>
+<main class="hall">
+  <header><a href="testing.html" aria-label="Back to the testing area" style="font-size:34px;line-height:1">‹</a><h1>Food Court</h1><button id="snd"></button></header>
+  <section class="board" aria-label="Menu board">
+    <div class="tabs" id="tabs" role="group" aria-label="Meal"></div>
+    <div class="menu"><div class="items" id="items" role="group" aria-label="Kinds of food"></div>
+      <div class="tip"><span id="tip"></span><span class="gm" id="gm" translate="no" hidden>Google Maps</span></div></div>
+  </section>
+  <section class="slip" aria-label="Where to look">
+    <form id="ask"><button class="btn" type="button" id="geo">Near me</button><input id="town" placeholder="or town / ZIP" aria-label="Town or ZIP code" autocomplete="off" enterkeyhint="go" maxlength="80"><button class="btn" id="goTown">Go</button></form>
+    <div class="where" id="where" hidden><b id="spot"></b><button class="chip" id="change">Change</button></div>
+    <span id="dist" role="group" aria-label="How far" style="display:flex;gap:5px"></span>
+    <button class="chip" id="open" aria-pressed="true">Open now</button>
+  </section>
+  <section class="counter" aria-label="Order counter">
+    <div class="stage"><div class="glass" aria-hidden="true"><svg id="food" viewBox="0 0 220 196" preserveAspectRatio="xMidYMax meet"></svg></div>
+      <div class="reg" id="reg"><div class="scr" id="scr" role="status"></div><div class="body" aria-hidden="true"><div class="keys" id="keys"></div><div class="drawer"></div></div></div></div>
+    <div class="top"></div>
+    <div class="front"><button class="bell" id="bell"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M5 29a15 15 0 0 1 30 0z" fill="#e7ecef" stroke="#4a3208" stroke-width="2"/><path d="M11 27a10 10 0 0 1 7-9" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/><rect x="17.5" y="9" width="5" height="6" rx="2" fill="#4a3208"/><rect x="2" y="29" width="36" height="5" rx="2.5" fill="#4a3208"/></svg><span id="bellT">Ring for food</span></button>
+      <div class="fine"><a href="privacy.html">Privacy and terms</a></div></div>
+    <div id="out"></div>
+  </section>
+</main>
+<script src="foodcourt.js"></script>
+<script>
+'use strict';
+const $ = s => document.querySelector(s), F = window.FOOD;
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const wait = ms => new Promise(r => setTimeout(r, ms));
+// Everything about where you are stays in this object and is gone when the page closes.
+const S = { meal: F.mealAt(new Date()), miles: null, open: true, at: null, sample: false, off: new Set(), seen: new Set(), menus: new Map(), busy: false, job: 0, order: 0 };
+const dist = () => S.miles || (S.meal === 'snack' ? 5 : 10);
+const key = () => [S.meal, dist(), S.open].join('|');
+const menu = () => S.sample ? { places: F.sample(S.meal), next: '' } : S.menus.get(key());
+const say = t => { $('#scr').textContent = t; };
+
+// ---------- food behind the glass ----------
+const ART = {
+  burger: '<path d="M4 34q0-20 24-20t24 20z" fill="#d98b3a"/><path d="M14 23l2-2M25 19l2-1M37 22l2 1" stroke="#fff0c9" stroke-width="2" stroke-linecap="round"/><path d="M2 36q7 6 13 0t13 0 13 0 13 0v4H2z" fill="#5fa83c"/><rect x="4" y="40" width="48" height="8" rx="4" fill="#5b2f1a"/><path d="M6 40h44l-9 7z" fill="#f6b93b"/><path d="M4 50h48v4q0 6-8 6H12q-8 0-8-6z" fill="#d98b3a"/>',
+  fries: '<g fill="#f8cb4d" stroke="#d99a1c">' + [6, 13, 20, 27, 34, 41].map((x, i) => `<rect x="${x}" y="${[14, 6, 11, 4, 12, 8][i]}" width="6" height="34" transform="rotate(${(i - 2.5) * 4} ${x + 3} 48)"/>`).join('') + '</g><path d="M4 28q23 12 46 0l-5 32H9z" fill="#d8402a"/>',
+  pizza: '<path d="M4 14q26-12 52 0L30 60z" fill="#f8cb4d"/><path d="M2 15Q30-1 58 15l-3 6Q30 7 5 21z" fill="#c9782f"/><g fill="#c1331f"><circle cx="21" cy="24" r="5"/><circle cx="38" cy="25" r="5"/><circle cx="30" cy="40" r="5"/></g>',
+  cakes: '<ellipse cx="30" cy="57" rx="29" ry="4" fill="#fff"/>' + [50, 42, 34].map(y => `<rect x="7" y="${y - 3}" width="46" height="9" rx="4.5" fill="#d98b3a"/><rect x="7" y="${y - 3}" width="46" height="4" rx="2" fill="#f0c27a"/>`).join('') + '<path d="M12 31q18-5 36 0 1 14-4 14t-4-8q-10 3-16 0 0 14-4 14t-3-12q-6-2-5-8z" fill="#8a4312"/><rect x="24" y="24" width="12" height="7" rx="1.5" fill="#fff1a8"/>',
+  eggs: '<ellipse cx="32" cy="54" rx="31" ry="7" fill="#fff" stroke="#cfd5d8"/><path d="M8 48q0-10 12-10 6-6 14 0 12 0 9 9-6 8-19 6-14 2-16-5z" fill="#fffdf5" stroke="#eadfc8"/><circle cx="25" cy="45" r="6" fill="#f6a51c"/><path d="M42 40q4 5 8 0t9 1l-1 7q-4-5-8 0t-9-1z" fill="#a8341f"/>',
+  mug: '<path d="M36 30h8q8 0 8 9t-10 10h-6" fill="none" stroke="#fff" stroke-width="5"/><path d="M6 24h32v28q0 8-8 8H14q-8 0-8-8z" fill="#fff"/><ellipse cx="22" cy="24" rx="16" ry="4" fill="#5b2f1a"/><path d="M15 16q-4-5 0-10M26 16q-4-5 0-10" stroke="#fff" stroke-width="2.5" fill="none" stroke-linecap="round"/>',
+  donut: '<path fill-rule="evenodd" d="M30 16a22 22 0 1 0 .1 0zM30 31a7 7 0 1 1-.1 0z" fill="#d98b3a"/><path fill-rule="evenodd" d="M30 18c13 0 20 9 19 19-4 5-6-1-9 3s-6 0-10 2-7-4-11-1-9 0-9-5c0-10 8-18 20-18zM30 31a7 7 0 1 1-.1 0z" fill="#f277a6"/><g stroke-width="2.5" stroke-linecap="round"><path d="M18 27l3-2M43 33l1 3" stroke="#fff"/><path d="M31 23l3 1M16 35l1 2" stroke="#f6b93b"/><path d="M40 25l2 2" stroke="#0f5a5e"/></g>',
+  cone: '<path d="M14 34h28L28 62z" fill="#d9933f"/><path d="M19 36l12 20M37 36L25 56" stroke="#a9661c" stroke-width="1.5"/><path d="M10 34q-3-9 7-10-2-8 7-9 0-7 7-11-1 6 3 10 7 3 4 10 11 2 8 10z" fill="#fffaf0" stroke="#e3cfa3"/>',
+  popcorn: '<g fill="#fff3c4" stroke="#e7bf55">' + [[12, 20], [22, 13], [33, 15], [42, 21], [27, 23]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="8"/>`).join('') + '</g><path d="M4 26h46l-6 34H10z" fill="#fff"/><path d="M4 26h9l3 34h-6zM22 26h10l-1 34h-8zM41 26h9l-6 34h-6z" fill="#d8402a"/>',
+  pasta: '<path d="M6 40q4-16 26-16t26 16z" fill="#f3cd6c"/><path d="M12 38q8-12 18-6t22 4M16 32q14-8 30 2" stroke="#d99a1c" stroke-width="2" fill="none"/><path d="M20 30q12-10 24 0-3 7-12 6t-12-6z" fill="#c1331f"/><path d="M2 40h60q-3 20-22 20H24Q5 60 2 40z" fill="#fff"/>',
+  cup: '<path d="M33 2l7-1-5 20h-4z" fill="#d8402a"/><path d="M8 18h36l-5 42H13z" fill="#0f7f84"/><rect x="5" y="14" width="42" height="6" rx="3" fill="#fff"/><path d="M11 34q15 8 31 0l-2 12q-13 6-27 0z" fill="#f6b93b"/>',
+};
+const SHOW = { breakfast: ['cakes', 'eggs', 'mug'], lunch: ['burger', 'fries', 'cup'], dinner: ['pizza', 'pasta', 'cup'], snack: ['cone', 'donut', 'popcorn'] };
+function drawFood() { $('#food').innerHTML = [0, 1].map(row => `<rect x="-400" y="${row ? 190 : 92}" width="1020" height="5" fill="#9aa4ab"/>` + SHOW[S.meal].map((a, i, all) => `<g transform="translate(${6 + i * 74},${row ? 117 : 19}) scale(1.18)">${ART[all[(i + row) % 3]]}</g>`).join('')).join(''); }
+
+// ---------- drawing ----------
+function draw() {
+  $('#tabs').innerHTML = F.MEALS.map(m => `<button data-m="${m}" aria-pressed="${m === S.meal}">${F.MEAL_NAMES[m]}</button>`).join('');
+  $('#dist').innerHTML = F.MILES.map(n => `<button class="chip" data-d="${n}" aria-pressed="${n === dist()}">${n} mi</button>`).join('');
+  $('#open').setAttribute('aria-pressed', S.open);
+  const here = S.at || S.sample;
+  $('#ask').hidden = !!here; $('#where').hidden = !here;
+  $('#spot').textContent = S.sample ? 'Sample town (not real places)' : S.at ? 'Near ' + (S.at.label || 'you') : '';
+  const m = menu();
+  const rows = m ? F.board(m.places) : F.STARTER[S.meal].map(id => ({ id, name: F.BY_ID[id].name }));
+  $('#items').innerHTML = rows.map(c => `<button data-c="${c.id}" class="${S.off.has(c.id) ? 'off' : ''}" aria-pressed="${!S.off.has(c.id)}">${esc(c.name)}${c.n ? ` <small>${c.n}</small>` : ''}</button>`).join('');
+  $('#tip').textContent = m && !m.places.length ? 'Nothing found here.' : 'Tap what you don’t want.';
+  $('#gm').hidden = !m || S.sample;
+  drawFood();
+}
+function idle() {
+  const m = menu();
+  if (S.busy) return;
+  $('#bell').disabled = false; $('#bellT').textContent = 'Ring for food';
+  if (!S.at && !S.sample) return say('WELCOME! WHERE ARE YOU HUNGRY?');
+  if (!m) return say('ONE MOMENT...');
+  if (!m.places.length) return say(S.open ? 'NOTHING OPEN. GO FARTHER?' : 'NOTHING HERE. GO FARTHER?');
+  say(`${m.places.length} PLACES READY. RING THE BELL!`);
+}
+
+// ---------- getting places ----------
+// A lookup costs one of the free monthly Google searches, so each menu is fetched once and kept while the page is open.
+async function load(more) {
+  closeReceipt();
+  if (S.sample || (!S.at) || (menu() && !more)) { draw(); return idle(); }
+  const k = key(), had = S.menus.get(k), job = ++S.job;
+  S.busy = true; $('#bell').disabled = true; draw(); say(more ? 'CHECKING THE BACK...' : 'CALLING THE KITCHEN...');
+  const body = { meal: S.meal, miles: dist(), open: S.open };
+  if (S.at.lat != null) { body.lat = S.at.lat; body.lng = S.at.lng; } else body.town = S.at.town;
+  if (more && had) body.page = had.next;
+  let r = null, problem = 'NO CONNECTION. TRY AGAIN?';
+  try {
+    const base = (window.GN && window.GN.endpoint) || '';
+    const res = base ? await fetch(base.replace(/\/$/, '') + '/food', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }) : null;
+    r = res ? await res.json() : { setup: true };
+  } catch (e) { r = null; }
+  if (job !== S.job) return;                       // a newer choice replaced this lookup
+  S.busy = false; $('#bell').disabled = false;
+  if (r && (r.setup || !r.food)) { S.sample = true; S.at = null; draw(); return say('SAMPLE MENU: GOOGLE ISN’T CONNECTED YET'); }
+  if (r && r.ok) {
+    S.at = { lat: r.center.lat, lng: r.center.lng, label: r.center.label || S.at.label };
+    S.menus.set(k, { places: F.tidy(r.places, r.center, dist(), more && had ? had.places : []), next: r.next });
+    draw(); return idle();
+  }
+  if (r && r.error) problem = r.error.toUpperCase();
+  if (S.at.lat == null) S.at = null;               // a town that wasn't found: ask again
+  draw(); say(problem);
+}
+let soon; const later = () => { clearTimeout(soon); closeReceipt(); S.job++; S.busy = false; draw(); idle(); soon = setTimeout(load, 500); };
+
+// ---------- ordering ----------
+async function order() {
+  if (S.busy) return;
+  if (!S.at && !S.sample) { say('FIRST, WHERE ARE YOU?'); $('#town').focus(); return; }
+  closeReceipt(); ding(1);
+  const b = $('#bell'); b.classList.remove('ring'); void b.offsetWidth; b.classList.add('ring');
+  if (!menu()) { await load(); if (!menu()) return; }
+  const m = menu(); if (!m.places.length) return idle();
+  const r = F.pick(m.places, S.off, S.seen);
+  if (!r) {
+    const allOff = m.places.every(p => S.off.has(p.cat));
+    if (allOff) return say('YOU CROSSED OFF EVERYTHING!');
+    if (m.next && !S.sample) { await load(true); const again = F.pick(menu().places, S.off, S.seen); return again ? serve(again) : say('THAT’S EVERYTHING WE FOUND'); }
+    S.seen.clear(); return say('THAT WAS EVERYTHING. RING TO START OVER');
+  }
+  serve(r);
+}
+async function serve(r) {
+  const job = ++S.job; S.busy = true; $('#bell').disabled = true; say('COOKING...');
+  const btns = [...document.querySelectorAll('#items button:not(.off)')];
+  const end = btns.find(b => b.dataset.c === r.cat);
+  if (!reduce && btns.length > 1) for (let i = 0; i < 14; i++) {
+    const b = btns[Math.floor(Math.random() * btns.length)]; b.classList.add('lit'); tick();
+    await wait(50 + i * 9); b.classList.remove('lit'); if (job !== S.job) return;
+  }
+  if (end) { end.classList.add('lit'); end.scrollIntoView({ block: 'nearest' }); }
+  await wait(reduce ? 0 : 320); if (job !== S.job) return;
+  S.busy = false; $('#bell').disabled = false; S.seen.add(r.place.id); S.order++;
+  $('#reg').classList.add('open'); ding(2); say('ORDER UP! ' + F.BY_ID[r.cat].name.toUpperCase());
+  const p = r.place, far = p.mi == null ? '' : p.mi < 0.1 ? 'Right here' : p.mi.toFixed(1) + ' miles away';
+  $('#out').innerHTML = `<div class="rcpt" role="region" aria-label="Your order"><div class="paper">
+    <div class="hd"><span>ORDER #${String(S.order).padStart(3, '0')}</span><span>${F.MEAL_NAMES[S.meal].toUpperCase()}</span></div>
+    <h2 tabindex="-1">${esc(p.name)}</h2><p>${esc([p.addr, far].filter(Boolean).join(' · '))}</p><p>Maybe ${esc(r.dish)}?</p>
+    <div class="acts">${p.sample ? '<span class="go">Sample: no directions</span>' : `<a class="go" href="${esc(F.directions(p))}" target="_blank" rel="noopener">Get directions</a>`}<button class="back" id="again">Send it back</button><button class="keep" id="keep">Done</button></div>
+    <div class="ft"><span>Dish is our guess</span>${p.sample ? '' : '<span class="gm" translate="no">Google Maps</span>'}</div></div></div>`;
+  $('#out h2').focus({ preventScroll: true });
+}
+function closeReceipt() { $('#out').innerHTML = ''; $('#reg').classList.remove('open'); document.querySelectorAll('.lit').forEach(b => b.classList.remove('lit')); }
+
+// ---------- sound ----------
+let ac, mute = false; try { mute = localStorage.getItem('foodcourt.mute') === '1'; } catch (e) {}
+function tone(f, at, len, vol) { if (mute) return; try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume(); const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + at; o.frequency.value = f; g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0001, t + len); o.connect(g).connect(ac.destination); o.start(t); o.stop(t + len); } catch (e) {} }
+const ding = n => { for (let i = 0; i < n; i++) { tone(2090, i * .13, .9, .14); tone(4200, i * .13, .5, .05); } };
+const tick = () => tone(900, 0, .03, .04);
+function drawSnd() { $('#snd').textContent = mute ? '🔇' : '🔊'; $('#snd').setAttribute('aria-label', mute ? 'Turn sound on' : 'Turn sound off'); }
+$('#snd').onclick = () => { mute = !mute; try { localStorage.setItem('foodcourt.mute', mute ? '1' : '0'); } catch (e) {} drawSnd(); };
+
+// ---------- buttons ----------
+$('#tabs').onclick = e => { const b = e.target.closest('[data-m]'); if (!b || b.dataset.m === S.meal) return; S.meal = b.dataset.m; S.off.clear(); S.seen.clear(); later(); };
+$('#dist').onclick = e => { const b = e.target.closest('[data-d]'); if (!b) return; S.miles = +b.dataset.d; later(); };
+$('#open').onclick = () => { S.open = !S.open; later(); };
+$('#items').onclick = e => { const b = e.target.closest('[data-c]'); if (!b || S.busy) return; const c = b.dataset.c; S.off.has(c) ? S.off.delete(c) : S.off.add(c); closeReceipt(); draw(); idle(); };
+$('#bell').onclick = order;
+$('#out').onclick = e => { if (e.target.id === 'again') order(); if (e.target.id === 'keep') { closeReceipt(); say('ENJOY! COME BACK HUNGRY'); $('#bell').focus({ preventScroll: true }); } };
+function go(at) { S.at = at; S.sample = false; S.menus.clear(); S.seen.clear(); load(); }
+$('#ask').onsubmit = e => { e.preventDefault(); const t = $('#town').value.trim(); if (t.length < 2) return say('TYPE A TOWN OR ZIP'); $('#town').blur(); go({ town: t, label: t }); };
+$('#change').onclick = () => { S.job++; S.busy = false; S.at = null; S.sample = false; S.menus.clear(); closeReceipt(); draw(); idle(); $('#town').focus(); };
+$('#geo').onclick = () => {
+  if (!navigator.geolocation) return say('NO GPS HERE. TYPE A TOWN OR ZIP');
+  say('LOOKING FOR YOU...');
+  navigator.geolocation.getCurrentPosition(p => go({ lat: p.coords.latitude, lng: p.coords.longitude, label: 'you' }),
+    e => say(e.code === 1 ? 'LOCATION IS OFF. TYPE A TOWN OR ZIP' : 'COULDN’T FIND YOU. TYPE A TOWN OR ZIP'), { timeout: 12000, maximumAge: 300000 });
+};
+$('#keys').innerHTML = '<i></i>'.repeat(18);
+drawSnd(); draw(); idle();
+window.__fc = S; // test helper
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
+</script>
+</body>
+</html>

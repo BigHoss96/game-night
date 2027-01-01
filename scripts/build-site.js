@@ -132,7 +132,7 @@ for (const g of GAMES) {
 fs.mkdirSync(path.join(out, 'doomlings-beta'), { recursive: true });
 fs.writeFileSync(path.join(out, 'doomlings-beta', 'index.html'), '<!DOCTYPE html><meta charset="utf-8"><meta name="robots" content="noindex"><title>Doomlings</title><meta http-equiv="refresh" content="0;url=../doomlings/index.html"><script>location.replace("../doomlings/index.html"+location.search+location.hash)</script><a href="../doomlings/index.html">Doomlings has moved — tap here</a>\n');
 // home page and testing area get the report sheet too
-for (const page of ['index.html', 'classic.html', 'testing.html', 'issues.html', 'arcade.html']) {
+for (const page of ['index.html', 'classic.html', 'testing.html', 'issues.html', 'arcade.html', 'foodcourt.html']) {
   const f = path.join(out, page);
   fs.writeFileSync(f, fs.readFileSync(f, 'utf8').replace(/<\/title>/i, m => m + '\n' + reportTags('site', '')));
 }

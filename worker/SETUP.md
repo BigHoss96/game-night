@@ -32,6 +32,18 @@ The ⚑ Report a bug buttons appear once the site republishes.
 The home page's "Want a game?" note files a `game-request` issue (also labeled `enhancement`)
 through this same worker. Requests count toward the same hourly cap.
 
+## Food court (Google Places)
+The food court page asks this same worker (`POST /food`) for places to eat. Until the key is added it shows a sample menu.
+1. console.cloud.google.com → make a project → turn on billing → **APIs & Services → Library → Places API (New) → Enable**.
+2. **Set the cap before using the key:** open Places API (New) → **Quotas**, find the **SearchTextRequest per day** limit and set it to `150`.
+   That keeps a month under Google's 5,000 free "Text Search Pro" lookups. Anything else on the same billing account shares them.
+3. **APIs & Services → Credentials → Create credentials → API key.** Restrict it to **Places API (New)** only.
+4. Paste the newest `worker/bug-report-worker.js` into the worker (see "Updating the worker" below).
+5. Worker → Settings → Variables and Secrets → add a **Secret** named `GOOGLE_PLACES_KEY`, then **Deploy**.
+   Opening the worker's address should show `"food":true`.
+
+A search near you is one lookup. A typed town is two (find the town, then the food). Each meal, distance or "open now" change is one more.
+
 ## Updating the worker
 The worker doesn't update itself when you push. After `worker/bug-report-worker.js` changes:
 Cloudflare → your worker → **Edit code** → delete everything → paste the new file → **Deploy**.
