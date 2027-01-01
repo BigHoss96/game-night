@@ -15,11 +15,24 @@ assert.strictEqual(F.catOf(p('a', 'restaurant', 0, ['restaurant', 'thai_restaura
 assert.strictEqual(F.catOf(p('a', 'restaurant', 0, ['food'])), 'other');
 assert.strictEqual(F.catOf({ id: 'x', name: 'x' }), 'other');
 
+// real cases from Bloomington: dessert on the menu doesn't make a brewpub an ice cream shop, and a market isn't lunch
+assert.strictEqual(F.catOf(p('bjs', 'restaurant', 0, ['dessert_restaurant', 'american_restaurant']), 'lunch'), 'american');
+assert.strictEqual(F.catOf(p('bjs', 'restaurant', 0, ['dessert_restaurant']), 'dinner'), 'other');
+assert.strictEqual(F.catOf(p('bodega', 'market', 0, ['ice_cream_shop']), 'breakfast'), null);
+assert.strictEqual(F.catOf(p('cones', 'ice_cream_shop'), 'dinner'), null);
+assert.strictEqual(F.catOf(p('dunkin', 'coffee_shop'), 'breakfast'), 'coffee');
+// snacks: treat shops only
+assert.strictEqual(F.catOf(p('cones', 'ice_cream_shop'), 'snack'), 'icecream');
+assert.strictEqual(F.catOf(p('bjs', 'restaurant', 0, ['dessert_restaurant']), 'snack'), null);
+assert.strictEqual(F.catOf(p('steak', 'steak_house', 0, ['bakery']), 'snack'), null);
+assert.strictEqual(F.catOf(p('grocer', 'grocery_store', 0, ['bakery']), 'snack'), null);
+assert.strictEqual(F.catOf(p('pretzels', 'store', 0, ['bakery']), 'snack'), 'bakery');
+
 // distance: a degree of latitude is about 69 miles; far places and repeats are dropped
 assert(Math.abs(F.miles(here, { lat: here.lat + 1, lng: here.lng }) - 69.1) < 0.2);
-const t = F.tidy([p('near', 'cafe', 0.01), p('far', 'cafe', 0.2), p('near', 'cafe', 0.01), { id: 'noname' }], here, 5);
+const t = F.tidy([p('near', 'cafe', 0.01), p('far', 'cafe', 0.2), p('near', 'cafe', 0.01), { id: 'noname' }], here, 5, [], 'lunch');
 assert.deepStrictEqual(t.map(x => x.id), ['near']);
-assert.strictEqual(F.tidy([p('near', 'cafe', 0.01), p('two', 'deli')], here, 5, t).length, 2, 'more places add on without repeats');
+assert.strictEqual(F.tidy([p('near', 'cafe', 0.01), p('two', 'deli')], here, 5, t, 'lunch').length, 2, 'more places add on without repeats');
 
 // picks: no repeats, crossed-off kinds never come up, null when nothing is left
 const town = F.tidy([...Array(9)].map((_, i) => p('pz' + i, 'pizza_restaurant')).concat([p('taco', 'taco_restaurant')]), here, 5);

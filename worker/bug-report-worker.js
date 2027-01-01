@@ -118,7 +118,8 @@ export default {
 const FOOD_FIELDS = ['id', 'displayName', 'primaryType', 'types', 'location', 'shortFormattedAddress', 'googleMapsUri', 'businessStatus'].map(f => 'places.' + f).join(',') + ',nextPageToken';
 const FOOD_QUERY = {
   breakfast: 'breakfast restaurants', lunch: 'lunch restaurants', dinner: 'dinner restaurants',
-  snack: 'ice cream, donut, bakery, candy, smoothie and convenience store snacks',
+  // one search can't mix these (Google finds almost nothing), so a snack run is four lookups
+  snack: ['dessert shop', 'bakery', 'smoothies', 'convenience store'],
 };
 const FOOD_MILES = [2, 5, 10, 25];
 const FOOD_LIMIT = 30; // lookups per visitor per window, best effort. The real cap is the daily quota set in Google Cloud.
@@ -162,16 +163,26 @@ async function food(req, env, reply0) {
     const dLat = mi / 69, dLng = Math.min(20, mi / (69 * Math.max(0.05, Math.cos(center.lat * Math.PI / 180))));
     const wrap = x => (x > 180 ? x - 360 : x < -180 ? x + 360 : x);
     const body = {
-      textQuery: query, pageSize: 20, openNow: b.open !== false,
+      pageSize: 20, openNow: b.open !== false,
       locationRestriction: { rectangle: { low: { latitude: center.lat - dLat, longitude: wrap(center.lng - dLng) }, high: { latitude: center.lat + dLat, longitude: wrap(center.lng + dLng) } } },
     };
     if (typeof b.page === 'string' && b.page) body.pageToken = b.page;
-    const j = await google(body, FOOD_FIELDS);
-    const places = (j.places || []).filter(p => p.id && p.displayName && (!p.businessStatus || p.businessStatus === 'OPERATIONAL')).map(p => ({
+    let found, next = '';
+    if (Array.isArray(query)) {
+      delete body.pageToken;
+      const all = await Promise.allSettled(query.map(textQuery => google({ textQuery, ...body }, FOOD_FIELDS)));
+      const good = all.filter(a => a.status === 'fulfilled').map(a => a.value);
+      if (!good.length) throw all[0].reason;
+      found = good.flatMap(g => g.places || []);
+    } else {
+      const j = await google({ textQuery: query, ...body }, FOOD_FIELDS);
+      found = j.places || []; next = j.nextPageToken || '';
+    }
+    const places = found.filter(p => p.id && p.displayName && (!p.businessStatus || p.businessStatus === 'OPERATIONAL')).map(p => ({
       id: p.id, name: p.displayName.text, type: p.primaryType || '', types: p.types || [], addr: p.shortFormattedAddress || '',
       lat: p.location && p.location.latitude, lng: p.location && p.location.longitude, url: p.googleMapsUri || '',
     }));
-    return reply({ ok: true, center, places, next: j.nextPageToken || '' });
+    return reply({ ok: true, center, places, next });
   } catch (e) {
     if (e === 429) return reply({ error: 'The food court is closed for today (daily limit reached). Try again tomorrow' }, 429);
     return reply({ error: 'Google didn\u2019t answer. Try again in a minute', google: typeof e === 'number' ? e : 0 }, 502);

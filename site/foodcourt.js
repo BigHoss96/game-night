@@ -46,10 +46,24 @@
     snack: ['icecream', 'donuts', 'bakery', 'juice', 'candy', 'gas'],
   };
 
-  function catOf(p) {
-    const types = [p.type].concat(p.types || []).filter(Boolean);
-    const main = CATS.find(c => c.ids.includes(p.type));
-    return (main || CATS.find(c => types.some(t => c.ids.includes(t))) || OTHER).id;
+  // Which board entry a place belongs to for this meal, or null if it doesn't belong on that menu.
+  // Google's main type decides. The extra types are only a fallback, and for meals they can't make a place a
+  // treat shop: a brewpub that also serves dessert is not "Ice cream".
+  const TREATS = ['icecream', 'donuts', 'bakery', 'candy', 'juice', 'coffee', 'gas'];
+  const MEAL_TREATS = { breakfast: ['donuts', 'bakery', 'juice', 'coffee'], lunch: ['bakery', 'coffee'], dinner: [] };
+  function catOf(p, meal) {
+    const has = (c, t) => c.ids.includes(t), extra = p.types || [];
+    const main = CATS.find(c => has(c, p.type));
+    if (meal === 'snack') {
+      if (main) return TREATS.includes(main.id) ? main.id : null;
+      if (/restaurant|bar$|pub$|grill|grocery|supermarket/.test(p.type || '')) return null;
+      const t = CATS.find(c => TREATS.includes(c.id) && extra.some(x => has(c, x)));
+      return t ? t.id : null;
+    }
+    if (main) return !TREATS.includes(main.id) || (MEAL_TREATS[meal] || []).includes(main.id) ? main.id : null;
+    if (/store|market|shop/.test(p.type || '')) return null;
+    const c = CATS.find(k => !TREATS.includes(k.id) && extra.some(x => has(k, x)));
+    return (c || OTHER).id;
   }
   // miles between two {lat,lng} points
   function miles(a, b) {
@@ -58,13 +72,15 @@
     return 3958.8 * 2 * Math.asin(Math.min(1, Math.sqrt(h)));
   }
   // Google searches a square; trim it to the circle, drop repeats, tag each place with its board entry
-  function tidy(list, center, maxMiles, already) {
+  function tidy(list, center, maxMiles, already, meal) {
     const out = (already || []).slice(), ids = new Set(out.map(p => p.id));
     for (const p of list || []) {
       if (!p || !p.id || !p.name || ids.has(p.id)) continue;
       const mi = center && p.lat != null ? miles(center, p) : null;
       if (mi != null && mi > maxMiles) continue;
-      ids.add(p.id); out.push({ ...p, mi, cat: catOf(p) });
+      const cat = catOf(p, meal);
+      if (!cat) continue;
+      ids.add(p.id); out.push({ ...p, mi, cat });
     }
     return out;
   }

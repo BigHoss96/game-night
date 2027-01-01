@@ -42,7 +42,7 @@ The food court page asks this same worker (`POST /food`) for places to eat. Unti
 5. Worker → Settings → Variables and Secrets → add a **Secret** named `GOOGLE_PLACES_KEY`, then **Deploy**.
    Opening the worker's address should show `"food":true`.
 
-A search near you is one lookup. A typed town is two (find the town, then the food). Each meal, distance or "open now" change is one more.
+A search near you is one lookup. A typed town is two (find the town, then the food). Snacks are four (dessert, bakery, smoothies, convenience store). Each meal, distance or "open now" change is one more.
 
 ## Updating the worker
 **Automatic (no pasting):** `.github/workflows/worker.yml` deploys the worker whenever its code changes on `main`.

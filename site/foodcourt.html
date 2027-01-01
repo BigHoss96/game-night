@@ -195,7 +195,7 @@ async function load(more) {
   if (r && (r.setup || !r.food)) { S.sample = true; S.at = null; draw(); return say('SAMPLE MENU: GOOGLE ISN’T CONNECTED YET'); }
   if (r && r.ok) {
     S.at = { lat: r.center.lat, lng: r.center.lng, label: r.center.label || S.at.label };
-    S.menus.set(k, { places: F.tidy(r.places, r.center, dist(), more && had ? had.places : []), next: r.next });
+    S.menus.set(k, { places: F.tidy(r.places, r.center, dist(), more && had ? had.places : [], S.meal), next: r.next });
     draw(); return idle();
   }
   if (r && r.error) problem = r.error.toUpperCase();

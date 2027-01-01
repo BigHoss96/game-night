@@ -32,8 +32,15 @@ const { pageToken, ...rest } = calls[0].body; assert.strictEqual(pageToken, 'n1'
 // a typed town: find it, then search around it
 calls = []; answer = x => x.body.textQuery === '47401' ? { places: [{ location: { latitude: 39, longitude: -86 }, formattedAddress: 'Bloomington, IN 47401' }] } : { places: [place('z')] };
 r = await post({ meal: 'snack', town: ' 47401 ', miles: 5, open: false });
-assert.strictEqual(calls.length, 2); assert.strictEqual(r.j.center.label, 'Bloomington, IN 47401'); assert.strictEqual(calls[1].body.openNow, false);
+assert.strictEqual(calls.length, 5, "town + four snack searches"); assert.strictEqual(r.j.center.label, 'Bloomington, IN 47401'); assert.strictEqual(calls[1].body.openNow, false);
 answer = () => ({}); r = await post({ meal: 'lunch', town: 'zzqq' }); assert.strictEqual(r.s, 404);
+
+// snacks: one search failing doesn't lose the others; all failing is an error
+const real = globalThis.fetch; globalThis.fetch = async (u, o) => JSON.parse(o.body).textQuery === 'bakery' ? new Response('{}', { status: 500 }) : real(u, o);
+answer = c => ({ places: [place(c.body.textQuery)] }); r = await post({ ...here, meal: 'snack' });
+assert.strictEqual(r.s, 200); assert.strictEqual(r.j.places.length, 3); assert.strictEqual(r.j.next, '');
+globalThis.fetch = async () => new Response('{}', { status: 429 }); r = await post({ ...here, meal: 'snack' }); assert.strictEqual(r.s, 429);
+globalThis.fetch = real;
 
 // bad input never reaches Google
 calls = [];
