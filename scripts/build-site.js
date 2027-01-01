@@ -38,6 +38,11 @@ const SAVE_KEYS = {
   kingoftokyo: ['kingoftokyo.save.v1', 'kingoftokyo.prefs.v1'],
   pinball: ['pinball.save.v1', 'pinball.prefs.v1', 'pinball.best.v1'],
   rockdrift: ['rockdrift.prefs.v1', 'rockdrift.best.v1'],
+  starswarm: ['starswarm.prefs.v1', 'starswarm.best.v1'],
+  hedgehog: ['hedgehog.prefs.v1', 'hedgehog.best.v1'],
+  rollball: ['rollball.prefs.v1', 'rollball.best.v1', 'gn.tickets.v1'],
+  gopher: ['gopher.prefs.v1', 'gopher.best.v1', 'gn.tickets.v1'],
+  canslam: ['canslam.prefs.v1', 'canslam.best.v1', 'gn.tickets.v1'],
   site: [],
 };
 const reportTags = (game, prefix) =>
@@ -71,6 +76,11 @@ const GAMES = [
   { id: 'kingoftokyo', name: "King of Tokyo", testing: true, color: '#15122b', bg: '#15122b', build: () => read('games/kingoftokyo/src.html').replace('/*TABLEKIT*/', () => read('shared/tablekit.js')).replace('/*ENGINE*/', () => read('games/kingoftokyo/engine.js')) },
   { id: 'pinball', name: 'Pinball', testing: true, color: '#0a0c12', bg: '#0a0c12', build: () => read('games/pinball/src.html').replace('/*TABLEKIT*/', () => read('shared/tablekit.js')).replace('/*ENGINE*/', () => read('games/pinball/engine.js')) },
   { id: 'rockdrift', name: 'Rock Drift', testing: true, color: '#04060a', bg: '#04060a', build: () => read('games/rockdrift/src.html').replace('/*TABLEKIT*/', () => read('shared/tablekit.js')).replace('/*ENGINE*/', () => read('games/rockdrift/engine.js')) },
+  { id: 'starswarm', name: 'Star Swarm', testing: true, color: '#05040c', bg: '#05040c', build: () => read('games/starswarm/src.html').replace('/*TABLEKIT*/', () => read('shared/tablekit.js')).replace('/*ARCADEKIT*/', () => read('shared/arcadekit.js')).replace('/*ENGINE*/', () => read('games/starswarm/engine.js')) },
+  { id: 'hedgehog', name: 'Hedge Hog', testing: true, color: '#0f0a06', bg: '#0f0a06', build: () => read('games/hedgehog/src.html').replace('/*TABLEKIT*/', () => read('shared/tablekit.js')).replace('/*ARCADEKIT*/', () => read('shared/arcadekit.js')).replace('/*ENGINE*/', () => read('games/hedgehog/engine.js')) },
+  { id: 'rollball', name: 'Roll Ball', testing: true, color: '#1a0f0a', bg: '#1a0f0a', build: () => read('games/rollball/src.html').replace('/*TABLEKIT*/', () => read('shared/tablekit.js')).replace('/*ARCADEKIT*/', () => read('shared/arcadekit.js')).replace('/*ENGINE*/', () => read('games/rollball/engine.js')) },
+  { id: 'gopher', name: 'Gopher Bop', testing: true, color: '#14200d', bg: '#14200d', build: () => read('games/gopher/src.html').replace('/*TABLEKIT*/', () => read('shared/tablekit.js')).replace('/*ARCADEKIT*/', () => read('shared/arcadekit.js')).replace('/*ENGINE*/', () => read('games/gopher/engine.js')) },
+  { id: 'canslam', name: 'Can Slam', testing: true, color: '#1a0b0b', bg: '#1a0b0b', build: () => read('games/canslam/src.html').replace('/*TABLEKIT*/', () => read('shared/tablekit.js')).replace('/*ARCADEKIT*/', () => read('shared/arcadekit.js')).replace('/*ENGINE*/', () => read('games/canslam/engine.js')) },
   { id: 'paydirt', name: 'Paydirt', color: '#1f3d24', bg: '#1f3d24', build: () => read('games/paydirt/src.html').replace('/*TEAMS*/', () => read('games/paydirt/teams.js')).replace('/*ENGINE*/', () => read('games/paydirt/engine.js')) },
 ];
 const GAME_NAMES = Object.fromEntries(GAMES.map(g => [g.id, g.name]).concat([['site', 'Home page']]));

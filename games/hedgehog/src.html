@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#0f0a06">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800;900&family=Audiowide&display=swap" rel="stylesheet">
+<title>Hedge Hog</title>
+<style>
+:root{--bg:#0f0a06;--stage:#140d07;--glow:#8ee06a;--hot:#ffb347;--logo:#f4ffe8;--ink:#f6f0e4;
+  --tk-bg:#0f0a06;--tk-panel:#f4f1ea;--tk-ink:#15171d;--tk-mute:#666b77;--tk-line:#ddd8cc;--tk-accent:#8ee06a;--tk-accent-ink:#0d1a06}
+.lv{display:flex;gap:3px}.lv i{width:14px;height:11px;display:block;border-radius:8px 8px 4px 4px;background:#b08355;box-shadow:inset 0 -3px 0 #e9d3b0}
+.lvl{font-size:12px;opacity:.75}
+.swipe{text-align:center;font-size:13px;opacity:.6;padding:0 0 8px}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+/*TABLEKIT*/
+</script>
+<script>
+/*ARCADEKIT*/
+</script>
+<script>
+/*ENGINE*/
+</script>
+<script>
+'use strict';
+const BEST = 'hedgehog.best.v1', PREFS = 'hedgehog.prefs.v1', T = 24;
+let prefs = Object.assign({ sound: true, ini: '' }, AK.store.get(PREFS, {}));
+const S = AK.screen({ W: HH.COLS * T, H: HH.ROWS * T + 8, below: '<div class="swipe" id="hint">Swipe to steer · arrow keys work too</div>' });
+const cx = S.cx;
+const SND = AK.sound(() => prefs.sound);
+let munch = 0;
+const sfx = {
+  berry: () => { munch = 1 - munch; SND.tone(munch ? 520 : 390, 0.05, 'triangle', 0.06); },
+  acorn: () => SND.tune([392, 523, 659, 784], 'square', 0.06, 0.06),
+  fox: () => SND.tone(300, 0.35, 'square', 0.07, 1500),
+  die: () => SND.tune([659, 587, 523, 466, 392, 330, 262], 'triangle', 0.08, 0.13),
+  fruit: () => SND.tune([784, 1047, 1319], 'square', 0.06, 0.06),
+  start: () => SND.tune([523, 659, 784, 659, 523, 659, 784, 1047], 'square', 0.06, 0.12),
+  clear: () => SND.tune([784, 988, 1175, 1568], 'triangle', 0.07, 0.1),
+  extra: () => SND.tune([880, 1175, 1568], 'square', 0.07, 0.08),
+};
+
+let G = null, demo = null, mode = 'attract', paused = false, startedAt = 0, last = 0, hedges = null;
+const pops = [];
+
+// ---------- hedge layer: drawn once — leafy rounded bushes where the maze walls are ----------
+function buildHedges() {
+  const c = document.createElement('canvas'), k = S.scale * S.dpr;
+  c.width = Math.ceil(HH.COLS * T * k); c.height = Math.ceil(HH.ROWS * T * k);
+  const h = c.getContext('2d'); h.setTransform(k, 0, 0, k, 0, 0);
+  const wall = (cc, r) => HH.MAZE[r] && HH.MAZE[r][cc] === '#';
+  const rnd = (a, b) => { const x = Math.sin(a * 127.1 + b * 311.7) * 43758.5; return x - Math.floor(x); };
+  // soil path
+  h.fillStyle = '#1d130a'; h.fillRect(0, 0, HH.COLS * T, HH.ROWS * T);
+  for (let i = 0; i < 260; i++) { h.fillStyle = `rgba(90,60,30,${0.15 + rnd(i, 1) * 0.2})`; h.fillRect(rnd(i, 2) * HH.COLS * T, rnd(i, 3) * HH.ROWS * T, 2, 2); }
+  // bushes: blobs joined to their wall neighbours
+  const pass = (col, inset) => {
+    h.fillStyle = col;
+    for (let r = 0; r < HH.ROWS; r++) for (let cc = 0; cc < HH.COLS; cc++) {
+      if (!wall(cc, r)) continue;
+      const x = cc * T + T / 2, y = r * T + T / 2, rr = T / 2 - inset;
+      h.beginPath(); h.arc(x, y, rr, 0, 7); h.fill();
+      if (wall(cc + 1, r)) h.fillRect(x, y - rr, T, rr * 2);
+      if (wall(cc, r + 1)) h.fillRect(x - rr, y, rr * 2, T);
+      if (wall(cc + 1, r) && wall(cc, r + 1) && wall(cc + 1, r + 1)) h.fillRect(x, y, T, T);   // fill solid blocks
+    }
+  };
+  pass('#173d18', 1); pass('#2c6a2a', 3); pass('#3b8337', 6);
+  // leaves
+  for (let r = 0; r < HH.ROWS; r++) for (let cc = 0; cc < HH.COLS; cc++) {
+    if (!wall(cc, r)) continue;
+    for (let i = 0; i < 4; i++) { const x = cc * T + 4 + rnd(cc * 7 + i, r) * (T - 8), y = r * T + 4 + rnd(r * 5 + i, cc) * (T - 8); h.fillStyle = rnd(i, cc + r) > 0.5 ? 'rgba(150,220,110,.45)' : 'rgba(20,60,20,.5)'; h.beginPath(); h.ellipse(x, y, 2.4, 1.5, rnd(cc, i) * 3, 0, 7); h.fill(); }
+  }
+  // the den gate
+  h.fillStyle = '#c98b4a'; h.fillRect(9 * T + 2, 8 * T + T / 2 - 2, T - 4, 4); h.fillStyle = '#7a4d22'; h.fillRect(9 * T + 2, 8 * T + T / 2 + 2, T - 4, 1.5);
+  hedges = c;
+}
+addEventListener('resize', () => setTimeout(buildHedges, 0));
+
+// ---------- actors ----------
+const FOXCOL = { rusty: '#e0582a', amber: '#f0a030', frost: '#cfe8f7', smoke: '#8d8190' };
+function drawHog(h, t, dying) {
+  const x = h.x * T, y = h.y * T, ang = { L: Math.PI, R: 0, U: -Math.PI / 2, D: Math.PI / 2 }[h.dir || 'L'];
+  cx.save(); cx.translate(x, y + 4);
+  if (dying) { cx.rotate(dying * 8); cx.scale(1 - dying * 0.8, 1 - dying * 0.8); }
+  const flip = Math.cos(ang) < -0.1 ? -1 : 1;
+  cx.rotate(Math.abs(Math.cos(ang)) > 0.5 ? 0 : ang * flip);
+  cx.scale(flip, 1);
+  // spines
+  cx.fillStyle = '#5a3c22';
+  cx.beginPath(); for (let i = 0; i <= 9; i++) { const a = Math.PI * 0.95 + i / 9 * Math.PI * 1.0, r = i % 2 ? 11.5 : 8; cx.lineTo(-2 + Math.cos(a) * r, Math.sin(a) * r * 0.95); } cx.lineTo(4, 3); cx.closePath(); cx.fill();
+  // body + face
+  cx.fillStyle = '#b08355'; cx.beginPath(); cx.ellipse(-1, 1, 8, 6.5, 0, 0, 7); cx.fill();
+  cx.fillStyle = '#e9d3b0'; cx.beginPath(); cx.ellipse(5, 2, 6, 4.5, 0, 0, 7); cx.fill();
+  const nib = Math.floor(t * 10) % 2;
+  cx.fillStyle = '#2a1a10'; cx.beginPath(); cx.arc(11 + nib * 0.6, 1.5, 1.8, 0, 7); cx.fill();
+  cx.beginPath(); cx.arc(5, -0.5, 1.3, 0, 7); cx.fill();
+  cx.restore();
+}
+function drawFox(f, t, g) {
+  const x = f.x * T, y = f.y * T;
+  if (f.state === 'eyes') { for (const s of [-3.5, 3.5]) { cx.fillStyle = '#fff'; cx.beginPath(); cx.ellipse(x + s, y, 3, 3.6, 0, 0, 7); cx.fill(); cx.fillStyle = '#1a3aff'; cx.beginPath(); cx.arc(x + s + (f.dir === 'L' ? -1 : f.dir === 'R' ? 1 : 0), y + (f.dir === 'U' ? -1 : f.dir === 'D' ? 1 : 0), 1.5, 0, 7); cx.fill(); } return; }
+  const scared = g.fright > 0 && !f.eatenThisFright && f.state === 'active';
+  let col = FOXCOL[f.id];
+  if (scared) col = g.fright < 1.8 && Math.floor(t * 6) % 2 ? '#f2f2ff' : '#5a6fd8';
+  const face = f.dir === 'L' ? -1 : 1, wob = scared ? Math.sin(t * 30) * 0.8 : 0;
+  cx.save(); cx.translate(x + wob, y + 2);
+  // tail
+  const sw = Math.sin(t * 8 + f.i) * 3;
+  cx.fillStyle = col; cx.beginPath(); cx.moveTo(-face * 4, 3); cx.quadraticCurveTo(-face * 14, 2 + sw, -face * 12, -5 + sw); cx.quadraticCurveTo(-face * 8, 0, -face * 2, 5); cx.fill();
+  if (!scared) { cx.fillStyle = '#fff'; cx.beginPath(); cx.arc(-face * 12, -4 + sw, 2.2, 0, 7); cx.fill(); }
+  // body and head
+  cx.fillStyle = col; cx.beginPath(); cx.ellipse(0, 3, 7, 5.5, 0, 0, 7); cx.fill();
+  cx.beginPath(); cx.moveTo(face * 1, -1); cx.lineTo(face * 3, -11); cx.lineTo(face * 6, -4); cx.lineTo(face * 9, -11); cx.lineTo(face * 11, -1); cx.lineTo(face * 14, 1); cx.lineTo(face * 6, 5); cx.closePath(); cx.fill();
+  cx.fillStyle = scared ? '#fff' : '#fff3e6'; cx.beginPath(); cx.moveTo(face * 6, 1); cx.lineTo(face * 14, 1); cx.lineTo(face * 7, 5); cx.closePath(); cx.fill();
+  cx.fillStyle = '#1a120c'; cx.beginPath(); cx.arc(face * 14, 1, 1.4, 0, 7); cx.fill();
+  cx.beginPath(); cx.arc(face * 8, -3, 1.3, 0, 7); cx.fill();
+  cx.restore();
+}
+function drawFruit(id, x, y) {
+  cx.save(); cx.translate(x, y);
+  if (id === 'clover') { cx.fillStyle = '#4fc24a'; for (let i = 0; i < 3; i++) { const a = -Math.PI / 2 + i * 2.094; cx.beginPath(); cx.arc(Math.cos(a) * 4.5, Math.sin(a) * 4.5, 4.2, 0, 7); cx.fill(); } cx.strokeStyle = '#2a7a28'; cx.lineWidth = 2; cx.beginPath(); cx.moveTo(0, 2); cx.lineTo(3, 10); cx.stroke(); }
+  else if (id === 'mushroom') { cx.fillStyle = '#f0e6d2'; cx.fillRect(-3, 0, 6, 8); cx.fillStyle = '#d8322a'; cx.beginPath(); cx.arc(0, 1, 9, Math.PI, 0); cx.fill(); cx.fillStyle = '#fff'; [[-4, -3], [3, -5], [5, -1]].forEach(([a, b]) => { cx.beginPath(); cx.arc(a, b, 1.6, 0, 7); cx.fill(); }); }
+  else if (id === 'carrot') { cx.fillStyle = '#f08a24'; cx.beginPath(); cx.moveTo(-5, -4); cx.lineTo(5, -4); cx.lineTo(0, 10); cx.closePath(); cx.fill(); cx.fillStyle = '#4fc24a'; cx.fillRect(-3, -10, 2, 6); cx.fillRect(1, -10, 2, 6); }
+  else if (id === 'honey') { cx.fillStyle = '#f2b51c'; cx.beginPath(); for (let i = 0; i < 6; i++) { const a = i / 6 * 6.283; cx.lineTo(Math.cos(a) * 9, Math.sin(a) * 9); } cx.fill(); cx.strokeStyle = '#a36d08'; cx.lineWidth = 1.5; cx.stroke(); }
+  else if (id === 'pumpkin') { cx.fillStyle = '#f07a1a'; cx.beginPath(); cx.ellipse(-3, 1, 5, 7, 0, 0, 7); cx.ellipse(3, 1, 5, 7, 0, 0, 7); cx.fill(); cx.fillStyle = '#3a7a28'; cx.fillRect(-1, -9, 2.5, 4); }
+  else { cx.fillStyle = '#8a5a2a'; cx.beginPath(); cx.ellipse(0, 1, 6, 9, 0, 0, 7); cx.fill(); cx.strokeStyle = '#5a3616'; cx.lineWidth = 1.2; for (let i = -6; i < 8; i += 3.5) { cx.beginPath(); cx.moveTo(-6, i); cx.lineTo(6, i + 2); cx.stroke(); } }
+  cx.restore();
+}
+function render(g, t, dt) {
+  S.begin();
+  if (!hedges) buildHedges();
+  // flash the hedges white when a level is cleared
+  const flash = g.phase === 'clear' && Math.floor(t * 6) % 2;
+  cx.save(); cx.imageSmoothingEnabled = true;
+  cx.drawImage(hedges, 0, 0, HH.COLS * T, HH.ROWS * T);
+  if (flash) { cx.globalCompositeOperation = 'lighter'; cx.globalAlpha = 0.35; cx.drawImage(hedges, 0, 0, HH.COLS * T, HH.ROWS * T); cx.globalAlpha = 1; cx.globalCompositeOperation = 'source-over'; }
+  cx.restore();
+  // berries and acorns
+  for (let r = 0; r < HH.ROWS; r++) for (let c = 0; c < HH.COLS; c++) {
+    const v = g.grid[r][c], x = c * T + T / 2, y = r * T + T / 2;
+    if (v === '.') { cx.fillStyle = '#d8324a'; cx.beginPath(); cx.arc(x, y, 2.8, 0, 7); cx.fill(); cx.fillStyle = 'rgba(255,255,255,.7)'; cx.fillRect(x - 1.4, y - 1.6, 1.2, 1.2); }
+    else if (v === 'o') {
+      const p = 1 + Math.sin(t * 6) * 0.12; cx.save(); cx.translate(x, y); cx.scale(p, p);
+      cx.fillStyle = 'rgba(255,200,60,.25)'; cx.beginPath(); cx.arc(0, 0, 11, 0, 7); cx.fill();
+      cx.fillStyle = '#e8a22a'; cx.beginPath(); cx.ellipse(0, 2, 5.5, 6.5, 0, 0, 7); cx.fill();
+      cx.fillStyle = '#7a4d1e'; cx.beginPath(); cx.ellipse(0, -3, 7, 3.6, 0, 0, 7); cx.fill(); cx.fillRect(-0.8, -9, 1.6, 4);
+      cx.restore();
+    }
+  }
+  if (g.fruit) drawFruit(g.fruit.id, HH.START.x * T, HH.START.y * T);
+  if (g.phase !== 'dying') for (const f of g.foxes) drawFox(f, t, g);
+  drawHog(g.hog, t, g.phase === 'dying' ? Math.min(1, (1.8 - g.phaseT) / 1.4) : 0);
+  // popups
+  for (let i = pops.length - 1; i >= 0; i--) { const p = pops[i], e = t - p.t0; if (e > 1) { pops.splice(i, 1); continue; } cx.globalAlpha = 1 - e; cx.font = '900 13px Archivo'; cx.textAlign = 'center'; cx.fillStyle = '#7fe3ff'; cx.fillText(p.text, p.x, p.y - e * 14); cx.globalAlpha = 1; }
+  if (g.phase === 'ready' && g === G) { cx.font = '900 16px Archivo'; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.fillStyle = '#ffe14d'; cx.fillText(g.level > 1 && g.lives >= 0 && g.t < 3 ? 'LEVEL ' + g.level : 'READY!', 9.5 * T, 11.5 * T); }
+}
+function events(g, t) {
+  const play = g === G;
+  for (const e of g.events) {
+    if (!play) continue;
+    switch (e.t) {
+      case 'berry': sfx.berry(); break;
+      case 'acorn': sfx.acorn(); break;
+      case 'eatFox': sfx.fox(); pops.push({ x: e.x * T, y: e.y * T, text: e.pts, t0: t }); break;
+      case 'die': sfx.die(); if (navigator.vibrate) navigator.vibrate(100); break;
+      case 'fruit': sfx.fruit(); pops.push({ x: HH.START.x * T, y: HH.START.y * T, text: e.pts, t0: t }); break;
+      case 'level': if (e.n > 1) sfx.start(); break;
+      case 'clear': sfx.clear(); break;
+      case 'extra': sfx.extra(); break;
+      case 'over': setTimeout(gameOver, 900); break;
+    }
+  }
+  g.events.length = 0;
+}
+let hudKey = '';
+function hud(force) {
+  const g = mode === 'play' || mode === 'over' ? G : null, top = AK.top(BEST);
+  const k = g ? [g.score, g.lives, g.level].join() : 'a' + top; if (k === hudKey && !force) return; hudKey = k;
+  S.hud(g ? g.score : 0, Math.max(top, g ? g.score : 0), g ? `<span class="lvl">LEVEL ${g.level}</span><span class="lv">${'<i></i>'.repeat(Math.max(0, Math.min(6, g.lives - 1)))}</span>` : '');
+}
+
+// ---------- input ----------
+let want = null;
+AK.swipes(S.cv, { min: 18, down: () => SND.unlock(), swipe: d => { want = d; document.getElementById('hint').style.opacity = 0; } });
+document.addEventListener('keydown', e => {
+  if (e.code === 'KeyP' || e.code === 'Escape') { if (mode === 'play') menu(); return; }
+  if (mode !== 'play') { if ((e.code === 'Space' || e.code === 'Enter') && mode === 'attract' && !document.querySelector('.tk-scrim')) { e.preventDefault(); start(); } return; }
+  const d = { ArrowLeft: 'L', KeyA: 'L', ArrowRight: 'R', KeyD: 'R', ArrowUp: 'U', KeyW: 'U', ArrowDown: 'D', KeyS: 'D' }[e.code];
+  if (d) { e.preventDefault(); want = d; }
+});
+document.getElementById('akMenu').onclick = () => mode === 'play' ? menu() : AK.rules(RULES);
+addEventListener('visibilitychange', () => { if (document.hidden && mode === 'play' && !paused) menu(); });
+
+function frame(now) {
+  requestAnimationFrame(frame);
+  const dt = Math.min(0.05, (now - last) / 1000 || 0), t = now / 1000; last = now;
+  if (mode === 'play' && !paused) { HH.step(G, dt, { dir: want }); events(G, t); hud(); render(G, t, dt); }
+  else if (mode === 'play') render(G, t, 0);
+  else { if (!demo || demo.over || demo.level > 2) { demo = HH.newGame({ seed: (Math.random() * 1e9) | 0 }); demo.lives = 99; } HH.step(demo, dt, HH.autopilot(demo)); events(demo, t); render(demo, t, dt); }
+}
+function start() { SND.unlock(); G = HH.newGame(); want = 'L'; mode = 'play'; paused = false; pops.length = 0; startedAt = Date.now(); S.ov.innerHTML = ''; S.ov.style.display = 'none'; hud(true); sfx.start(); }
+
+const RULES = `<p>Guide the hedgehog through the hedge maze and eat every berry. Four foxes are on the hunt.</p>
+  <ul><li><b>Steer:</b> swipe in the direction you want to go. You can swipe early: the hedgehog turns at the next opening. Arrow keys work too.</li>
+  <li><b>Golden acorns</b> scare the foxes for a few seconds. Catch them while they're blue: 200, 400, 800, then 1,600.</li>
+  <li>Each fox hunts differently. <b>Rusty</b> comes straight at you, <b>Amber</b> cuts you off, <b>Frost</b> wanders until you're close, and <b>Smoke</b> backs off when it gets near.</li>
+  <li>Treats appear in the middle twice a level for bonus points. The side tunnels wrap around.</li></ul>
+  <p>Berry 10, acorn 50. Extra life at 10,000.</p>`;
+function home(hl) {
+  mode = 'attract'; hud(true);
+  S.ov.style.display = 'flex';
+  S.ov.innerHTML = `<div class="ak-logo">HEDGE<br>HOG</div><div class="ak-tag">Eat the berries. Outfox the foxes.</div>
+    <button class="ak-go" id="go"><span class="ak-blink">▶</span> Start</button>${AK.table(BEST, hl)}
+    <div class="ak-links"><button id="how">How to play</button>${location.protocol.startsWith('http') ? '<a href="../arcade.html">← Arcade</a>' : ''}${window.GNReport ? '<button id="bug">⚑ Report bug</button>' : ''}</div>`;
+  document.getElementById('go').onclick = start; document.getElementById('how').onclick = () => AK.rules(RULES);
+  if (document.getElementById('bug')) document.getElementById('bug').onclick = () => GNReport.open();
+}
+function gameOver() {
+  mode = 'over';
+  S.ov.style.display = 'flex'; S.ov.innerHTML = `<div class="ak-logo" style="font-size:44px">GAME<br>OVER</div><div class="ak-tag">${G.score.toLocaleString()} points · level ${G.level}</div>`;
+  const facts = { level: G.level, foxes: G.stats.foxes, fruits: G.stats.fruits, cleared: G.stats.levels };
+  setTimeout(() => AK.initials({ key: BEST, prefsKey: PREFS, score: G.score, line: 'level ' + G.level, extra: { level: G.level }, done: (place, ini) => {
+    if (window.GNAch) GNAch.record({ players: [{ name: ini || 'You', bot: false, score: G.score }], winners: [0], ms: Date.now() - startedAt, facts });
+    home(place);
+  } }), 1200);
+}
+function menu() {
+  paused = true;
+  AK.pauseMenu({ resume: () => { paused = false; last = performance.now(); }, quit: () => { paused = false; G.over = true; gameOver(); },
+    sound: () => prefs.sound, toggleSound: () => { prefs.sound = !prefs.sound; AK.store.set(PREFS, Object.assign(AK.store.get(PREFS, {}), { sound: prefs.sound })); }, rules: RULES });
+}
+home(-1); requestAnimationFrame(t => { last = t; frame(t); });
+</script>
+</body>
+</html>

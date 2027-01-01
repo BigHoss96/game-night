@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#05040c">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800;900&family=Audiowide&display=swap" rel="stylesheet">
+<title>Star Swarm</title>
+<style>
+:root{--bg:#05040c;--stage:radial-gradient(120% 80% at 50% 30%,#120c26,#040309 70%);--glow:#ff6fe0;--hot:#7fe3ff;--logo:#ffe6fb;--ink:#f5ecff;
+  --tk-bg:#05040c;--tk-panel:#f4f1ea;--tk-ink:#15171d;--tk-mute:#666b77;--tk-line:#ddd8cc;--tk-accent:#ff6fe0;--tk-accent-ink:#1b0418}
+.lv{display:flex;gap:3px}.lv i{width:13px;height:14px;display:block;background:#bff3ff;clip-path:polygon(50% 0,100% 100%,50% 78%,0 100%)}
+.stg{font-size:12px;opacity:.75}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+/*TABLEKIT*/
+</script>
+<script>
+/*ARCADEKIT*/
+</script>
+<script>
+/*ENGINE*/
+</script>
+<script>
+'use strict';
+const BEST = 'starswarm.best.v1', PREFS = 'starswarm.prefs.v1';
+let prefs = Object.assign({ sound: true, ini: '' }, AK.store.get(PREFS, {}));
+const S = AK.screen({ W: SS.W, H: SS.H, crt: true });
+const cx = S.cx, esc = AK.esc;
+const SND = AK.sound(() => prefs.sound);
+const sfx = {
+  shoot: () => SND.tone(1800, 0.06, 'square', 0.05, 900),
+  eshoot: () => SND.tone(520, 0.1, 'triangle', 0.05, 300),
+  boom: type => { SND.noise(type === 'carrier' ? 0.5 : 0.25, type === 'carrier' ? 0.5 : 0.3, type === 'carrier' ? 1500 : 3000); SND.tone(type === 'carrier' ? 220 : 440, 0.18, 'square', 0.05, 80); },
+  hit: () => SND.tone(300, 0.08, 'square', 0.08, 200),
+  dive: () => SND.tone(1300, 0.6, 'sine', 0.05, 300),
+  pod: () => SND.tune([660, 880, 660, 880], 'triangle', 0.07, 0.08),
+  wing: () => SND.tune([523, 659, 784, 1047], 'square', 0.07, 0.07),
+  lost: () => SND.tone(700, 0.5, 'sawtooth', 0.07, 120),
+  die: () => { SND.noise(1.1, 0.7, 1200); SND.tone(400, 1, 'sawtooth', 0.07, 40); },
+  stage: bonus => SND.tune(bonus ? [784, 988, 1175, 988, 1175, 1568] : [392, 523, 659, 523, 784], 'square', 0.07, 0.11),
+  extra: () => SND.tune([880, 1175, 1568, 1175, 1568], 'square', 0.07, 0.08),
+};
+
+// ---------- state ----------
+let G = null, demo = null, mode = 'attract', paused = false, startedAt = 0, last = 0, drag = null;
+const parts = [], pops = [];
+let banner = null;
+const stars = Array.from({ length: 110 }, () => ({ x: Math.random() * SS.W, y: Math.random() * SS.H, z: 0.3 + Math.random() * 0.7 }));
+const keys = { left: false, right: false };
+
+function newDemo() { demo = SS.newGame({ seed: (Math.random() * 1e9) | 0 }); demo.lives = 99; }
+function start() {
+  SND.unlock(); G = SS.newGame(); mode = 'play'; paused = false; parts.length = pops.length = 0; startedAt = Date.now();
+  S.ov.innerHTML = ''; S.ov.style.display = 'none'; hud(true);
+}
+
+// ---------- input: drag anywhere (relative, so your finger never covers the ship), or arrow keys ----------
+S.cv.addEventListener('pointerdown', e => { e.preventDefault(); SND.unlock(); if (mode !== 'play') return; S.cv.setPointerCapture(e.pointerId); drag = { id: e.pointerId, px: S.toWorld(e).x, sx: G.ship.x, tx: G.ship.x }; });
+S.cv.addEventListener('pointermove', e => { if (!drag || e.pointerId !== drag.id) return; drag.tx = drag.sx + (S.toWorld(e).x - drag.px) * 1.3; });
+const endDrag = e => { if (drag && e.pointerId === drag.id) drag = null; };
+S.cv.addEventListener('pointerup', endDrag); S.cv.addEventListener('pointercancel', endDrag);
+document.addEventListener('keydown', e => {
+  if (e.code === 'KeyP' || e.code === 'Escape') { if (mode === 'play') menu(); return; }
+  if (mode !== 'play') { if ((e.code === 'Space' || e.code === 'Enter') && mode === 'attract' && !document.querySelector('.tk-scrim')) { e.preventDefault(); start(); } return; }
+  if (e.code === 'ArrowLeft' || e.code === 'KeyA') keys.left = true; else if (e.code === 'ArrowRight' || e.code === 'KeyD') keys.right = true; else return;
+  e.preventDefault(); drag = null;
+});
+document.addEventListener('keyup', e => { if (e.code === 'ArrowLeft' || e.code === 'KeyA') keys.left = false; if (e.code === 'ArrowRight' || e.code === 'KeyD') keys.right = false; });
+document.getElementById('akMenu').onclick = () => mode === 'play' ? menu() : AK.rules(RULES);
+addEventListener('visibilitychange', () => { if (document.hidden && mode === 'play' && !paused) menu(); });
+
+// ---------- drawing ----------
+function glowPath(col, w, fill) {
+  cx.globalCompositeOperation = 'lighter';
+  cx.strokeStyle = col; cx.globalAlpha = 0.22; cx.lineWidth = w * 4; cx.stroke();
+  cx.globalAlpha = 1; cx.lineWidth = w; cx.stroke();
+  if (fill) { cx.globalAlpha = 0.28; cx.fillStyle = col; cx.fill(); cx.globalAlpha = 1; }
+  cx.globalCompositeOperation = 'source-over';
+}
+function drawShip(x, y, wing, t) {
+  cx.save(); cx.translate(x, y); cx.lineJoin = 'round';
+  cx.beginPath(); cx.moveTo(0, -18); cx.lineTo(6, -6); cx.lineTo(16, 8); cx.lineTo(6, 6); cx.lineTo(4, 12); cx.lineTo(-4, 12); cx.lineTo(-6, 6); cx.lineTo(-16, 8); cx.lineTo(-6, -6); cx.closePath();
+  glowPath('#bff3ff', 1.8, true);
+  cx.beginPath(); cx.moveTo(-2, -6); cx.lineTo(0, -11); cx.lineTo(2, -6); glowPath('#ffffff', 1.4);
+  if (Math.floor(t * 20) % 2) { cx.beginPath(); cx.moveTo(-3, 13); cx.lineTo(0, 20 + Math.random() * 5); cx.lineTo(3, 13); glowPath('#ffb347', 1.4); }
+  if (wing) for (const s of [-1, 1]) { cx.beginPath(); cx.moveTo(s * 18, -6); cx.lineTo(s * 24, 4); cx.lineTo(s * 18, 10); cx.lineTo(s * 12, 4); cx.closePath(); glowPath('#7dff9a', 1.5, true); }
+  cx.restore();
+}
+function drawFoe(f, t) {
+  cx.save(); cx.translate(f.x, f.y); cx.lineJoin = 'round';
+  const flap = Math.floor(t * 4 + f.col) % 2, a = f.state === 'dive' || f.state === 'return' || f.state === 'enter' ? Math.atan2(f.vy || 1, f.vx || 0) - Math.PI / 2 : 0;
+  cx.rotate(f.state === 'home' ? 0 : a);
+  if (f.type === 'drone') {            // diamond body with flapping side fins
+    cx.beginPath(); cx.moveTo(0, -9); cx.lineTo(8, 0); cx.lineTo(0, 9); cx.lineTo(-8, 0); cx.closePath();
+    cx.moveTo(-8, 0); cx.lineTo(-14, flap ? -7 : 6); cx.moveTo(8, 0); cx.lineTo(14, flap ? -7 : 6);
+    glowPath('#7fe3ff', 1.6, true);
+  } else if (f.type === 'stinger') {   // swept chevron with a forked tail
+    cx.beginPath(); cx.moveTo(0, 10); cx.lineTo(12, -4); cx.lineTo(6, -2); cx.lineTo(0, -10); cx.lineTo(-6, -2); cx.lineTo(-12, -4); cx.closePath();
+    cx.moveTo(-3, -9); cx.lineTo(-6, flap ? -15 : -13); cx.moveTo(3, -9); cx.lineTo(6, flap ? -15 : -13);
+    glowPath('#ffb347', 1.6, true);
+  } else {                             // carrier: a wide hexagonal hull with a glowing core
+    const hurt = f.hp < 2, col = hurt ? (Math.floor(t * 10) % 2 ? '#b890ff' : '#ff6fe0') : '#ff6fe0';
+    cx.beginPath(); cx.moveTo(-16, -4); cx.lineTo(-9, -12); cx.lineTo(9, -12); cx.lineTo(16, -4); cx.lineTo(10, 10); cx.lineTo(-10, 10); cx.closePath();
+    cx.moveTo(-16, -4); cx.lineTo(-21, flap ? 6 : 2); cx.moveTo(16, -4); cx.lineTo(21, flap ? 6 : 2);
+    glowPath(col, 1.8, true);
+    cx.beginPath(); cx.arc(0, -1, 4, 0, 7); glowPath('#ffe17a', 1.4, true);
+  }
+  cx.restore();
+}
+function burst(x, y, col, n, sp) { for (let i = 0; i < n; i++) { const a = Math.random() * 6.28, v = sp * (0.3 + Math.random()); parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 0.4 + Math.random() * 0.5, max: 0.9, col }); } }
+const FCOL = { drone: '#7fe3ff', stinger: '#ffb347', carrier: '#ff6fe0' };
+function render(g, t, dt) {
+  S.begin();
+  cx.save(); cx.beginPath(); cx.rect(0, 0, SS.W, SS.H); cx.clip();
+  // starfield scrolling down, three speeds
+  for (const s of stars) { s.y += s.z * 60 * dt; if (s.y > SS.H) { s.y = 0; s.x = Math.random() * SS.W; } cx.globalAlpha = 0.25 + s.z * 0.6; cx.fillStyle = s.z > 0.8 ? '#ffffff' : '#9fb8ff'; cx.fillRect(s.x, s.y, s.z * 2, s.z * 2); }
+  cx.globalAlpha = 1;
+  for (const f of g.foes) drawFoe(f, t);
+  for (const p of g.pods) { cx.save(); cx.translate(p.x, p.y); cx.rotate(t * 3); cx.beginPath(); cx.moveTo(0, -10); cx.lineTo(10, 0); cx.lineTo(0, 10); cx.lineTo(-10, 0); cx.closePath(); glowPath('#7dff9a', 2, true); cx.restore(); cx.fillStyle = '#eafff0'; cx.font = '800 10px Archivo'; cx.textAlign = 'center'; cx.fillText('WING', p.x, p.y + 24); }
+  cx.globalCompositeOperation = 'lighter';
+  for (const b of g.shots) { cx.fillStyle = '#bff3ff'; cx.globalAlpha = 0.3; cx.fillRect(b.x - 3, b.y - 10, 6, 18); cx.globalAlpha = 1; cx.fillStyle = '#fff'; cx.fillRect(b.x - 1, b.y - 8, 2, 14); }
+  for (const b of g.ebullets) { cx.beginPath(); cx.arc(b.x, b.y, 6, 0, 7); cx.fillStyle = 'rgba(255,111,224,.3)'; cx.fill(); cx.beginPath(); cx.arc(b.x, b.y, 2.6, 0, 7); cx.fillStyle = '#ffe6fb'; cx.fill(); }
+  cx.globalCompositeOperation = 'source-over';
+  if (g.ship.alive && !(g.ship.inv > 0 && Math.floor(t * 12) % 2)) drawShip(g.ship.x, SS.PY, g.ship.wing, t);
+  // particles and score popups
+  cx.globalCompositeOperation = 'lighter';
+  for (let i = parts.length - 1; i >= 0; i--) { const p = parts[i]; p.life -= dt; if (p.life <= 0) { parts.splice(i, 1); continue; } p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= 0.97; p.vy *= 0.97; cx.globalAlpha = p.life / p.max; cx.fillStyle = p.col; cx.fillRect(p.x - 1.5, p.y - 1.5, 3, 3); }
+  cx.globalAlpha = 1; cx.globalCompositeOperation = 'source-over';
+  for (let i = pops.length - 1; i >= 0; i--) { const p = pops[i], e = t - p.t0; if (e > 0.9) { pops.splice(i, 1); continue; } cx.globalAlpha = 1 - e / 0.9; cx.font = '900 15px Archivo'; cx.textAlign = 'center'; cx.fillStyle = '#ffe17a'; cx.fillText(p.text, p.x, p.y - e * 30); cx.globalAlpha = 1; }
+  // banners
+  if (banner && g === G) {
+    const e = t - banner.t0;
+    if (e < banner.d) { cx.globalAlpha = Math.min(1, (banner.d - e) / 0.4); cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.shadowColor = '#ff6fe0'; cx.shadowBlur = 16; cx.fillStyle = '#ffe6fb'; cx.font = '28px Audiowide, Archivo'; cx.fillText(banner.text, SS.W / 2, SS.H * 0.55); if (banner.sub) { cx.font = '800 17px Archivo'; cx.fillText(banner.sub, SS.W / 2, SS.H * 0.55 + 34); } cx.shadowBlur = 0; cx.globalAlpha = 1; }
+  }
+  cx.restore();
+}
+function events(g, t) {
+  const play = g === G;
+  for (const e of g.events) {
+    switch (e.t) {
+      case 'shoot': if (play) sfx.shoot(); break;
+      case 'eshoot': if (play) sfx.eshoot(); break;
+      case 'boom': burst(e.x, e.y, FCOL[e.type], e.type === 'carrier' ? 28 : 16, e.type === 'carrier' ? 160 : 120); if (play) { sfx.boom(e.type); if (e.pts >= 100) pops.push({ x: e.x, y: e.y, text: e.pts, t0: t }); } break;
+      case 'hit': burst(e.x, e.y, '#ffe17a', 6, 80); if (play) sfx.hit(); break;
+      case 'dive': if (play) sfx.dive(); break;
+      case 'pod': if (play) sfx.pod(); break;
+      case 'wing': if (play) { sfx.wing(); banner = { text: 'WINGMAN', sub: 'Double shots', t0: t, d: 1.6 }; } break;
+      case 'lostwing': burst(e.x, SS.PY, '#7dff9a', 20, 140); if (play) sfx.lost(); break;
+      case 'die': burst(e.x, e.y, '#bff3ff', 40, 200); burst(e.x, e.y, '#ffb347', 20, 120); if (play) { sfx.die(); if (navigator.vibrate) navigator.vibrate(120); } break;
+      case 'stage': if (play) { sfx.stage(e.bonus); banner = { text: e.bonus ? 'BONUS STAGE' : 'STAGE ' + e.n, sub: e.bonus ? 'They won\u2019t shoot back. Hit them all.' : '', t0: t, d: 2.2 }; } break;
+      case 'bonusResult': if (play) banner = { text: e.perfect ? 'PERFECT!' : `HITS ${e.hits} / ${e.total}`, sub: `Bonus ${e.pts.toLocaleString()}`, t0: t, d: 2.3 }; break;
+      case 'extra': if (play) { sfx.extra(); banner = { text: 'EXTRA SHIP', t0: t, d: 1.4 }; } break;
+      case 'over': if (play) setTimeout(gameOver, 1500); break;
+    }
+  }
+  g.events.length = 0;
+}
+let hudKey = '';
+function hud(force) {
+  const g = mode === 'play' || mode === 'over' ? G : null, top = AK.top(BEST);
+  const k = g ? [g.score, g.lives, g.stage, g.ship.alive].join() : 'a' + top; if (k === hudKey && !force) return; hudKey = k;
+  S.hud(g ? g.score : 0, Math.max(top, g ? g.score : 0), g ? `<span class="stg">STAGE ${g.stage}</span><span class="lv">${'<i></i>'.repeat(Math.max(0, Math.min(6, g.lives - (g.ship.alive ? 1 : 0))))}</span>` : '');
+}
+function frame(now) {
+  requestAnimationFrame(frame);
+  const dt = Math.min(0.05, (now - last) / 1000 || 0), t = now / 1000; last = now;
+  if (mode === 'play' && !paused) {
+    const inp = { fire: true, left: keys.left, right: keys.right, targetX: drag ? Math.max(22, Math.min(SS.W - 22, drag.tx)) : null };
+    SS.step(G, dt, inp); events(G, t); hud(); render(G, t, dt);
+  } else if (mode === 'play' && paused) render(G, t, 0);
+  else { if (!demo || demo.over || demo.stage > 4) newDemo(); SS.step(demo, dt, SS.autopilot(demo)); events(demo, t); render(demo, t, dt); }
+}
+
+// ---------- screens ----------
+const RULES = `<p>Alien drones fly in, line up in formation, then peel off and dive at you. Shoot them all to clear the stage.</p>
+  <ul><li><b>Move:</b> drag anywhere on the screen. The ship follows your finger's movement, so your thumb never covers it. On a keyboard, use ← →.</li>
+  <li><b>Fire</b> is automatic. You can have two shots on screen at a time.</li>
+  <li><b>Carriers</b> (the big pink ones) take two hits. Shoot one down while it's diving and it drops a <b>wingman pod</b>: catch it for double shots. The wingman also takes one hit for you.</li>
+  <li>Every fourth stage is a <b>bonus stage</b>: they don't shoot back. Hit all of them for 10,000.</li></ul>
+  <p><b>Points:</b> drone 50 (100 diving), stinger 80 (160), carrier 150 (400). Extra ship at 20,000 and 70,000, then every 70,000.</p>`;
+function home(hl) {
+  mode = 'attract'; hud(true);
+  S.ov.style.display = 'flex';
+  S.ov.innerHTML = `<div class="ak-logo">STAR<br>SWARM</div><div class="ak-tag">They fly in. They line up. They dive.</div>
+    <button class="ak-go" id="go"><span class="ak-blink">▶</span> Start</button>${AK.table(BEST, hl)}
+    <div class="ak-links"><button id="how">How to play</button>${location.protocol.startsWith('http') ? '<a href="../arcade.html">← Arcade</a>' : ''}${window.GNReport ? '<button id="bug">⚑ Report bug</button>' : ''}</div>`;
+  document.getElementById('go').onclick = start; document.getElementById('how').onclick = () => AK.rules(RULES);
+  if (document.getElementById('bug')) document.getElementById('bug').onclick = () => GNReport.open();
+}
+function gameOver() {
+  mode = 'over'; drag = null;
+  S.ov.style.display = 'flex'; S.ov.innerHTML = `<div class="ak-logo" style="font-size:44px">GAME<br>OVER</div><div class="ak-tag">${G.score.toLocaleString()} points · stage ${G.stage}</div>`;
+  const facts = { stage: G.stats.maxStage, carriers: G.stats.carriers, wings: G.stats.wings, perfect: G.stats.perfect };
+  setTimeout(() => AK.initials({ key: BEST, prefsKey: PREFS, score: G.score, line: 'stage ' + G.stage, extra: { stage: G.stage }, done: (place, ini) => {
+    if (window.GNAch) GNAch.record({ players: [{ name: ini || 'You', bot: false, score: G.score }], winners: [0], ms: Date.now() - startedAt, facts });
+    home(place);
+  } }), 1200);
+}
+function menu() {
+  paused = true; drag = null;
+  AK.pauseMenu({ resume: () => { paused = false; last = performance.now(); }, quit: () => { paused = false; G.over = true; gameOver(); },
+    sound: () => prefs.sound, toggleSound: () => { prefs.sound = !prefs.sound; AK.store.set(PREFS, Object.assign(AK.store.get(PREFS, {}), { sound: prefs.sound })); }, rules: RULES });
+}
+newDemo(); home(-1); requestAnimationFrame(t => { last = t; frame(t); });
+</script>
+</body>
+</html>

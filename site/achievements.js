@@ -13,9 +13,9 @@
   const GAMES = [
     ['flip7', 'Flip 7'], ['tap4', 'Tap 4'], ['mahj', 'Mahj'], ['doomlings', 'Doomlings'], ['yahtzee', 'Yahtzee'], ['farkle', 'Farkle'],
     ['uno', 'Uno'], ['phase10', 'Phase 10'], ['skipbo', 'Skip-Bo'], ['monopoly', 'Monopoly'], ['bananagrams', 'Bananagrams'], ['paydirt', 'Paydirt'],
-    ['qwixx', 'Qwixx'], ['azul', 'Azul'], ['monopolydeal', 'Monopoly Deal'], ['sagrada', 'Sagrada'], ['cantstop', "Can't Stop"], ['clever', "That's Pretty Clever"], ['kingoftokyo', 'King of Tokyo'], ['pinball', 'Pinball'], ['rockdrift', 'Rock Drift'],
+    ['qwixx', 'Qwixx'], ['azul', 'Azul'], ['monopolydeal', 'Monopoly Deal'], ['sagrada', 'Sagrada'], ['cantstop', "Can't Stop"], ['clever', "That's Pretty Clever"], ['kingoftokyo', 'King of Tokyo'], ['pinball', 'Pinball'], ['rockdrift', 'Rock Drift'], ['starswarm', 'Star Swarm'], ['hedgehog', 'Hedge Hog'], ['rollball', 'Roll Ball'], ['gopher', 'Gopher Bop'], ['canslam', 'Can Slam'],
   ];
-  const NOGENERIC = new Set(['pinball', 'rockdrift']);   // no bots in pinball, so no "win against bots" goals
+  const NOGENERIC = new Set(['pinball', 'rockdrift', 'starswarm', 'hedgehog', 'rollball', 'gopher', 'canslam']);   // no bots in pinball, so no "win against bots" goals
   const NAME = Object.fromEntries(GAMES);
   // The toughest bots each game offers (Mahj only has easy/normal)
   const TOP = { mahj: 'normal' };
@@ -72,6 +72,21 @@
   def('clever', 'big', '🧠', 'Pretty clever', 'Score 200 or more.', ev => is('clever')(ev) && ev.score >= 200);
   def('clever', 'foxes', '🦊', 'Fox den', 'Finish with 3 or more foxes.', ev => is('clever')(ev) && F(ev, 'foxes') >= 3);
   def('kingoftokyo', 'king', '👑', 'King of the city', 'Win while you hold Tokyo.', ev => is('kingoftokyo')(ev) && ev.won && F(ev, 'tokyo') === 1);
+  def('starswarm', 'stage5', '🛸', 'Swarm survivor', 'Reach stage 5 in Star Swarm.', ev => is('starswarm')(ev) && F(ev, 'stage') >= 5);
+  def('starswarm', 'wing', '🪽', 'Wingman', 'Catch a wingman pod.', ev => is('starswarm')(ev) && F(ev, 'wings') >= 1);
+  def('starswarm', 'perfect', '💯', 'Perfect bonus', 'Hit every drone in a bonus stage.', ev => is('starswarm')(ev) && F(ev, 'perfect') >= 1);
+  def('starswarm', 'fifty', '🌠', 'Star score', 'Score 50,000 in Star Swarm.', ev => is('starswarm')(ev) && ev.score >= 50000);
+  def('hedgehog', 'level2', '🦔', 'Hedge cleared', 'Clear a maze in Hedge Hog.', ev => is('hedgehog')(ev) && F(ev, 'cleared') >= 1);
+  def('hedgehog', 'foxes', '🦊', 'Outfoxed', 'Catch all four scared foxes in one game.', ev => is('hedgehog')(ev) && F(ev, 'foxes') >= 4);
+  def('hedgehog', 'treat', '🍄', 'Snack time', 'Grab a bonus treat.', ev => is('hedgehog')(ev) && F(ev, 'fruits') >= 1);
+  def('hedgehog', 'level4', '🌳', 'Deep in the hedges', 'Reach level 4.', ev => is('hedgehog')(ev) && F(ev, 'level') >= 4);
+  def('rollball', 'hundred', '💯', 'Corner pocket', 'Sink a 100 in Roll Ball.', ev => is('rollball')(ev) && F(ev, 'hundreds') >= 1);
+  def('rollball', 'fourfifty', '🎳', 'Alley ace', 'Score 450 in one game of Roll Ball.', ev => is('rollball')(ev) && ev.score >= 450);
+  def('gopher', 'gold', '🥇', 'Golden bop', 'Bop a golden gopher.', ev => is('gopher')(ev) && F(ev, 'golds') >= 1);
+  def('gopher', 'combo', '🔨', 'Combo crusher', 'Reach a ×5 combo (25 in a row).', ev => is('gopher')(ev) && F(ev, 'combo') >= 25);
+  def('gopher', 'kind', '🐰', 'Bunny friend', 'Finish a round without bopping a bunny, scoring 200+.', ev => is('gopher')(ev) && F(ev, 'bunnies') === 0 && ev.score >= 200);
+  def('canslam', 'one', '🥫', 'One and done', 'Clear a shelf with a single ball.', ev => is('canslam')(ev) && F(ev, 'oneBall') >= 1);
+  def('canslam', 'three', '🎪', 'Shelf sweeper', 'Clear 3 shelves in one game.', ev => is('canslam')(ev) && F(ev, 'rounds') >= 3);
   def('rockdrift', 'first', '☄️', 'Rock breaker', 'Score 5,000 in Rock Drift.', ev => is('rockdrift')(ev) && ev.score >= 5000);
   def('rockdrift', 'extra', '🚀', 'Extra ship', 'Score 10,000 in one game.', ev => is('rockdrift')(ev) && ev.score >= 10000);
   def('rockdrift', 'fifty', '🌌', 'Deep space', 'Score 50,000 in one game.', ev => is('rockdrift')(ev) && ev.score >= 50000);

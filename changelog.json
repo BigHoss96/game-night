@@ -90,5 +90,10 @@
   {"date": "2026-12-29T04:05:00Z", "game": "sagrada", "text": "Sagrada is out of testing and on the Dice shelf."},
   {"date": "2026-12-31T03:06:07Z", "game": "flip7", "issue": 67, "text": "The player at the top of the table is no longer hidden under the striped awning on shorter phone screens."},
   {"date": "2027-01-01T04:00:00Z", "game": "arcade", "text": "New: the Arcade. Take the glowing doorway on the right side of the home page into a room of arcade machines. Gridiron pinball has moved in, and Rock Drift is the first cabinet."},
-  {"date": "2027-01-01T04:00:01Z", "game": "rockdrift", "text": "New in the arcade: Rock Drift, a glowing vector space rock shooter. Split the rocks, dodge the scavenger drones, and put your initials on the high-score table."}
+  {"date": "2027-01-01T04:00:01Z", "game": "rockdrift", "text": "New in the arcade: Rock Drift, a glowing vector space rock shooter. Split the rocks, dodge the scavenger drones, and put your initials on the high-score table."},
+  {"date": "2027-01-01T05:00:00Z", "game": "starswarm", "text": "New in the arcade: Star Swarm, a neon formation shooter. Drag to fly, shoot down diving drones, and catch a wingman pod for double shots."},
+  {"date": "2027-01-01T05:00:01Z", "game": "hedgehog", "text": "New in the arcade: Hedge Hog, a maze chase. Swipe to steer a hedgehog through the hedges, eat the berries, and turn the tables on the foxes with golden acorns."},
+  {"date": "2027-01-01T05:00:02Z", "game": "rollball", "text": "New on the arcade midway: Roll Ball. Flick the ball up the lane into the rings and win tickets."},
+  {"date": "2027-01-01T05:00:03Z", "game": "gopher", "text": "New on the arcade midway: Gopher Bop. Bop the gophers, spare the bunnies, and win tickets."},
+  {"date": "2027-01-01T05:00:04Z", "game": "canslam", "text": "New on the arcade midway: Can Slam. Three balls to knock every can off the shelf, and tickets for your score."}
 ]

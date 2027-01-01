@@ -75,10 +75,19 @@ a.cab:active{transform:translateY(2px)}
 .pin .legs{display:flex;justify-content:space-between;padding:0 10%;margin-top:-6px}
 .pin .legs span{width:8px;height:clamp(44px,12vw,70px);background:linear-gradient(90deg,#8a8f99,#d7dce4,#8a8f99);border-radius:2px}
 @keyframes lamp{50%{opacity:.25}}
+/* the midway: a striped awning over the ticket games */
+.midhead{display:flex;align-items:center;justify-content:center;gap:12px;margin:40px 0 0;padding:14px 0 30px;position:relative;
+  background:repeating-linear-gradient(90deg,#d8322a 0 36px,#f4efe4 36px 72px);border-radius:10px 10px 0 0;box-shadow:0 6px 0 rgba(0,0,0,.3)}
+.midhead:after{content:'';position:absolute;left:0;right:0;bottom:-14px;height:18px;background:radial-gradient(circle at 18px 0,#d8322a 17px,transparent 18px) 0 0/72px 18px repeat-x,radial-gradient(circle at 54px 0,#f4efe4 17px,transparent 18px) 0 0/72px 18px repeat-x}
+.midhead h2{font-family:Audiowide,sans-serif;font-weight:400;font-size:26px;letter-spacing:.1em;color:#fff;text-shadow:0 2px 0 #7a1010,0 0 12px rgba(0,0,0,.4);background:#7a1010;padding:2px 14px;border-radius:8px}
+.tix{display:inline-flex;align-items:center;gap:6px;background:#ffcf3a;color:#3a2500;border-radius:6px;padding:4px 10px;font-weight:800;font-size:15px;box-shadow:0 2px 0 #a0760d}
+.floor.mid{margin-top:34px}
+@media (min-width:760px){.floor.mid{grid-template-columns:repeat(3,minmax(0,1fr));max-width:840px;margin-left:auto;margin-right:auto}}
 /* high-score board on the wall */
 .board{margin:34px auto 0;max-width:560px;border-radius:14px;padding:14px 16px;background:#0a0710;box-shadow:inset 0 0 0 2px #2d2440,0 0 30px rgba(127,227,255,.12)}
 .board h2{font-family:Audiowide,sans-serif;font-weight:400;font-size:20px;letter-spacing:.08em;text-align:center;color:var(--cyan);text-shadow:0 0 10px var(--cyan)}
 .board .cols{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:10px}
+@media (min-width:760px){.board{max-width:900px}.board .cols{grid-template-columns:repeat(4,1fr)}}
 .board h3{font-size:13px;color:var(--pink);letter-spacing:.08em;margin-bottom:4px}
 .board .r{display:grid;grid-template-columns:18px 1fr auto;gap:6px;font-weight:800;font-size:14px;font-variant-numeric:tabular-nums;padding:2px 0}
 .board .r span:first-child{color:#6e5d82}
@@ -96,6 +105,8 @@ a.cab:active{transform:translateY(2px)}
   <a class="door" href="index.html" aria-label="Back to the game shelf"><span class="arr">‹</span><span class="lbl">GAMES</span></a>
   <div class="sign"><h1>ARCADE</h1><p>Pick a machine. Free play, no quarters needed.</p></div>
   <section class="floor" id="floor" aria-label="Arcade machines"></section>
+  <div class="midhead"><h2>MIDWAY</h2><span class="tix" id="tix"></span></div>
+  <section class="floor mid" id="midway" aria-label="Midway games"></section>
   <section class="board" aria-label="High scores"><h2>HIGH SCORES</h2><div class="cols" id="scores"></div></section>
 </div>
 <div class="carpet"><p>Original arcade-style games, made for friends and family. Scores are saved only in this browser.<br><a href="index.html">← Back to the game shelf</a> · <a href="issues.html">Known issues</a></p></div>
@@ -104,9 +115,15 @@ a.cab:active{transform:translateY(2px)}
 // The machines on the floor. live: false = a cabinet with a "coming soon" sign.
 const MACHINES = [
   { id: 'rockdrift', name: 'Rock Drift', sub: 'Vector rock shooter', c1: '#2fb7e6', c2: '#0f4d73', side: '#123a5a', live: true, testing: true, best: 'rockdrift.best.v1' },
-  { id: 'starswarm', name: 'Star Swarm', sub: 'Formation shooter', c1: '#ff4fd8', c2: '#6a1a66', side: '#4a1848', live: false },
-  { id: 'hedgehog', name: 'Hedge Hog', sub: 'Maze chase', c1: '#58d26b', c2: '#1d5a2a', side: '#1f4a28', live: false },
+  { id: 'starswarm', name: 'Star Swarm', sub: 'Formation shooter', c1: '#ff4fd8', c2: '#6a1a66', side: '#4a1848', live: true, testing: true, best: 'starswarm.best.v1' },
+  { id: 'hedgehog', name: 'Hedge Hog', sub: 'Maze chase', c1: '#58d26b', c2: '#1d5a2a', side: '#1f4a28', live: true, testing: true, best: 'hedgehog.best.v1' },
   { id: 'pinball', name: 'Gridiron', sub: 'Football pinball', live: true, testing: true, pin: true, best: 'pinball.best.v1' },
+];
+// the midway: redemption games that pay out tickets
+const MIDWAY = [
+  { id: 'rollball', name: 'Roll Ball', sub: 'Alley roller', c1: '#ffb347', c2: '#8a4a12', side: '#6b3a14', live: true, testing: true, best: 'rollball.best.v1' },
+  { id: 'gopher', name: 'Gopher Bop', sub: 'Bop the gophers', c1: '#7ad04f', c2: '#2d6a1c', side: '#2a5a1a', live: true, testing: true, best: 'gopher.best.v1' },
+  { id: 'canslam', name: 'Can Slam', sub: 'Carnival knockdown', c1: '#ff5a4a', c2: '#8e1f1f', side: '#6e1a1a', live: true, testing: true, best: 'canslam.best.v1' },
 ];
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -126,9 +143,11 @@ function cabinet(m) {
     <div class="name">${esc(m.name)}<small>${esc(m.sub)}</small></div></${tag}>`;
 }
 $('#floor').innerHTML = MACHINES.map(cabinet).join('');
+$('#midway').innerHTML = MIDWAY.map(cabinet).join('');
+$('#tix').textContent = '🎟 ' + (get('gn.tickets.v1') || 0).toLocaleString() + ' tickets';
 
 // high-score board: top three from each live machine
-$('#scores').innerHTML = MACHINES.filter(m => m.best).map(m => {
+$('#scores').innerHTML = MACHINES.concat(MIDWAY).filter(m => m.best).map(m => {
   const rows = (get(m.best) || []).slice(0, 3);
   return `<div><h3>${esc(m.name.toUpperCase())}</h3>${rows.length ? rows.map((r, i) => `<div class="r"><span>${i + 1}</span><span>${esc(r.ini || r.name || '—')}</span><span>${Number(r.score).toLocaleString()}</span></div>`).join('') : '<div class="none">No scores yet</div>'}</div>`;
 }).join('');
@@ -173,6 +192,33 @@ const DEMO = {
     c.beginPath(); c.arc(hx - 40, 93, 6, Math.PI, 0); c.lineTo(hx - 34, 99); c.lineTo(hx - 46, 99); c.closePath(); c.fillStyle = '#ff8a3c'; c.fill();
   },
 };
+Object.assign(DEMO, {
+  rollball(s, t) {
+    const c = s.cx;
+    c.fillStyle = '#c8904f'; c.beginPath(); c.moveTo(25, 200); c.lineTo(125, 200); c.lineTo(102, 105); c.lineTo(48, 105); c.closePath(); c.fill();
+    c.fillStyle = '#5b3318'; c.fillRect(38, 20, 74, 85);
+    [[26, '#e9c27d'], [20, '#a0642f'], [13, '#b87538'], [6, '#0a0502']].forEach(([r, col]) => { c.fillStyle = col; c.beginPath(); c.ellipse(75, 62, r, r * 0.7, 0, 0, 7); c.fill(); });
+    [[48, 28], [102, 28]].forEach(([x, y]) => { c.fillStyle = '#ffcf3a'; c.beginPath(); c.ellipse(x, y, 7, 5, 0, 0, 7); c.fill(); c.fillStyle = '#000'; c.beginPath(); c.ellipse(x, y, 4.5, 3, 0, 0, 7); c.fill(); });
+    const f = (t * 0.6) % 1, y = f < 0.7 ? 195 - f / 0.7 * 90 : 105 - Math.sin((f - 0.7) / 0.3 * Math.PI) * 30 - (f - 0.7) / 0.3 * 43, r = f < 0.7 ? 8 - f * 5 : 4.5;
+    c.fillStyle = '#f4efe4'; c.beginPath(); c.arc(75, y, r, 0, 7); c.fill();
+  },
+  gopher(s, t) {
+    const c = s.cx; c.fillStyle = '#3c7c27'; c.fillRect(0, 0, 150, 200);
+    for (let i = 0; i < 9; i++) { const x = 30 + (i % 3) * 45, y = 60 + Math.floor(i / 3) * 50; c.fillStyle = '#1a0e06'; c.beginPath(); c.ellipse(x, y, 17, 7, 0, 0, 7); c.fill();
+      const up = Math.max(0, Math.sin(t * 2.2 + i * 2.7)); if (up > 0.3) { c.save(); c.beginPath(); c.rect(x - 20, y - 40, 40, 40); c.clip(); c.fillStyle = i === 4 ? '#f2b51c' : '#a9743e'; c.beginPath(); c.ellipse(x, y + 14 - up * 24, 11, 14, 0, 0, 7); c.fill(); c.fillStyle = '#1a0e06'; c.fillRect(x - 5, y + 6 - up * 24, 2.5, 2.5); c.fillRect(x + 3, y + 6 - up * 24, 2.5, 2.5); c.restore(); } }
+  },
+  canslam(s, t) {
+    const c = s.cx; for (let i = 0; i < 6; i++) { c.fillStyle = i % 2 ? '#7a1a1a' : '#8e2222'; c.fillRect(i * 25, 0, 25, 200); }
+    c.fillStyle = '#6b3f1c'; c.fillRect(10, 140, 130, 8);
+    const f = (t * 0.45) % 1, hit = f > 0.5;
+    [[-1, 0], [0, 0], [1, 0], [-0.5, 1], [0.5, 1], [0, 2]].forEach(([x, row], i) => {
+      let X = 75 + x * 20, Y = 140 - row * 26, rot = 0;
+      if (hit) { const e = (f - 0.5) * 2; X += (x || (i % 2 ? 1 : -1)) * e * 60; Y -= e * 40 - e * e * 110; rot = e * (i % 2 ? 6 : -6); }
+      c.save(); c.translate(X, Y - 13); c.rotate(rot); c.fillStyle = '#e8e9ec'; c.fillRect(-9, -13, 18, 26); c.fillStyle = '#d8322a'; c.fillRect(-9, -6, 18, 12); c.restore();
+    });
+    if (!hit) { const e = f * 2; c.fillStyle = '#f4efe4'; c.beginPath(); c.arc(75, 195 - e * 80, 9 - e * 4, 0, 7); c.fill(); }
+  },
+});
 let last = 0;
 function loop(now) {
   requestAnimationFrame(loop);

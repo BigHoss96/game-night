@@ -426,6 +426,62 @@ for k in range(3): b += f'<circle cx="{222 + k * 18}" cy="{130 - k * 32}" r="3.2
 b += '<rect width="400" height="320" fill="url(#scan)"/>'
 covers['rockdrift'] = svg(b, '<radialGradient id="bg" cx=".5" cy=".45" r=".75"><stop offset="0" stop-color="#0d1626"/><stop offset="1" stop-color="#03050a"/></radialGradient><pattern id="scan" width="4" height="4" patternUnits="userSpaceOnUse"><rect width="4" height="1" fill="#000" opacity=".25"/></pattern>')
 
+# ---------- Star Swarm: a neon formation over a dark starfield ----------
+_r.seed(11)
+b = '<rect width="400" height="320" fill="url(#bg)"/>'
+for _ in range(70): b += f'<circle cx="{_r.random()*400:.0f}" cy="{_r.random()*320:.0f}" r="{_r.random()*1.3+.3:.1f}" fill="#c8b8ff" opacity="{_r.random()*.6+.2:.2f}"/>'
+def _glow(d, col, w=2.6): return f'<path d="{d}" fill="{col}" fill-opacity=".25" stroke="{col}" stroke-width="{w*4}" stroke-opacity=".18" stroke-linejoin="round"/><path d="{d}" fill="none" stroke="{col}" stroke-width="{w}" stroke-linejoin="round"/>'
+for row, col in enumerate(['#ff6fe0', '#ffb347', '#7fe3ff']):
+    for k in range(6):
+        x, y = 80 + k * 48 + (row % 2) * 10, 70 + row * 44
+        b += _glow(f'M{x},{y-11} L{x+12},{y} L{x},{y+11} L{x-12},{y}Z M{x-12},{y} L{x-20},{y-9} M{x+12},{y} L{x+20},{y-9}', col)
+b += _glow('M200,232 L210,248 L228,262 L210,260 L206,272 L194,272 L190,260 L172,262 L190,248Z', '#bff3ff', 3)
+b += '<rect x="198" y="196" width="4" height="22" fill="#fff"/><rect x="194" y="192" width="12" height="30" fill="#bff3ff" opacity=".25"/>'
+b += '<rect width="400" height="320" fill="url(#scan)"/>'
+covers['starswarm'] = svg(b, '<radialGradient id="bg" cx=".5" cy=".35" r=".8"><stop offset="0" stop-color="#1c1038"/><stop offset="1" stop-color="#05030c"/></radialGradient><pattern id="scan" width="4" height="4" patternUnits="userSpaceOnUse"><rect width="4" height="1" fill="#000" opacity=".25"/></pattern>')
+
+# ---------- Hedge Hog: hedges, berries, a hedgehog and a fox ----------
+b = '<rect width="400" height="320" fill="#1d130a"/>'
+for (x, y, w, h) in [(0,0,400,26),(0,294,400,26),(0,0,26,320),(374,0,26,320),(70,70,90,26),(240,70,90,26),(70,150,26,90),(304,150,26,90),(150,200,100,26),(188,120,24,80)]:
+    b += f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="13" fill="#2c6a2a" stroke="#173d18" stroke-width="3"/><rect x="{x+4}" y="{y+4}" width="{max(0,w-8)}" height="{max(0,h-8)}" rx="9" fill="#3b8337"/>'
+for k in range(12): b += f'<circle cx="{60 + k*26}" cy="48" r="4" fill="#d8324a"/>'
+for k in range(6): b += f'<circle cx="48" cy="{120 + k*26}" r="4" fill="#d8324a"/><circle cx="352" cy="{120 + k*26}" r="4" fill="#d8324a"/>'
+b += '<g transform="translate(150,262)"><path d="M-30,0 L-26,-14 L-18,-8 L-14,-24 L-6,-12 L0,-28 L6,-12 L12,-22 L16,-6 L20,-12 L22,4Z" fill="#5a3c22"/><ellipse cx="0" cy="4" rx="24" ry="16" fill="#b08355"/><ellipse cx="16" cy="6" rx="16" ry="11" fill="#e9d3b0"/><circle cx="32" cy="6" r="4" fill="#2a1a10"/><circle cx="16" cy="0" r="3" fill="#2a1a10"/></g>'
+b += '<g transform="translate(286,262)"><path d="M14,4 Q40,0 36,-22 Q26,-4 8,10Z" fill="#e0582a"/><circle cx="36" cy="-20" r="6" fill="#fff"/><ellipse cx="0" cy="6" rx="18" ry="13" fill="#e0582a"/><path d="M-4,-2 L-10,-26 L-16,-8 L-24,-26 L-28,-2 L-38,2 L-16,12Z" fill="#e0582a"/><path d="M-16,2 L-38,2 L-18,12Z" fill="#fff3e6"/><circle cx="-38" cy="2" r="3.4" fill="#1a120c"/><circle cx="-20" cy="-6" r="3" fill="#1a120c"/></g>'
+b += '<g transform="translate(336,48)"><ellipse cx="0" cy="4" rx="11" ry="13" fill="#e8a22a"/><ellipse cx="0" cy="-6" rx="14" ry="7" fill="#7a4d1e"/></g>'
+covers['hedgehog'] = svg(b, '')
+
+# ---------- Roll Ball: a lane rolling up into the rings ----------
+b = '<rect width="400" height="320" fill="url(#bg)"/>'
+b += '<path d="M90,320 L310,320 L262,160 L138,160Z" fill="#e0ad6c"/><path d="M130,168 Q200,140 270,168Z" fill="#f2cf96"/>'
+b += '<path d="M120,160 L280,160 L262,20 L138,20Z" fill="#6b3c1c"/>'
+for (r, col) in [(62,'#e9c27d'),(54,'#8a5428'),(44,'#e9c27d'),(38,'#a0642f'),(28,'#e9c27d'),(22,'#b87538'),(12,'#0a0502')]:
+    b += f'<ellipse cx="200" cy="96" rx="{r}" ry="{r*0.62:.1f}" fill="{col}"/>'
+for x in (150, 250): b += f'<ellipse cx="{x}" cy="40" rx="15" ry="10" fill="#ffcf3a"/><ellipse cx="{x}" cy="40" rx="9" ry="6" fill="#000"/>'
+b += '<circle cx="206" cy="246" r="20" fill="url(#ball)"/><path d="M196,300 Q200,280 205,266" stroke="#fff5dc" stroke-width="5" stroke-linecap="round" opacity=".5" fill="none"/>'
+covers['rollball'] = svg(b, '<linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a2414"/><stop offset="1" stop-color="#140b06"/></linearGradient><radialGradient id="ball" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#fff"/><stop offset=".5" stop-color="#e4ddcf"/><stop offset="1" stop-color="#8d877a"/></radialGradient>')
+
+# ---------- Gopher Bop: holes in the grass, a gopher popping up, a mallet ----------
+b = '<rect width="400" height="320" fill="#3c7c27"/>'
+for i in range(9):
+    x, y = 100 + (i % 3) * 100, 90 + (i // 3) * 90
+    b += f'<ellipse cx="{x}" cy="{y}" rx="38" ry="15" fill="#6b4320"/><ellipse cx="{x}" cy="{y}" rx="31" ry="11" fill="#1a0e06"/>'
+b += '<clipPath id="c"><rect x="150" y="90" width="100" height="90"/></clipPath><g clip-path="url(#c)"><ellipse cx="200" cy="170" rx="26" ry="32" fill="#a9743e"/><circle cx="182" cy="146" r="7" fill="#a9743e"/><circle cx="218" cy="146" r="7" fill="#a9743e"/><ellipse cx="200" cy="176" rx="16" ry="20" fill="#e6c08a"/><circle cx="191" cy="160" r="4" fill="#1a0e06"/><circle cx="209" cy="160" r="4" fill="#1a0e06"/><ellipse cx="200" cy="169" rx="5" ry="3.5" fill="#3a1a10"/><rect x="196" y="173" width="3.5" height="7" fill="#fff"/><rect x="200.5" y="173" width="3.5" height="7" fill="#fff"/></g>'
+b += '<ellipse cx="200" cy="180" rx="38" ry="15" fill="none"/><path d="M162,180 A38,15 0 0 0 238,180 L231,181 A31,11 0 0 1 169,181Z" fill="#7d5128"/>'
+b += '<g transform="translate(268,118) rotate(28)"><rect x="-5" y="-6" width="10" height="100" fill="#8a5a2a"/><rect x="-40" y="-40" width="62" height="38" rx="10" fill="#d8322a"/><rect x="-40" y="-27" width="62" height="8" fill="#f4f1ea"/></g>'
+b += '<text x="128" y="120" font-size="22" fill="#ffe14d">★</text><text x="252" y="104" font-size="18" fill="#ffe14d">★</text>'
+covers['gopher'] = svg(b, '')
+
+# ---------- Can Slam: a can pyramid under a striped awning ----------
+b = ''.join(f'<rect x="{i*40}" y="0" width="40" height="320" fill="{"#7a1a1a" if i % 2 else "#8e2222"}"/>' for i in range(10))
+b += ''.join(f'<rect x="{i*40}" y="0" width="40" height="52" fill="{"#f4efe4" if i % 2 else "#d8322a"}"/><circle cx="{i*40+20}" cy="52" r="20" fill="{"#f4efe4" if i % 2 else "#d8322a"}"/>' for i in range(10))
+b += '<rect x="40" y="250" width="320" height="14" fill="#6b3f1c"/><rect x="40" y="250" width="320" height="4" fill="#8e5a2c"/>'
+for (x, row) in [(-1,0),(0,0),(1,0),(-0.5,1),(0.5,1),(0,2)]:
+    cx_, cy_ = 200 + x * 52, 250 - row * 64
+    b += f'<rect x="{cx_-24}" y="{cy_-62}" width="48" height="62" fill="url(#can)"/><rect x="{cx_-24}" y="{cy_-48}" width="48" height="30" fill="#d8322a"/><rect x="{cx_-24}" y="{cy_-62}" width="48" height="3" fill="#000" opacity=".25"/>'
+b += '<circle cx="300" cy="286" r="22" fill="url(#ball)"/>'
+covers['canslam'] = svg(b, '<linearGradient id="can" x1="0" x2="1"><stop offset="0" stop-color="#8d9096"/><stop offset=".35" stop-color="#f2f3f5"/><stop offset="1" stop-color="#7a7d84"/></linearGradient><radialGradient id="ball" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#fff"/><stop offset=".55" stop-color="#e8e2d2"/><stop offset="1" stop-color="#9a9384"/></radialGradient>')
+
 for k, v in covers.items():
     with open(os.path.join(OUT, f'cover-{k}.svg'), 'w') as f: f.write(v)
 print('wrote', ', '.join(covers))

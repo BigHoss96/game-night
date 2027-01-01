@@ -20,6 +20,10 @@ Free card and tile games that run entirely in the browser. No accounts, no serve
 | `games/kingoftokyo/` | King of Tokyo (testing): rules engine + bots (`engine.js`), UI (`src.html`), rules and bot self-play tests (`test.js`) |
 | `games/pinball/` | Pinball (testing): "Gridiron" football table — physics, table layout and rules (`engine.js`), canvas renderer with lights, dot-matrix display and synth sound (`src.html`), physics and rules tests plus bot play (`test.js`) |
 | `games/rockdrift/` | Rock Drift (testing, arcade): original vector rock shooter — wraparound physics, splitting rocks, scavenger drones, waves (`engine.js`), glowing vector renderer, touch pad, sound, initials high scores (`src.html`), engine tests plus autopilot games (`test.js`) |
+| `games/starswarm/` | Star Swarm (testing, arcade): original formation shooter — entry paths, swaying formation, dives, wingman pods, bonus stages (`engine.js`), neon renderer with drag controls (`src.html`), tests plus autopilot games (`test.js`) |
+| `games/hedgehog/` | Hedge Hog (testing, arcade): original maze chase — grid movement with buffered turns, four foxes with their own hunting styles, acorns, treats, levels (`engine.js`), hedge-maze renderer with swipe controls (`src.html`), tests plus autopilot games (`test.js`) |
+| `games/rollball/` `games/gopher/` `games/canslam/` | Midway games in the arcade (testing): alley roller, gopher bopping and can knockdown. Each awards tickets (`gn.tickets.v1`) shown in the arcade |
+| `shared/arcadekit.js` | Shared by the newer arcade games: screen layout, synth sound, initials high scores, pause menu, tickets, swipe helper |
 | `site/arcade.html` | The arcade room, reached through the doorway on the home page: cabinets with attract screens, the pinball table, a high-score board |
 | `site/` | Home page, testing area (`testing.html`) and offline support (`sw.js`) |
 | `icons/` | App icons for each game |

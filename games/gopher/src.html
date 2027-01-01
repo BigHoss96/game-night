@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#14200d">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800;900&family=Audiowide&display=swap" rel="stylesheet">
+<title>Gopher Bop</title>
+<style>
+:root{--bg:#14200d;--stage:radial-gradient(120% 70% at 50% 30%,#2b4a1c,#101a0a 75%);--glow:#ffcf3a;--hot:#ff6a3c;--logo:#fff6d6;--ink:#f6f4e6;
+  --tk-bg:#14200d;--tk-panel:#f4f1ea;--tk-ink:#15171d;--tk-mute:#666b77;--tk-line:#ddd8cc;--tk-accent:#ffcf3a;--tk-accent-ink:#2a1a00}
+.cb{font-size:14px;color:#ffcf3a}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+/*TABLEKIT*/
+</script>
+<script>
+/*ARCADEKIT*/
+</script>
+<script>
+/*ENGINE*/
+</script>
+<script>
+'use strict';
+const BEST = 'gopher.best.v1', PREFS = 'gopher.prefs.v1', W = 400, H = 580;
+let prefs = Object.assign({ sound: true, ini: '' }, AK.store.get(PREFS, {}));
+const S = AK.screen({ W, H, hiLabel: 'BEST' });
+const cx = S.cx;
+const SND = AK.sound(() => prefs.sound);
+const sfx = {
+  pop: () => SND.tone(300, 0.08, 'sine', 0.08, 700),
+  bop: mult => { SND.noise(0.06, 0.5, 1800); SND.tone(160 + mult * 40, 0.12, 'square', 0.1, 80); },
+  gold: () => SND.tune([1047, 1319, 1568, 2093], 'square', 0.06, 0.05),
+  bunny: () => SND.tone(400, 0.4, 'sawtooth', 0.08, 150),
+  whiff: () => SND.noise(0.05, 0.15, 600),
+  end: () => SND.tune([784, 659, 523, 659, 784, 1047], 'square', 0.07, 0.12),
+  tick: () => SND.tone(1200, 0.03, 'square', 0.04),
+};
+// 3×3 holes, the back row smaller (it's further away)
+const HOLES = Array.from({ length: 9 }, (_, i) => { const r = Math.floor(i / 3), c = i % 3, s = 0.82 + r * 0.09; return { x: W / 2 + (c - 1) * (112 + r * 8), y: 190 + r * 130, s }; });
+let G = null, mode = 'attract', paused = false, startedAt = 0, last = 0, lastTick = 0;
+const pops = [], hits = [];
+let mallet = null;
+
+function drawBoard(t) {
+  // cabinet top with a wooden frame and lights
+  cx.fillStyle = '#5a3418'; cx.fillRect(8, 60, W - 16, H - 70);
+  const gg = cx.createLinearGradient(0, 80, 0, H); gg.addColorStop(0, '#4f9a34'); gg.addColorStop(1, '#3c7c27');
+  cx.fillStyle = gg; cx.fillRect(22, 74, W - 44, H - 98);
+  for (let i = 0; i < 140; i++) { const x = 24 + ((i * 97) % (W - 48)), y = 76 + ((i * 53) % (H - 102)); cx.fillStyle = i % 2 ? 'rgba(140,210,90,.35)' : 'rgba(30,80,20,.35)'; cx.fillRect(x, y, 2, 5); }
+  for (let i = 0; i < 13; i++) { const x = 24 + i * 29.5, on = (Math.floor(t * 5) + i) % 2 === 0; cx.beginPath(); cx.arc(x, 66, 4.5, 0, 7); cx.fillStyle = on ? '#ffe27a' : '#6a4a1a'; cx.fill(); }
+  cx.font = '22px Audiowide, Archivo'; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.fillStyle = '#fff6d6'; cx.fillText('GOPHER BOP', W / 2, 30);
+}
+function hole(h, front) {
+  // back half (dark opening) or front lip (drawn over the critter)
+  cx.save(); cx.translate(h.x, h.y); cx.scale(h.s, h.s);
+  if (!front) { cx.fillStyle = '#6b4320'; cx.beginPath(); cx.ellipse(0, 0, 50, 20, 0, 0, 7); cx.fill(); cx.fillStyle = '#1a0e06'; cx.beginPath(); cx.ellipse(0, 0, 42, 15, 0, 0, 7); cx.fill(); }
+  else { cx.fillStyle = '#7d5128'; cx.beginPath(); cx.ellipse(0, 0, 50, 20, 0, 0, Math.PI); cx.ellipse(0, 2, 42, 15, 0, Math.PI, 0, true); cx.fill(); cx.fillStyle = 'rgba(0,0,0,.18)'; cx.beginPath(); cx.ellipse(0, 10, 50, 8, 0, 0, Math.PI); cx.fill(); }
+  cx.restore();
+}
+function critter(h, m, t) {
+  // how far out of the hole it is: quick rise, quick drop at the end
+  const e = t - m.born; let up = Math.min(1, e / 0.12), life = m.upFor - e;
+  if (m.state === 'up' && life < 0.12) up = Math.max(0, life / 0.12);
+  const bop = m.state === 'bopped' ? Math.min(1, (t - m.hitAt) / 0.35) : 0;
+  const rise = (m.state === 'bopped' ? 1 - bop : up) * 56;
+  cx.save(); cx.translate(h.x, h.y); cx.scale(h.s, h.s);
+  cx.beginPath(); cx.rect(-60, -140, 120, 140); cx.clip();                // hide everything below the rim
+  cx.translate(0, 34 - rise);
+  const squash = m.state === 'bopped' ? 1 - Math.min(0.35, bop * 2) * 0.6 : 1;
+  cx.scale(1 + (1 - squash) * 0.6, squash);
+  const body = m.kind === 'gold' ? '#f2b51c' : m.kind === 'bunny' ? '#f4f1ea' : '#a9743e', belly = m.kind === 'gold' ? '#ffe27a' : m.kind === 'bunny' ? '#ffffff' : '#e6c08a';
+  if (m.kind === 'bunny') { cx.fillStyle = body; cx.beginPath(); cx.ellipse(-11, -58, 7, 20, -0.15, 0, 7); cx.ellipse(11, -58, 7, 20, 0.15, 0, 7); cx.fill(); cx.fillStyle = '#f6b3c4'; cx.beginPath(); cx.ellipse(-11, -58, 3.5, 14, -0.15, 0, 7); cx.ellipse(11, -58, 3.5, 14, 0.15, 0, 7); cx.fill(); }
+  cx.fillStyle = body; cx.beginPath(); cx.ellipse(0, -12, 30, 36, 0, 0, 7); cx.fill();
+  if (m.kind !== 'bunny') { cx.beginPath(); cx.arc(-20, -40, 8, 0, 7); cx.arc(20, -40, 8, 0, 7); cx.fill(); }
+  cx.fillStyle = belly; cx.beginPath(); cx.ellipse(0, -6, 19, 24, 0, 0, 7); cx.fill();
+  // face
+  const dizzy = m.state === 'bopped';
+  cx.strokeStyle = '#1a0e06'; cx.fillStyle = '#1a0e06'; cx.lineWidth = 2.5;
+  for (const s of [-1, 1]) { if (dizzy) { cx.beginPath(); cx.moveTo(s * 11 - 4, -28); cx.lineTo(s * 11 + 4, -20); cx.moveTo(s * 11 + 4, -28); cx.lineTo(s * 11 - 4, -20); cx.stroke(); } else { cx.beginPath(); cx.arc(s * 11, -24, 4, 0, 7); cx.fill(); cx.fillStyle = '#fff'; cx.beginPath(); cx.arc(s * 11 + 1.3, -25.5, 1.4, 0, 7); cx.fill(); cx.fillStyle = '#1a0e06'; } }
+  cx.fillStyle = m.kind === 'bunny' ? '#f08aa4' : '#3a1a10'; cx.beginPath(); cx.ellipse(0, -14, 5, 3.6, 0, 0, 7); cx.fill();
+  if (m.kind !== 'bunny') { cx.fillStyle = '#fff'; cx.fillRect(-4, -9, 3.6, 7); cx.fillRect(0.4, -9, 3.6, 7); }
+  if (m.kind === 'gold' && !dizzy) { cx.fillStyle = '#fff'; const a = t * 6; for (const k of [0, 2.1, 4.2]) { const x = Math.cos(a + k) * 34, y = -20 + Math.sin(a + k) * 30; cx.beginPath(); cx.moveTo(x, y - 5); cx.lineTo(x + 1.5, y - 1.5); cx.lineTo(x + 5, y); cx.lineTo(x + 1.5, y + 1.5); cx.lineTo(x, y + 5); cx.lineTo(x - 1.5, y + 1.5); cx.lineTo(x - 5, y); cx.lineTo(x - 1.5, y - 1.5); cx.fill(); } }
+  cx.restore();
+  if (dizzy) { cx.fillStyle = '#ffe14d'; for (let k = 0; k < 3; k++) { const a = t * 8 + k * 2.1; cx.font = '14px Archivo'; cx.fillText('★', h.x + Math.cos(a) * 26 * h.s, h.y - 64 * h.s + Math.sin(a) * 8); } }
+}
+function drawMallet(t) {
+  if (!mallet) return;
+  const e = t - mallet.t0; if (e > 0.25) { mallet = null; return; }
+  const ang = e < 0.08 ? -0.9 + e / 0.08 * 1.1 : 0.2 - (e - 0.08) * 2;
+  cx.save(); cx.translate(mallet.x + 40, mallet.y + 10); cx.rotate(ang);
+  cx.fillStyle = '#8a5a2a'; cx.fillRect(-4, -8, 8, 80);
+  cx.fillStyle = '#d8322a'; cx.beginPath(); cx.roundRect(-34, -30, 52, 30, 8); cx.fill(); cx.fillStyle = '#f4f1ea'; cx.fillRect(-34, -20, 52, 6);
+  cx.restore();
+}
+function render(t) {
+  S.begin();
+  drawBoard(t);
+  const gt = G ? G.t : 0, holes = G ? G.holes : [];
+  // draw back to front so nearer holes overlap farther ones
+  for (let i = 0; i < 9; i++) { const h = HOLES[i]; hole(h, false); if (holes[i]) critter(h, holes[i], gt); hole(h, true); }
+  // timer bar
+  if (G && mode !== 'attract') {
+    const f = G.left / GB.ROUND; cx.fillStyle = 'rgba(0,0,0,.35)'; cx.beginPath(); cx.roundRect(40, 88, W - 80, 12, 6); cx.fill();
+    cx.fillStyle = f < 0.2 ? '#ff5a3c' : '#ffcf3a'; cx.beginPath(); cx.roundRect(40, 88, (W - 80) * f, 12, 6); cx.fill();
+    cx.font = '900 13px Archivo'; cx.fillStyle = '#fff'; cx.textAlign = 'center'; cx.fillText(Math.ceil(G.left) + 's', W / 2, 114);
+  }
+  for (let i = pops.length - 1; i >= 0; i--) { const p = pops[i], e = t - p.t0; if (e > 0.9) { pops.splice(i, 1); continue; } cx.globalAlpha = 1 - e / 0.9; cx.font = '900 24px Archivo'; cx.textAlign = 'center'; cx.lineWidth = 4; cx.strokeStyle = '#1a0e06'; cx.strokeText(p.text, p.x, p.y - e * 40); cx.fillStyle = p.col; cx.fillText(p.text, p.x, p.y - e * 40); cx.globalAlpha = 1; }
+  drawMallet(t);
+}
+function events(t) {
+  for (const e of G.events) {
+    const h = HOLES[e.i];
+    if (e.t === 'pop') sfx.pop();
+    if (e.t === 'bop') { if (e.kind === 'bunny') { sfx.bunny(); pops.push({ x: h.x, y: h.y - 70, text: '−20', col: '#ff8a8a', t0: t }); } else { sfx.bop(e.mult); if (e.kind === 'gold') sfx.gold(); pops.push({ x: h.x, y: h.y - 70, text: '+' + e.pts, col: e.kind === 'gold' ? '#ffe14d' : '#ffffff', t0: t }); } if (navigator.vibrate) navigator.vibrate(e.kind === 'bunny' ? 60 : 20); }
+    if (e.t === 'whiff') sfx.whiff();
+    if (e.t === 'over') setTimeout(gameOver, 500);
+  }
+  G.events.length = 0;
+}
+S.cv.addEventListener('pointerdown', e => {
+  e.preventDefault(); SND.unlock();
+  if (mode !== 'play' || paused || G.over) return;
+  const p = S.toWorld(e); mallet = { x: p.x, y: p.y, t0: performance.now() / 1000 };
+  // the nearest hole to the tap (a generous target: the critter pokes up above its hole)
+  let best = -1, bd = 1e9;
+  HOLES.forEach((h, i) => { const d = Math.hypot((p.x - h.x) / h.s, (p.y - (h.y - 30 * h.s)) / h.s * 0.9); if (d < bd) { bd = d; best = i; } });
+  if (bd < 70) GB.bop(G, best); else sfx.whiff();
+});
+document.getElementById('akMenu').onclick = () => mode === 'play' ? menu() : AK.rules(RULES);
+document.addEventListener('keydown', e => {
+  if ((e.code === 'Space' || e.code === 'Enter') && mode === 'attract' && !document.querySelector('.tk-scrim')) { e.preventDefault(); start(); return; }
+  if (e.code === 'Escape' && mode === 'play') { menu(); return; }
+  // number keys 1-9 like a phone keypad (7 8 9 on top)
+  const k = { Digit7: 0, Digit8: 1, Digit9: 2, Digit4: 3, Digit5: 4, Digit6: 5, Digit1: 6, Digit2: 7, Digit3: 8, Numpad7: 0, Numpad8: 1, Numpad9: 2, Numpad4: 3, Numpad5: 4, Numpad6: 5, Numpad1: 6, Numpad2: 7, Numpad3: 8 }[e.code];
+  if (k != null && mode === 'play' && !paused) { const h = HOLES[k]; mallet = { x: h.x - 20, y: h.y - 60, t0: performance.now() / 1000 }; GB.bop(G, k); }
+});
+addEventListener('visibilitychange', () => { if (document.hidden && mode === 'play' && !paused) menu(); });
+function hud() {
+  const top = AK.top(BEST), on = G && mode !== 'attract';
+  S.hud(on ? G.score : 0, Math.max(top, on ? G.score : 0), on ? (GB.mult(G) > 1 ? `<span class="cb">×${GB.mult(G)} COMBO</span>` : '') : `<span class="ak-tix">🎟 ${AK.tickets.get()}</span>`);
+}
+function frame(now) {
+  requestAnimationFrame(frame);
+  const dt = Math.min(0.05, (now - last) / 1000 || 0), t = now / 1000; last = now;
+  if (mode === 'play' && !paused) { GB.step(G, dt); events(t); hud(); if (G.left < 5.5 && Math.ceil(G.left) !== lastTick) { lastTick = Math.ceil(G.left); sfx.tick(); } }
+  render(t);
+}
+const RULES = `<p>Gophers pop out of their holes. Tap them before they duck back down. You have 40 seconds, and they get faster.</p>
+  <ul><li>Gophers are 10 points. <b>Golden gophers</b> are 50, but they're quick.</li>
+  <li><b>Don't bop the bunnies.</b> They cost 20 points and break your combo.</li>
+  <li>Every 5 bops in a row raises your multiplier, up to ×5. Letting a gopher get away resets it.</li>
+  <li>On a keyboard, the number pad works: 7 8 9 are the back row.</li></ul>
+  <p>Your score turns into <b>tickets</b> at the end.</p>`;
+function start() { SND.unlock(); G = GB.newGame(); mode = 'play'; paused = false; pops.length = 0; startedAt = Date.now(); S.ov.style.display = 'none'; lastTick = 0; hud(); }
+function home(hl) {
+  mode = 'attract'; hud();
+  S.ov.style.display = 'flex';
+  S.ov.innerHTML = `<div class="ak-logo">GOPHER<br>BOP</div><div class="ak-tag">Bop the gophers. Spare the bunnies.</div>
+    <button class="ak-go" id="go"><span class="ak-blink">▶</span> Play</button>${AK.table(BEST, hl, 'BEST SCORES')}
+    <div class="ak-links"><button id="how">How to play</button>${location.protocol.startsWith('http') ? '<a href="../arcade.html">← Arcade</a>' : ''}${window.GNReport ? '<button id="bug">⚑ Report bug</button>' : ''}</div>`;
+  document.getElementById('go').onclick = start; document.getElementById('how').onclick = () => AK.rules(RULES);
+  if (document.getElementById('bug')) document.getElementById('bug').onclick = () => GNReport.open();
+}
+function gameOver() {
+  mode = 'over'; sfx.end();
+  const tix = GB.tickets(G.score), total = AK.tickets.add(tix);
+  S.ov.style.display = 'flex'; S.ov.innerHTML = `<div class="ak-logo" style="font-size:40px">${G.score.toLocaleString()}</div><div class="ak-tag">points · best combo ${G.best}</div><div class="ak-tix" style="font-size:22px;padding:6px 14px">You won 🎟 ${tix} tickets</div><div class="ak-tag">${total.toLocaleString()} tickets saved</div>`;
+  const facts = { golds: G.stats.golds, bunnies: G.stats.bunnies, combo: G.best, tickets: tix };
+  setTimeout(() => AK.initials({ key: BEST, prefsKey: PREFS, score: G.score, done: (place, ini) => {
+    if (window.GNAch) GNAch.record({ players: [{ name: ini || 'You', bot: false, score: G.score }], winners: [0], ms: Date.now() - startedAt, facts });
+    home(place);
+  } }), 1800);
+}
+function menu() {
+  paused = true;
+  AK.pauseMenu({ resume: () => { paused = false; last = performance.now(); }, quit: () => { paused = false; G.over = true; gameOver(); },
+    sound: () => prefs.sound, toggleSound: () => { prefs.sound = !prefs.sound; AK.store.set(PREFS, Object.assign(AK.store.get(PREFS, {}), { sound: prefs.sound })); }, rules: RULES });
+}
+home(-1); requestAnimationFrame(t => { last = t; frame(t); });
+</script>
+</body>
+</html>

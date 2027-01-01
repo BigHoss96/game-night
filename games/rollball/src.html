@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#1a0f0a">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800;900&family=Audiowide&display=swap" rel="stylesheet">
+<title>Roll Ball</title>
+<style>
+:root{--bg:#1a0f0a;--stage:radial-gradient(120% 70% at 50% 20%,#3a2414,#140b06 75%);--glow:#ffcf3a;--hot:#ff6a3c;--logo:#fff3d0;--ink:#fbf1e1;
+  --tk-bg:#1a0f0a;--tk-panel:#f4f1ea;--tk-ink:#15171d;--tk-mute:#666b77;--tk-line:#ddd8cc;--tk-accent:#ffcf3a;--tk-accent-ink:#2a1a00}
+.bl{display:flex;gap:3px}.bl i{width:11px;height:11px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#d8d2c4 60%,#8d877a)}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+/*TABLEKIT*/
+</script>
+<script>
+/*ARCADEKIT*/
+</script>
+<script>
+/*ENGINE*/
+</script>
+<script>
+'use strict';
+const BEST = 'rollball.best.v1', PREFS = 'rollball.prefs.v1', W = 400, H = 700;
+let prefs = Object.assign({ sound: true, ini: '' }, AK.store.get(PREFS, {}));
+const S = AK.screen({ W, H, hiLabel: 'BEST' });
+const cx = S.cx;
+const SND = AK.sound(() => prefs.sound);
+const sfx = {
+  roll: d => SND.noise(d, 0.25, 260),
+  thunk: () => { SND.tone(120, 0.12, 'sine', 0.3, 60); SND.noise(0.08, 0.3, 900); },
+  clack: () => { SND.noise(0.05, 0.35, 3000, 'highpass'); SND.tone(700, 0.05, 'square', 0.05); },
+  pts: p => SND.tune(p >= 100 ? [784, 988, 1175, 1568, 1976] : p >= 50 ? [784, 988, 1319] : p >= 30 ? [659, 880] : [523], 'square', 0.07, 0.08),
+  gutter: () => SND.tone(300, 0.4, 'triangle', 0.08, 120),
+  tickets: () => SND.tune([1047, 1319, 1047, 1319, 1568], 'square', 0.06, 0.07),
+};
+
+// ---------- geometry: the lane in perspective and the tilted target board above it ----------
+const LANE_BOT = 680, LANE_TOP = 320;
+function lanePt(x, d) { const t = d / RB.HUMP, y = LANE_BOT - t * (LANE_BOT - LANE_TOP), hw = 150 - t * 58; return { x: W / 2 + (x / RB.WALL) * (hw - 16), y, s: 1 - t * 0.38 }; }
+function boardPt(bx, by) { return { x: W / 2 + bx * 150 * (1 - by * 0.14), y: 300 - by * 200, s: 0.62 - by * 0.16 }; }
+function ring(bx, by, r, fill, stroke, lw) { const p = boardPt(bx, by); cx.beginPath(); cx.ellipse(p.x, p.y, r * 150 * (1 - by * 0.14), r * RB.SQUASH * 200, 0, 0, 7); if (fill) { cx.fillStyle = fill; cx.fill(); } if (stroke) { cx.strokeStyle = stroke; cx.lineWidth = lw || 2; cx.stroke(); } }
+
+let G = null, mode = 'attract', paused = false, startedAt = 0, last = 0;
+let anim = null;          // the ball in motion: { res, t0 }
+let swipe = null, trail = [];
+const pops = [];
+let lightsT = 0;
+
+function drawCabinet(t) {
+  // side rails and lane
+  cx.fillStyle = '#5a3418'; cx.beginPath(); cx.moveTo(30, H); cx.lineTo(W - 30, H); cx.lineTo(W / 2 + 104, LANE_TOP - 10); cx.lineTo(W / 2 - 104, LANE_TOP - 10); cx.closePath(); cx.fill();
+  const lg = cx.createLinearGradient(0, LANE_TOP, 0, LANE_BOT); lg.addColorStop(0, '#c8904f'); lg.addColorStop(1, '#e6b474');
+  cx.fillStyle = lg; cx.beginPath(); cx.moveTo(W / 2 - 150, LANE_BOT + 20); cx.lineTo(W / 2 + 150, LANE_BOT + 20); cx.lineTo(W / 2 + 92, LANE_TOP); cx.lineTo(W / 2 - 92, LANE_TOP); cx.closePath(); cx.fill();
+  // lane boards
+  cx.strokeStyle = 'rgba(120,70,30,.35)'; cx.lineWidth = 1;
+  for (let k = -3; k <= 3; k++) { const a = lanePt(k / 3.5 * RB.WALL, 0), b = lanePt(k / 3.5 * RB.WALL, RB.HUMP); cx.beginPath(); cx.moveTo(a.x, a.y + 20); cx.lineTo(b.x, b.y); cx.stroke(); }
+  // the hump
+  const h1 = lanePt(-RB.WALL, RB.HUMP), h2 = lanePt(RB.WALL, RB.HUMP);
+  const hg = cx.createLinearGradient(0, LANE_TOP - 16, 0, LANE_TOP + 8); hg.addColorStop(0, '#f2cf96'); hg.addColorStop(1, '#a56a35');
+  cx.fillStyle = hg; cx.beginPath(); cx.moveTo(h1.x - 14, LANE_TOP + 6); cx.quadraticCurveTo(W / 2, LANE_TOP - 26, h2.x + 14, LANE_TOP + 6); cx.closePath(); cx.fill();
+  // target board: dark wood with raised rings
+  cx.fillStyle = '#2a170b'; cx.beginPath(); cx.moveTo(W / 2 - 124, 310); cx.lineTo(W / 2 + 124, 310); cx.lineTo(W / 2 + 104, 70); cx.lineTo(W / 2 - 104, 70); cx.closePath(); cx.fill();
+  const bg2 = cx.createLinearGradient(0, 80, 0, 300); bg2.addColorStop(0, '#5b3318'); bg2.addColorStop(1, '#7b4822');
+  cx.fillStyle = bg2; cx.beginPath(); cx.moveTo(W / 2 - 116, 302); cx.lineTo(W / 2 + 116, 302); cx.lineTo(W / 2 + 98, 78); cx.lineTo(W / 2 - 98, 78); cx.closePath(); cx.fill();
+  // bottom trough (10)
+  cx.fillStyle = '#1a0d05'; cx.beginPath(); cx.ellipse(W / 2, 292, 104, 10, 0, 0, 7); cx.fill();
+  // rings from the outside in
+  const C = RB.CENTER;
+  const R = RB.RINGS.map(r => r[0]);                    // 50, 40, 30, 20 ring radii
+  [[R[3], '#8a5428'], [R[2], '#a0642f'], [R[1], '#b87538'], [R[0], '#1a0d05']].forEach(([r, col]) => { ring(C.x, C.y, r + 0.02, '#e9c27d'); ring(C.x, C.y, r, col); });
+  ring(C.x, C.y, R[0] * 0.55, '#000');
+  // corner cups
+  for (const c of RB.CORNERS) { ring(c.x, c.y, RB.CORNER_R + 0.02, '#ffcf3a'); ring(c.x, c.y, RB.CORNER_R, '#000'); }
+  // ring numbers, in each band just below the centre
+  cx.font = '900 12px Archivo'; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.fillStyle = '#ffe6b0';
+  const cp = boardPt(C.x, C.y), band = (a, b) => ((a + b) / 2) * 150 * (1 - C.y * 0.14);
+  [['40', R[0], R[1]], ['30', R[1], R[2]], ['20', R[2], R[3]]].forEach(([n, a2, b2]) => { cx.fillText(n, cp.x - band(a2, b2), cp.y + 1); cx.fillText(n, cp.x + band(a2, b2), cp.y + 1); });
+  cx.fillText('10', cp.x, 287); cx.fillStyle = '#ffcf3a'; cx.fillText('50', cp.x, cp.y - R[0] * RB.SQUASH * 200 - 8);
+  let p;
+  for (const c of RB.CORNERS) { p = boardPt(c.x, c.y); cx.fillStyle = '#ffcf3a'; cx.fillText('100', p.x, p.y - 14); }
+  // marquee bulbs along the top
+  for (let i = 0; i < 11; i++) { const x = 60 + i * 28, on = (Math.floor(t * 4) + i) % 3 !== 0; cx.beginPath(); cx.arc(x, 44, 5, 0, 7); cx.fillStyle = on ? '#ffe27a' : '#6a4a1a'; cx.fill(); if (on) { cx.fillStyle = 'rgba(255,220,120,.25)'; cx.beginPath(); cx.arc(x, 44, 11, 0, 7); cx.fill(); } }
+  cx.font = '20px Audiowide, Archivo'; cx.fillStyle = '#fff3d0'; cx.fillText('ROLL BALL', W / 2, 20);
+}
+function drawBall(x, y, r) {
+  cx.fillStyle = 'rgba(0,0,0,.35)'; cx.beginPath(); cx.ellipse(x + r * 0.2, y + r * 0.7, r, r * 0.4, 0, 0, 7); cx.fill();
+  const g2 = cx.createRadialGradient(x - r * 0.35, y - r * 0.4, r * 0.1, x, y, r); g2.addColorStop(0, '#ffffff'); g2.addColorStop(0.5, '#e4ddcf'); g2.addColorStop(1, '#8d877a');
+  cx.fillStyle = g2; cx.beginPath(); cx.arc(x, y, r, 0, 7); cx.fill();
+}
+// where the ball is at time e (seconds) into a roll
+function ballAt(res, e) {
+  const laneT = 0.75 / (0.6 + res.v0 * 0.35);
+  const lanePos = f => { const L = res.lane, k = Math.min(L.length - 1, f * (L.length - 1)), i = Math.floor(k), fr = k - i, a = L[i], b = L[Math.min(L.length - 1, i + 1)]; return lanePt(a.x + (b.x - a.x) * fr, a.d + (b.d - a.d) * fr); };
+  if (res.short) {
+    const up = laneT * 0.9;
+    if (e < up) { const p = lanePos(Math.sin(e / up * Math.PI / 2)); return { ...p, r: 15 * p.s, phase: 'lane' }; }
+    if (e < up * 2) { const p = lanePos(Math.cos((e - up) / up * Math.PI / 2)); return { ...p, r: 15 * p.s, phase: 'back' }; }
+    return null;
+  }
+  if (e < laneT) { const p = lanePos(e / laneT); return { ...p, r: 15 * p.s, phase: 'lane' }; }
+  const fly = 0.34, settle = 0.4, a = lanePt(res.lane[res.lane.length - 1].x, RB.HUMP), b = boardPt(res.land.x, res.land.y);
+  if (e < laneT + fly) { const f = (e - laneT) / fly; return { x: a.x + (b.x - a.x) * f, y: a.y + (b.y - a.y) * f - Math.sin(f * Math.PI) * (40 + res.vh * 16), r: (15 * a.s) * (1 - f) + 15 * b.s * f + Math.sin(f * Math.PI) * 3, phase: 'fly' }; }
+  if (e < laneT + fly + settle) { const f = (e - laneT - fly) / settle, c = res.cup.back ? boardPt(res.cup.x, 0.03) : boardPt(res.cup.x, res.cup.y), k = res.pts === 10 && !res.cup.back ? Math.min(1, f * 1.3) : f; const tx = res.pts === 10 ? boardPt(b.x > W / 2 ? 0.3 : -0.3, 0.03) : c; return { x: b.x + (tx.x - b.x) * k, y: b.y + (tx.y - b.y) * k, r: 15 * b.s * (1 - f * 0.5), phase: 'settle', fade: f }; }
+  return null;
+}
+function rollTime(res) { const laneT = 0.75 / (0.6 + res.v0 * 0.35); return res.short ? laneT * 1.8 : laneT + 0.74; }
+
+function render(t) {
+  S.begin();
+  drawCabinet(t);
+  // balls waiting in the return at the bottom
+  if (G) for (let i = 0; i < G.balls - (anim ? 0 : 1); i++) drawBall(W / 2 - 100 + i * 25, 690, 9);
+  // the ball in hand (when nothing is rolling)
+  if (G && !G.over && !anim && mode === 'play') {
+    const x0 = swipe ? swipe.x0 : 0, p = lanePt(x0, 0.02);
+    drawBall(p.x, p.y, 15);
+    if (trail.length > 1) { cx.strokeStyle = 'rgba(255,230,160,.5)'; cx.lineWidth = 6; cx.lineCap = 'round'; cx.beginPath(); trail.forEach((q, i) => i ? cx.lineTo(q.x, q.y) : cx.moveTo(q.x, q.y)); cx.stroke(); }
+  }
+  if (anim) {
+    const e = t - anim.t0, b = ballAt(anim.res, e);
+    if (b) { cx.globalAlpha = b.fade ? 1 - b.fade * 0.8 : 1; drawBall(b.x, b.y, b.r); cx.globalAlpha = 1; if (b.phase === 'fly' && !anim.thunked) { anim.thunked = true; sfx.thunk(); } }
+    if (e > rollTime(anim.res)) { const r = anim.res; anim = null; landed(r, t); }
+  }
+  for (let i = pops.length - 1; i >= 0; i--) { const p = pops[i], e = t - p.t0; if (e > 1.2) { pops.splice(i, 1); continue; } cx.globalAlpha = Math.min(1, (1.2 - e) / 0.4); cx.font = `900 ${p.big ? 40 : 30}px Archivo`; cx.textAlign = 'center'; cx.lineWidth = 5; cx.strokeStyle = '#3a1a00'; cx.strokeText(p.text, p.x, p.y - e * 30); cx.fillStyle = p.big ? '#ffe14d' : '#fff3d0'; cx.fillText(p.text, p.x, p.y - e * 30); cx.globalAlpha = 1; }
+}
+function landed(res, t) {
+  if (res.short) { sfx.gutter(); pops.push({ x: W / 2, y: 520, text: 'Too soft', t0: t }); }
+  else { sfx.clack(); setTimeout(() => sfx.pts(res.pts), 80); const p = res.pts === 10 ? boardPt(0, 0.1) : boardPt(res.cup.x, res.cup.y); pops.push({ x: p.x, y: p.y - 10, text: '+' + res.pts, t0: t, big: res.pts >= 50 }); }
+  hud();
+  if (G.over) setTimeout(gameOver, 900);
+}
+
+// ---------- input: swipe up the lane ----------
+S.cv.addEventListener('pointerdown', e => {
+  e.preventDefault(); SND.unlock();
+  if (mode !== 'play' || anim || G.over) return;
+  const p = S.toWorld(e); S.cv.setPointerCapture(e.pointerId);
+  const x0 = Math.max(-RB.WALL, Math.min(RB.WALL, (p.x - W / 2) / 134 * RB.WALL));
+  swipe = { id: e.pointerId, x0, pts: [{ x: p.x, y: p.y, t: performance.now() }] }; trail = [p];
+});
+S.cv.addEventListener('pointermove', e => { if (!swipe || e.pointerId !== swipe.id) return; const p = S.toWorld(e); swipe.pts.push({ x: p.x, y: p.y, t: performance.now() }); if (swipe.pts.length > 12) swipe.pts.shift(); trail.push(p); if (trail.length > 14) trail.shift(); });
+S.cv.addEventListener('pointerup', e => {
+  if (!swipe || e.pointerId !== swipe.id) return;
+  const P = swipe.pts, now = performance.now(), recent = P.filter(q => now - q.t < 140), a = recent[0] || P[0], b = P[P.length - 1];
+  const dt = Math.max(16, b.t - a.t) / 1000, vy = (a.y - b.y) / dt, vx = (b.x - a.x) / dt;   // world units per second, up is positive
+  const x0 = swipe.x0; swipe = null; trail = [];
+  if (vy < 250) return;                                      // not a roll, just a touch
+  const power = Math.min(1.5, vy / 2300), aim = Math.max(-1.2, Math.min(1.2, (vx / vy) * 2.2));
+  const res = RB.roll(G, power, aim, x0);
+  if (res) { anim = { res, t0: performance.now() / 1000 }; sfx.roll(res.short ? 0.6 : 0.5); hud(); }
+});
+S.cv.addEventListener('pointercancel', () => { swipe = null; trail = []; });
+document.getElementById('akMenu').onclick = () => mode === 'play' ? menu() : AK.rules(RULES);
+document.addEventListener('keydown', e => { if ((e.code === 'Space' || e.code === 'Enter') && mode === 'attract' && !document.querySelector('.tk-scrim')) { e.preventDefault(); start(); } if (e.code === 'Escape' && mode === 'play') menu(); });
+
+function hud() {
+  const top = AK.top(BEST);
+  S.hud(G && mode !== 'attract' ? G.score : 0, Math.max(top, G && mode !== 'attract' ? G.score : 0), G && mode !== 'attract' ? `<span class="bl">${'<i></i>'.repeat(G.balls)}</span>` : `<span class="ak-tix">🎟 ${AK.tickets.get()}</span>`);
+}
+function frame(now) { requestAnimationFrame(frame); last = now; render(now / 1000); }
+
+const RULES = `<p>Roll the ball up the lane and off the hump into the rings. Nine balls a game.</p>
+  <ul><li><b>Roll:</b> put your finger on the lane and flick up. Flick harder to roll farther, and angle your flick to steer left or right. Where you start your swipe is where the ball starts.</li>
+  <li>The rings score 10, 20, 30, 40 and 50 in the middle. The gold cups in the top corners are worth 100.</li>
+  <li>Too soft and the ball rolls back for nothing. Too hard and it bounces off the back into the 10.</li></ul>
+  <p>Your score turns into <b>tickets</b> at the end. Save them up in the arcade.</p>`;
+function start() { SND.unlock(); G = RB.newGame(); mode = 'play'; anim = null; pops.length = 0; startedAt = Date.now(); S.ov.style.display = 'none'; hud(); }
+function home(hl) {
+  mode = 'attract'; hud();
+  S.ov.style.display = 'flex';
+  S.ov.innerHTML = `<div class="ak-logo">ROLL<br>BALL</div><div class="ak-tag">Flick it up the lane, over the hump, into the rings.</div>
+    <button class="ak-go" id="go"><span class="ak-blink">▶</span> Play</button>${AK.table(BEST, hl, 'BEST SCORES')}
+    <div class="ak-links"><button id="how">How to play</button>${location.protocol.startsWith('http') ? '<a href="../arcade.html">← Arcade</a>' : ''}${window.GNReport ? '<button id="bug">⚑ Report bug</button>' : ''}</div>`;
+  document.getElementById('go').onclick = start; document.getElementById('how').onclick = () => AK.rules(RULES);
+  if (document.getElementById('bug')) document.getElementById('bug').onclick = () => GNReport.open();
+}
+function gameOver() {
+  mode = 'over';
+  const tix = RB.tickets(G.score), total = AK.tickets.add(tix);
+  sfx.tickets();
+  S.ov.style.display = 'flex'; S.ov.innerHTML = `<div class="ak-logo" style="font-size:40px">${G.score.toLocaleString()}</div><div class="ak-tag">points</div><div class="ak-tix" style="font-size:22px;padding:6px 14px">You won 🎟 ${tix} tickets</div><div class="ak-tag">${total.toLocaleString()} tickets saved</div>`;
+  const facts = { fifties: G.stats.fifties, hundreds: G.stats.hundreds, tickets: tix };
+  setTimeout(() => AK.initials({ key: BEST, prefsKey: PREFS, score: G.score, done: (place, ini) => {
+    if (window.GNAch) GNAch.record({ players: [{ name: ini || 'You', bot: false, score: G.score }], winners: [0], ms: Date.now() - startedAt, facts });
+    home(place);
+  } }), 1800);
+}
+function menu() {
+  paused = true;
+  AK.pauseMenu({ resume: () => { paused = false; }, quit: () => { paused = false; anim = null; G.over = true; gameOver(); },
+    sound: () => prefs.sound, toggleSound: () => { prefs.sound = !prefs.sound; AK.store.set(PREFS, Object.assign(AK.store.get(PREFS, {}), { sound: prefs.sound })); }, rules: RULES });
+}
+home(-1); requestAnimationFrame(frame);
+</script>
+</body>
+</html>
