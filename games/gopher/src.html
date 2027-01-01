@@ -3,13 +3,23 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
-<meta name="theme-color" content="#14200d">
+<meta name="theme-color" content="#0d0a14">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800;900&family=Audiowide&display=swap" rel="stylesheet">
 <title>Gopher Bop</title>
 <style>
-:root{--bg:#14200d;--stage:radial-gradient(120% 70% at 50% 30%,#2b4a1c,#101a0a 75%);--glow:#ffcf3a;--hot:#ff6a3c;--logo:#fff6d6;--ink:#f6f4e6;
-  --tk-bg:#14200d;--tk-panel:#f4f1ea;--tk-ink:#15171d;--tk-mute:#666b77;--tk-line:#ddd8cc;--tk-accent:#ffcf3a;--tk-accent-ink:#2a1a00}
-.cb{font-size:14px;color:#ffcf3a}
+:root{--bg:#0d0a14;--stage:#0d0a14;--glow:#ffcf3a;--hot:#ff6a3c;--logo:#fff6d6;--ink:#f6f4e6;
+  --tk-bg:#0d0a14;--tk-panel:#f4f1ea;--tk-ink:#15171d;--tk-mute:#666b77;--tk-line:#ddd8cc;--tk-accent:#ffcf3a;--tk-accent-ink:#2a1a00}
+.ak-stage{margin:0 !important;border-radius:0 !important}
+#gl{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.cb{font-size:13px;color:#ffcf3a;margin-right:6px}.tm{font:900 15px Archivo,sans-serif}.tm.low{color:#ff6a5a}
+.pop{position:absolute;left:0;top:0;transform:translate(-50%,-50%);font:900 30px Archivo,sans-serif;color:#fff;-webkit-text-stroke:2px #1a0e06;pointer-events:none;text-shadow:0 4px 12px rgba(0,0,0,.55);animation:pop 1s ease-out forwards;z-index:3;white-space:nowrap}
+.pop.gold{color:#ffe14d;font-size:38px}.pop.bad{color:#ff8a8a}
+@keyframes pop{0%{opacity:0;transform:translate(-50%,-20%) scale(.5)}14%{opacity:1;transform:translate(-50%,-60%) scale(1.15)}26%{transform:translate(-50%,-70%) scale(1)}100%{opacity:0;transform:translate(-50%,-170%)}}
+.banner{position:absolute;left:0;right:0;top:22%;text-align:center;z-index:3;pointer-events:none;animation:ban 1.3s ease-out forwards;font:400 34px Audiowide,Archivo;color:#ffe14d;text-shadow:0 0 18px rgba(255,200,60,.7),0 3px 0 #5a2a00}
+@keyframes ban{0%{opacity:0;transform:scale(.6)}14%{opacity:1;transform:scale(1.1)}24%{transform:scale(1)}80%{opacity:1}100%{opacity:0}}
+.hintbar{position:absolute;left:0;right:0;bottom:calc(14px + env(safe-area-inset-bottom));text-align:center;font:800 14px Archivo,sans-serif;color:rgba(255,248,230,.92);text-shadow:0 2px 6px #000;pointer-events:none;transition:opacity .5s;z-index:2}
+.panel{display:flex;flex-direction:column;align-items:center;gap:12px;padding:20px 18px 14px;border-radius:20px;background:rgba(14,10,22,.74);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);box-shadow:0 0 0 1px rgba(255,220,150,.15),0 20px 50px rgba(0,0,0,.5);max-width:340px;width:100%}
+.loading{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#ffe9b8;font:800 16px Archivo,sans-serif;z-index:4;background:#0d0a14}
 </style>
 </head>
 <body>
@@ -23,164 +33,516 @@
 <script>
 /*ENGINE*/
 </script>
-<script>
-'use strict';
-const BEST = 'gopher.best.v1', PREFS = 'gopher.prefs.v1', W = 400, H = 580;
+<script type="module">
+import * as T from '../arcade3d.js';
+const GB = window.GB;
+const BEST = 'gopher.best.v1', PREFS = 'gopher.prefs.v1';
 let prefs = Object.assign({ sound: true, ini: '' }, AK.store.get(PREFS, {}));
-const S = AK.screen({ W, H, hiLabel: 'BEST' });
-const cx = S.cx;
+const S = AK.screen({ W: 1, H: 1, hiLabel: 'BEST' });
+S.cv.style.display = 'none';
+const stage = S.stage;
+stage.insertAdjacentHTML('beforeend', '<canvas id="gl"></canvas><div class="hintbar" id="hint"></div><div class="loading" id="loading">Waking the gophers…</div>');
+const glc = document.getElementById('gl');
+
+// ================= sound =================
 const SND = AK.sound(() => prefs.sound);
 const sfx = {
-  pop: () => SND.tone(300, 0.08, 'sine', 0.08, 700),
-  bop: mult => { SND.noise(0.06, 0.5, 1800); SND.tone(160 + mult * 40, 0.12, 'square', 0.1, 80); },
-  gold: () => SND.tune([1047, 1319, 1568, 2093], 'square', 0.06, 0.05),
-  bunny: () => SND.tone(400, 0.4, 'sawtooth', 0.08, 150),
-  whiff: () => SND.noise(0.05, 0.15, 600),
-  end: () => SND.tune([784, 659, 523, 659, 784, 1047], 'square', 0.07, 0.12),
-  tick: () => SND.tone(1200, 0.03, 'square', 0.04),
+  pop: kind => kind === 'bunny' ? SND.tone(520, 0.1, 'sine', 0.06, 900) : SND.tone(260 + Math.random() * 60, 0.09, 'sine', 0.07, 620),
+  bop: mult => { SND.noise(0.05, 0.55, 2400, 'bandpass'); SND.tone(150 + mult * 30, 0.14, 'square', 0.09, 60); SND.tone(900, 0.08, 'triangle', 0.05, 1400, 0.03); },
+  gold: () => SND.tune([1047, 1319, 1568, 2093, 2637], 'square', 0.05, 0.045),
+  bunny: () => { SND.tone(420, 0.45, 'sawtooth', 0.08, 140); SND.noise(0.06, 0.4, 1800, 'bandpass'); },
+  whiff: () => SND.noise(0.12, 0.12, 700, 'bandpass'),
+  escape: () => SND.tone(700, 0.12, 'sine', 0.04, 1100),
+  combo: () => SND.tune([784, 988, 1175], 'square', 0.05, 0.06),
+  tick: () => SND.tone(1200, 0.03, 'square', 0.05),
+  go: () => SND.tune([523, 0, 523, 0, 1047], 'square', 0.07, 0.11),
+  end: () => { SND.tone(220, 0.7, 'sawtooth', 0.09, 180); SND.tone(277, 0.7, 'sawtooth', 0.06, 220); },
 };
-// 3×3 holes, the back row smaller (it's further away)
-const HOLES = Array.from({ length: 9 }, (_, i) => { const r = Math.floor(i / 3), c = i % 3, s = 0.82 + r * 0.09; return { x: W / 2 + (c - 1) * (112 + r * 8), y: 190 + r * 130, s }; });
-let G = null, mode = 'attract', paused = false, startedAt = 0, last = 0, lastTick = 0;
-const pops = [], hits = [];
-let mallet = null;
 
-function drawBoard(t) {
-  // cabinet top with a wooden frame and lights
-  cx.fillStyle = '#5a3418'; cx.fillRect(8, 60, W - 16, H - 70);
-  const gg = cx.createLinearGradient(0, 80, 0, H); gg.addColorStop(0, '#4f9a34'); gg.addColorStop(1, '#3c7c27');
-  cx.fillStyle = gg; cx.fillRect(22, 74, W - 44, H - 98);
-  for (let i = 0; i < 140; i++) { const x = 24 + ((i * 97) % (W - 48)), y = 76 + ((i * 53) % (H - 102)); cx.fillStyle = i % 2 ? 'rgba(140,210,90,.35)' : 'rgba(30,80,20,.35)'; cx.fillRect(x, y, 2, 5); }
-  for (let i = 0; i < 13; i++) { const x = 24 + i * 29.5, on = (Math.floor(t * 5) + i) % 2 === 0; cx.beginPath(); cx.arc(x, 66, 4.5, 0, 7); cx.fillStyle = on ? '#ffe27a' : '#6a4a1a'; cx.fill(); }
-  cx.font = '22px Audiowide, Archivo'; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.fillStyle = '#fff6d6'; cx.fillText('GOPHER BOP', W / 2, 30);
+// ================= textures =================
+function tex(w, h, draw, repeat) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h);
+  const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8;
+  if (repeat) { t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(repeat[0], repeat[1]); }
+  return t;
 }
-function hole(h, front) {
-  // back half (dark opening) or front lip (drawn over the critter)
-  cx.save(); cx.translate(h.x, h.y); cx.scale(h.s, h.s);
-  if (!front) { cx.fillStyle = '#6b4320'; cx.beginPath(); cx.ellipse(0, 0, 50, 20, 0, 0, 7); cx.fill(); cx.fillStyle = '#1a0e06'; cx.beginPath(); cx.ellipse(0, 0, 42, 15, 0, 0, 7); cx.fill(); }
-  else { cx.fillStyle = '#7d5128'; cx.beginPath(); cx.ellipse(0, 0, 50, 20, 0, 0, Math.PI); cx.ellipse(0, 2, 42, 15, 0, Math.PI, 0, true); cx.fill(); cx.fillStyle = 'rgba(0,0,0,.18)'; cx.beginPath(); cx.ellipse(0, 10, 50, 8, 0, 0, Math.PI); cx.fill(); }
-  cx.restore();
-}
-function critter(h, m, t) {
-  // how far out of the hole it is: quick rise, quick drop at the end
-  const e = t - m.born; let up = Math.min(1, e / 0.12), life = m.upFor - e;
-  if (m.state === 'up' && life < 0.12) up = Math.max(0, life / 0.12);
-  const bop = m.state === 'bopped' ? Math.min(1, (t - m.hitAt) / 0.35) : 0;
-  const rise = (m.state === 'bopped' ? 1 - bop : up) * 56;
-  cx.save(); cx.translate(h.x, h.y); cx.scale(h.s, h.s);
-  cx.beginPath(); cx.rect(-60, -140, 120, 140); cx.clip();                // hide everything below the rim
-  cx.translate(0, 34 - rise);
-  const squash = m.state === 'bopped' ? 1 - Math.min(0.35, bop * 2) * 0.6 : 1;
-  cx.scale(1 + (1 - squash) * 0.6, squash);
-  const body = m.kind === 'gold' ? '#f2b51c' : m.kind === 'bunny' ? '#f4f1ea' : '#a9743e', belly = m.kind === 'gold' ? '#ffe27a' : m.kind === 'bunny' ? '#ffffff' : '#e6c08a';
-  if (m.kind === 'bunny') { cx.fillStyle = body; cx.beginPath(); cx.ellipse(-11, -58, 7, 20, -0.15, 0, 7); cx.ellipse(11, -58, 7, 20, 0.15, 0, 7); cx.fill(); cx.fillStyle = '#f6b3c4'; cx.beginPath(); cx.ellipse(-11, -58, 3.5, 14, -0.15, 0, 7); cx.ellipse(11, -58, 3.5, 14, 0.15, 0, 7); cx.fill(); }
-  cx.fillStyle = body; cx.beginPath(); cx.ellipse(0, -12, 30, 36, 0, 0, 7); cx.fill();
-  if (m.kind !== 'bunny') { cx.beginPath(); cx.arc(-20, -40, 8, 0, 7); cx.arc(20, -40, 8, 0, 7); cx.fill(); }
-  cx.fillStyle = belly; cx.beginPath(); cx.ellipse(0, -6, 19, 24, 0, 0, 7); cx.fill();
-  // face
-  const dizzy = m.state === 'bopped';
-  cx.strokeStyle = '#1a0e06'; cx.fillStyle = '#1a0e06'; cx.lineWidth = 2.5;
-  for (const s of [-1, 1]) { if (dizzy) { cx.beginPath(); cx.moveTo(s * 11 - 4, -28); cx.lineTo(s * 11 + 4, -20); cx.moveTo(s * 11 + 4, -28); cx.lineTo(s * 11 - 4, -20); cx.stroke(); } else { cx.beginPath(); cx.arc(s * 11, -24, 4, 0, 7); cx.fill(); cx.fillStyle = '#fff'; cx.beginPath(); cx.arc(s * 11 + 1.3, -25.5, 1.4, 0, 7); cx.fill(); cx.fillStyle = '#1a0e06'; } }
-  cx.fillStyle = m.kind === 'bunny' ? '#f08aa4' : '#3a1a10'; cx.beginPath(); cx.ellipse(0, -14, 5, 3.6, 0, 0, 7); cx.fill();
-  if (m.kind !== 'bunny') { cx.fillStyle = '#fff'; cx.fillRect(-4, -9, 3.6, 7); cx.fillRect(0.4, -9, 3.6, 7); }
-  if (m.kind === 'gold' && !dizzy) { cx.fillStyle = '#fff'; const a = t * 6; for (const k of [0, 2.1, 4.2]) { const x = Math.cos(a + k) * 34, y = -20 + Math.sin(a + k) * 30; cx.beginPath(); cx.moveTo(x, y - 5); cx.lineTo(x + 1.5, y - 1.5); cx.lineTo(x + 5, y); cx.lineTo(x + 1.5, y + 1.5); cx.lineTo(x, y + 5); cx.lineTo(x - 1.5, y + 1.5); cx.lineTo(x - 5, y); cx.lineTo(x - 1.5, y - 1.5); cx.fill(); } }
-  cx.restore();
-  if (dizzy) { cx.fillStyle = '#ffe14d'; for (let k = 0; k < 3; k++) { const a = t * 8 + k * 2.1; cx.font = '14px Archivo'; cx.fillText('★', h.x + Math.cos(a) * 26 * h.s, h.y - 64 * h.s + Math.sin(a) * 8); } }
-}
-function drawMallet(t) {
-  if (!mallet) return;
-  const e = t - mallet.t0; if (e > 0.25) { mallet = null; return; }
-  const ang = e < 0.08 ? -0.9 + e / 0.08 * 1.1 : 0.2 - (e - 0.08) * 2;
-  cx.save(); cx.translate(mallet.x + 40, mallet.y + 10); cx.rotate(ang);
-  cx.fillStyle = '#8a5a2a'; cx.fillRect(-4, -8, 8, 80);
-  cx.fillStyle = '#d8322a'; cx.beginPath(); cx.roundRect(-34, -30, 52, 30, 8); cx.fill(); cx.fillStyle = '#f4f1ea'; cx.fillRect(-34, -20, 52, 6);
-  cx.restore();
-}
-function render(t) {
-  S.begin();
-  drawBoard(t);
-  const gt = G ? G.t : 0, holes = G ? G.holes : [];
-  // draw back to front so nearer holes overlap farther ones
-  for (let i = 0; i < 9; i++) { const h = HOLES[i]; hole(h, false); if (holes[i]) critter(h, holes[i], gt); hole(h, true); }
-  // timer bar
-  if (G && mode !== 'attract') {
-    const f = G.left / GB.ROUND; cx.fillStyle = 'rgba(0,0,0,.35)'; cx.beginPath(); cx.roundRect(40, 88, W - 80, 12, 6); cx.fill();
-    cx.fillStyle = f < 0.2 ? '#ff5a3c' : '#ffcf3a'; cx.beginPath(); cx.roundRect(40, 88, (W - 80) * f, 12, 6); cx.fill();
-    cx.font = '900 13px Archivo'; cx.fillStyle = '#fff'; cx.textAlign = 'center'; cx.fillText(Math.ceil(G.left) + 's', W / 2, 114);
+const rnd = seed => { let s = seed; return () => (s = (s * 9301 + 49297) % 233280) / 233280; };
+
+// layout (metres): the play top is flat at TOP, holes in a 3×3 grid, the back row first (like the 7 8 9 keys)
+const TOP = 0.9, HR = 0.058, HX = [-0.17, 0, 0.17], HZ = [-0.75, -0.56, -0.37];
+const BX = 0.31, BZ0 = -0.93, BZ1 = -0.2;          // play-top edges
+const HOLES = Array.from({ length: 9 }, (_, i) => ({ x: HX[i % 3], z: HZ[Math.floor(i / 3)] }));
+
+const turfTex = tex(1024, 1200, (c, w, h) => {
+  const r = rnd(7);
+  const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#3f8a2c'); g.addColorStop(1, '#4f9e35'); c.fillStyle = g; c.fillRect(0, 0, w, h);
+  // mowing stripes
+  for (let i = 0; i < 8; i++) { c.fillStyle = i % 2 ? 'rgba(255,255,255,.035)' : 'rgba(0,0,0,.05)'; c.fillRect(0, i * h / 8, w, h / 8); }
+  for (let i = 0; i < 9000; i++) { const x = r() * w, y = r() * h, l = 4 + r() * 8; c.strokeStyle = `rgba(${r() < 0.5 ? '170,230,110' : '25,70,18'},${0.15 + r() * 0.25})`; c.lineWidth = 1.2; c.beginPath(); c.moveTo(x, y); c.lineTo(x + (r() - 0.5) * 3, y - l); c.stroke(); }
+  // a dirt mound ringed around every hole
+  for (const H of HOLES) {
+    const x = (H.x + BX) / (2 * BX) * w, y = (1 - (-H.z - (-BZ1)) / (BZ1 - BZ0)) * h, R = HR / (2 * BX) * w;
+    const m = c.createRadialGradient(x, y, R * 0.9, x, y, R * 1.9); m.addColorStop(0, 'rgba(92,58,28,1)'); m.addColorStop(0.55, 'rgba(110,72,36,.85)'); m.addColorStop(1, 'rgba(110,72,36,0)');
+    c.fillStyle = m; c.beginPath(); c.arc(x, y, R * 1.9, 0, 7); c.fill();
+    for (let k = 0; k < 60; k++) { const a = r() * 7, d = R * (1.05 + r() * 0.7); c.fillStyle = `rgba(${r() < 0.5 ? '60,36,16' : '150,110,70'},.6)`; c.fillRect(x + Math.cos(a) * d, y + Math.sin(a) * d, 3, 3); }
   }
-  for (let i = pops.length - 1; i >= 0; i--) { const p = pops[i], e = t - p.t0; if (e > 0.9) { pops.splice(i, 1); continue; } cx.globalAlpha = 1 - e / 0.9; cx.font = '900 24px Archivo'; cx.textAlign = 'center'; cx.lineWidth = 4; cx.strokeStyle = '#1a0e06'; cx.strokeText(p.text, p.x, p.y - e * 40); cx.fillStyle = p.col; cx.fillText(p.text, p.x, p.y - e * 40); cx.globalAlpha = 1; }
-  drawMallet(t);
+});
+turfTex.repeat.set(1 / (2 * BX), 1 / (BZ1 - BZ0)); turfTex.offset.set(0.5, -(-BZ1) / (BZ1 - BZ0));
+const paintTex = tex(1024, 512, (c, w, h) => {
+  const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#c4231e'); g.addColorStop(1, '#7a0f12'); c.fillStyle = g; c.fillRect(0, 0, w, h);
+  // sunburst from the bottom centre
+  c.save(); c.translate(w / 2, h * 1.05); for (let i = 0; i < 24; i++) { c.rotate(Math.PI / 12); c.fillStyle = i % 2 ? 'rgba(255,200,60,.12)' : 'rgba(0,0,0,0)'; c.beginPath(); c.moveTo(0, 0); c.lineTo(-90, -h * 1.4); c.lineTo(90, -h * 1.4); c.fill(); } c.restore();
+  c.fillStyle = '#ffcf3a'; c.fillRect(0, 26, w, 10); c.fillRect(0, h - 36, w, 10);
+  c.font = 'italic 900 120px Archivo, Arial'; c.textAlign = 'center'; c.textBaseline = 'middle';
+  c.lineWidth = 16; c.strokeStyle = '#3a0606'; c.strokeText('GOPHER BOP', w / 2, h * 0.5); c.fillStyle = '#fff3d0'; c.fillText('GOPHER BOP', w / 2, h * 0.5);
+});
+const marqueeTex = tex(1024, 640, (c, w, h) => {
+  const sky = c.createLinearGradient(0, 0, 0, h); sky.addColorStop(0, '#2a7fd6'); sky.addColorStop(0.62, '#8fd3ff'); sky.addColorStop(1, '#bfe9ff'); c.fillStyle = sky; c.fillRect(0, 0, w, h);
+  c.fillStyle = 'rgba(255,255,255,.85)'; for (const [x, y, s] of [[160, 110, 1], [820, 80, 1.3], [560, 150, 0.8]]) { c.beginPath(); c.arc(x, y, 34 * s, 0, 7); c.arc(x + 40 * s, y - 14 * s, 42 * s, 0, 7); c.arc(x + 86 * s, y, 32 * s, 0, 7); c.fill(); }
+  c.fillStyle = '#ffd23a'; c.beginPath(); c.arc(w - 120, 150, 60, 0, 7); c.fill();
+  const hill = (y0, col, amp, ph) => { c.fillStyle = col; c.beginPath(); c.moveTo(0, h); for (let x = 0; x <= w; x += 8) c.lineTo(x, y0 + Math.sin(x / w * Math.PI * 2.2 + ph) * amp); c.lineTo(w, h); c.fill(); };
+  hill(h * 0.66, '#5fb84a', 26, 1); hill(h * 0.76, '#3f9a32', 20, 3); hill(h * 0.88, '#2f7d25', 14, 0.4);
+  c.font = 'italic 900 170px Archivo, Arial'; c.textAlign = 'center'; c.textBaseline = 'middle';
+  c.lineWidth = 26; c.strokeStyle = '#3a1806'; c.strokeText('GOPHER', w / 2, h * 0.3); c.strokeText('BOP!', w / 2, h * 0.58);
+  const tg = c.createLinearGradient(0, h * 0.15, 0, h * 0.7); tg.addColorStop(0, '#fff6b0'); tg.addColorStop(0.5, '#ffcf3a'); tg.addColorStop(1, '#ff8a1f'); c.fillStyle = tg;
+  c.fillText('GOPHER', w / 2, h * 0.3); c.fillText('BOP!', w / 2, h * 0.58);
+});
+const carpetTex = tex(512, 512, (c, w, h) => {
+  const r = rnd(3); c.fillStyle = '#17102a'; c.fillRect(0, 0, w, h);
+  const cols = ['#ff4fa3', '#3ad6ff', '#ffd23a', '#7dff6a'];
+  for (let i = 0; i < 70; i++) { c.strokeStyle = cols[i % 4]; c.globalAlpha = 0.5; c.lineWidth = 3; const x = r() * w, y = r() * h, s = 8 + r() * 16; c.beginPath(); if (i % 3 === 0) c.arc(x, y, s, 0, 7); else if (i % 3 === 1) { c.moveTo(x - s, y); c.lineTo(x, y - s); c.lineTo(x + s, y); } else { c.moveTo(x - s, y - s); c.quadraticCurveTo(x, y + s, x + s, y - s); } c.stroke(); }
+  c.globalAlpha = 1;
+}, [8, 8]);
+const haloTex = tex(128, 128, (c, w) => { const g = c.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.2, 'rgba(255,230,180,.6)'); g.addColorStop(1, 'rgba(255,200,120,0)'); c.fillStyle = g; c.fillRect(0, 0, w, w); });
+const starTex = tex(128, 128, (c, w) => { c.translate(w / 2, w / 2); c.fillStyle = '#fff'; c.shadowColor = '#fff'; c.shadowBlur = 10; c.beginPath(); for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2 - Math.PI / 2, r = i % 2 ? 20 : 50; c.lineTo(Math.cos(a) * r, Math.sin(a) * r); } c.fill(); });
+const ringTex = tex(128, 128, (c, w) => { c.strokeStyle = '#fff'; c.lineWidth = 8; c.shadowColor = '#fff'; c.shadowBlur = 12; c.beginPath(); c.arc(w / 2, w / 2, 48, 0, 7); c.stroke(); });
+const dustTex = tex(64, 64, (c, w) => { const g = c.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2); g.addColorStop(0, 'rgba(200,170,120,.9)'); g.addColorStop(1, 'rgba(200,170,120,0)'); c.fillStyle = g; c.fillRect(0, 0, w, w); });
+
+// the LED score panel on the cabinet: redrawn only when a number changes
+const ledC = document.createElement('canvas'); ledC.width = 512; ledC.height = 128;
+const ledTex = new T.CanvasTexture(ledC); ledTex.colorSpace = T.SRGBColorSpace;
+let ledKey = '';
+function drawLED(score, time, mult, flash) {
+  const key = score + '|' + time + '|' + mult + '|' + flash; if (key === ledKey) return; ledKey = key;
+  const c = ledC.getContext('2d'), w = 512, h = 128;
+  c.fillStyle = '#0a0604'; c.fillRect(0, 0, w, h);
+  c.fillStyle = 'rgba(255,120,40,.06)'; for (let x = 4; x < w; x += 8) for (let y = 4; y < h; y += 8) c.fillRect(x, y, 4, 4);
+  c.font = '400 20px Audiowide, Archivo'; c.textBaseline = 'top'; c.fillStyle = '#c77a2a';
+  c.textAlign = 'left'; c.fillText('SCORE', 22, 12); c.textAlign = 'right'; c.fillText('TIME', w - 22, 12); c.textAlign = 'center'; c.fillText(mult > 1 ? 'COMBO' : '', w / 2, 12);
+  c.font = '400 62px Audiowide, Archivo'; c.shadowColor = '#ff7a1a'; c.shadowBlur = 16; c.textBaseline = 'alphabetic';
+  c.fillStyle = '#ffb347'; c.textAlign = 'left'; c.fillText(String(score), 20, 108);
+  c.fillStyle = time <= 5 && flash ? '#ff4030' : '#ffb347'; c.textAlign = 'right'; c.fillText(String(time), w - 20, 108);
+  if (mult > 1) { c.fillStyle = '#ffe14d'; c.textAlign = 'center'; c.fillText('×' + mult, w / 2, 108); }
+  c.shadowBlur = 0; ledTex.needsUpdate = true;
+}
+
+// ================= scene =================
+const renderer = new T.WebGLRenderer({ canvas: glc, antialias: true, powerPreference: 'high-performance' });
+renderer.outputColorSpace = T.SRGBColorSpace; renderer.toneMapping = T.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFShadowMap;
+const scene = new T.Scene(); scene.background = new T.Color('#0d0a14'); scene.fog = new T.Fog('#0d0a14', 3, 7);
+const pmrem = new T.PMREMGenerator(renderer); scene.environment = pmrem.fromScene(new T.RoomEnvironment(), 0.04).texture; scene.environmentIntensity = 0.4;
+const camera = new T.PerspectiveCamera(50, 1, 0.02, 20);
+const CAM = { pos: new T.Vector3(0, 1.6, 0.1), look: new T.Vector3(0, 0.9, -0.6) };
+scene.add(new T.HemisphereLight('#fff2dc', '#1a1030', 0.45));
+const key = new T.SpotLight('#fff4e0', 15, 0, Math.PI / 6, 0.45, 1.4); key.position.set(0.35, 2.4, -0.15); key.target.position.set(0, TOP, -0.56); key.castShadow = true; key.shadow.mapSize.set(1024, 1024); key.shadow.bias = -0.0004; scene.add(key, key.target);
+const rimL = new T.PointLight('#ff4fa3', 2.5, 3, 1.5); rimL.position.set(-1.0, 1.4, -0.9); scene.add(rimL);
+const rimR = new T.PointLight('#3ad6ff', 2.5, 3, 1.5); rimR.position.set(1.0, 1.4, -0.9); scene.add(rimR);
+const flashLight = new T.PointLight('#ffe14d', 0, 1.6, 1.4); flashLight.position.set(0, 1.2, -0.5); scene.add(flashLight);
+
+const M = {
+  turf: new T.MeshStandardMaterial({ map: turfTex, roughness: 0.95 }),
+  paint: new T.MeshPhysicalMaterial({ map: paintTex, roughness: 0.35, clearcoat: 0.8, clearcoatRoughness: 0.15 }),
+  red: new T.MeshPhysicalMaterial({ color: '#b01a18', roughness: 0.35, clearcoat: 0.8 }),
+  vinyl: new T.MeshPhysicalMaterial({ color: '#d8322a', roughness: 0.5, clearcoat: 0.4, sheen: 0.5 }),
+  chrome: new T.MeshStandardMaterial({ color: '#e6e9ef', metalness: 1, roughness: 0.18 }),
+  rubber: new T.MeshStandardMaterial({ color: '#1c1a18', roughness: 0.7 }),
+  yellow: new T.MeshStandardMaterial({ color: '#ffcf3a', roughness: 0.5 }),
+  tube: new T.MeshStandardMaterial({ color: '#140a05', roughness: 1, side: T.DoubleSide }),
+  carpet: new T.MeshStandardMaterial({ map: carpetTex, roughness: 1 }),
+  dark: new T.MeshStandardMaterial({ color: '#1a1420', roughness: 0.8 }),
+  // critters
+  fur: new T.MeshStandardMaterial({ color: '#8d5a30', roughness: 0.92 }),
+  belly: new T.MeshStandardMaterial({ color: '#ebc994', roughness: 0.9 }),
+  goldFur: new T.MeshStandardMaterial({ color: '#ffc42e', metalness: 0.9, roughness: 0.28, emissive: '#5a3a00', emissiveIntensity: 0.4 }),
+  goldBelly: new T.MeshStandardMaterial({ color: '#fff0a8', metalness: 0.7, roughness: 0.3, emissive: '#5a4a10', emissiveIntensity: 0.3 }),
+  bunny: new T.MeshStandardMaterial({ color: '#f7f4ee', roughness: 0.95 }),
+  pink: new T.MeshStandardMaterial({ color: '#f7a8bf', roughness: 0.8 }),
+  bow: new T.MeshPhysicalMaterial({ color: '#ff4f8a', roughness: 0.35, clearcoat: 0.6 }),
+  eyeW: new T.MeshStandardMaterial({ color: '#ffffff', roughness: 0.25 }),
+  eyeB: new T.MeshStandardMaterial({ color: '#120a06', roughness: 0.15 }),
+  nose: new T.MeshStandardMaterial({ color: '#3a1a12', roughness: 0.3 }),
+  tooth: new T.MeshStandardMaterial({ color: '#fffbee', roughness: 0.3 }),
+  head: new T.MeshPhysicalMaterial({ color: '#e0302a', roughness: 0.55, clearcoat: 0.3 }),
+  wood: new T.MeshStandardMaterial({ color: '#9a6a3a', roughness: 0.6 }),
+};
+const mesh = (geo, mat, pos, rot, sc) => { const m = new T.Mesh(geo, mat); if (pos) m.position.set(pos[0], pos[1], pos[2]); if (rot) m.rotation.set(rot[0], rot[1], rot[2]); if (sc) m.scale.set(sc[0], sc[1], sc[2]); m.castShadow = true; m.receiveShadow = true; return m; };
+
+// ---- room ----
+const floor = mesh(new T.PlaneGeometry(10, 10), M.carpet, [0, 0, -1.5], [-Math.PI / 2, 0, 0]); floor.castShadow = false; scene.add(floor);
+const wall = mesh(new T.PlaneGeometry(10, 4), M.dark, [0, 2, -2.2]); scene.add(wall);
+
+// ---- cabinet ----
+const cab = new T.Group(); scene.add(cab);
+// play top: a turf sheet with nine round holes cut out
+const topShape = new T.Shape(); topShape.moveTo(-BX, -BZ1); topShape.lineTo(BX, -BZ1); topShape.lineTo(BX, -BZ0); topShape.lineTo(-BX, -BZ0); topShape.closePath();
+for (const H of HOLES) { const p = new T.Path(); p.absarc(H.x, -H.z, HR, 0, Math.PI * 2, true); topShape.holes.push(p); }
+const topMesh = mesh(new T.ShapeGeometry(topShape, 48), M.turf, [0, TOP, 0], [-Math.PI / 2, 0, 0]); topMesh.castShadow = false; cab.add(topMesh);
+// each hole: a dark tube going down, a rubber collar and a painted ring
+const tubeGeo = new T.CylinderGeometry(HR, HR, 0.26, 32, 1, true), capGeo = new T.CircleGeometry(HR, 32);
+const collarGeo = new T.TorusGeometry(HR + 0.004, 0.009, 12, 40);
+for (const H of HOLES) {
+  cab.add(mesh(tubeGeo, M.tube, [H.x, TOP - 0.13, H.z]));
+  cab.add(mesh(capGeo, M.tube, [H.x, TOP - 0.26, H.z], [-Math.PI / 2, 0, 0]));
+  cab.add(mesh(collarGeo, M.rubber, [H.x, TOP + 0.003, H.z], [Math.PI / 2, 0, 0]));
+}
+// the body: painted sides, a padded front bumper and chrome trim round the top
+const W2 = BX + 0.03, D0 = BZ0 - 0.03, D1 = BZ1 + 0.03, BH = TOP - 0.02;
+cab.add(mesh(new T.BoxGeometry(2 * W2, BH, 0.03), M.paint, [0, BH / 2, D1 - 0.015]));
+for (const s of [-1, 1]) cab.add(mesh(new T.BoxGeometry(0.03, BH, D1 - D0), M.red, [s * (W2 - 0.015), BH / 2, (D0 + D1) / 2]));
+cab.add(mesh(new T.BoxGeometry(2 * W2, BH, 0.03), M.red, [0, BH / 2, D0 + 0.015]));
+const bumper = mesh(new T.RoundedBoxGeometry(2 * W2 + 0.04, 0.07, 0.08, 4, 0.03), M.vinyl, [0, TOP - 0.01, D1 + 0.02]); cab.add(bumper);
+for (const s of [-1, 1]) cab.add(mesh(new T.BoxGeometry(0.02, 0.025, D1 - D0), M.chrome, [s * (W2 - 0.01), TOP + 0.004, (D0 + D1) / 2]));
+cab.add(mesh(new T.BoxGeometry(2 * W2, 0.025, 0.02), M.chrome, [0, TOP + 0.004, D0 + 0.01]));
+cab.add(mesh(new T.BoxGeometry(2 * W2 + 0.02, 0.04, 0.35), M.rubber, [0, 0.02, (D0 + D1) / 2]));
+// the backboard: marquee art, bulbs round the edge and the LED score panel
+const back = new T.Group(); back.position.set(0, TOP, D0); cab.add(back);
+for (const s of [-1, 1]) back.add(mesh(new T.BoxGeometry(0.04, 0.62, 0.05), M.red, [s * (W2 - 0.02), 0.31, 0]));
+back.add(mesh(new T.RoundedBoxGeometry(2 * W2, 0.4, 0.05, 4, 0.015), M.red, [0, 0.42, -0.01]));
+const marquee = new T.Mesh(new T.PlaneGeometry(2 * W2 - 0.06, 0.34), new T.MeshBasicMaterial({ map: marqueeTex, toneMapped: false })); marquee.position.set(0, 0.42, 0.017); back.add(marquee);
+back.add(mesh(new T.BoxGeometry(0.36, 0.11, 0.03), M.rubber, [0, 0.13, 0.005]));
+const led = new T.Mesh(new T.PlaneGeometry(0.33, 0.085), new T.MeshBasicMaterial({ map: ledTex, toneMapped: false })); led.position.set(0, 0.13, 0.022); back.add(led);
+drawLED(0, GB.ROUND, 1, false);
+const bulbs = [], bulbGeo = new T.SphereGeometry(0.011, 12, 8);
+const addBulb = (parent, x, y, z) => { const m = new T.Mesh(bulbGeo, new T.MeshBasicMaterial({ color: '#ffe08a', toneMapped: false })); m.position.set(x, y, z); parent.add(m); const h = new T.Sprite(new T.SpriteMaterial({ map: haloTex, color: '#ffe08a', transparent: true, blending: T.AdditiveBlending, depthWrite: false })); h.scale.set(0.06, 0.06, 1); h.position.set(x, y, z + 0.004); parent.add(h); m.userData = { halo: h }; bulbs.push(m); };
+{ const w = W2 - 0.015, y0 = 0.235, y1 = 0.605, n = 11; for (let i = 0; i < n; i++) addBulb(back, -w + i * 2 * w / (n - 1), y1, 0.03); for (let i = 1; i < 6; i++) addBulb(back, w, y1 - i * (y1 - y0) / 6, 0.03); for (let i = n - 1; i >= 0; i--) addBulb(back, -w + i * 2 * w / (n - 1), y0, 0.03); for (let i = 5; i >= 1; i--) addBulb(back, -w, y1 - i * (y1 - y0) / 6, 0.03); }
+
+// ================= critters =================
+// y = 0 is the rim; a critter sits at y = DOWN when hidden in its tube and y = 0 when fully up
+const DOWN = -0.18;
+const sph = new T.SphereGeometry(1, 24, 16), sphLo = new T.SphereGeometry(1, 12, 8);
+function eyes(g, y, gap, z, big) {
+  const open = [], shut = [];
+  for (const s of [-1, 1]) {
+    const e = new T.Group(); e.position.set(s * gap, y, z); g.add(e);
+    e.add(mesh(sph, M.eyeW, [0, 0, 0], null, [0.011, 0.012, 0.008]));
+    const pupil = mesh(sph, M.eyeB, [s * 0.001, 0.001, 0.0065], null, [big ? 0.0072 : 0.0062, big ? 0.008 : 0.007, 0.004]); e.add(pupil);
+    const glint = mesh(sphLo, M.eyeW, [s * 0.001 + 0.0025, 0.004, 0.0098], null, [0.0022, 0.0022, 0.001]); e.add(glint);
+    open.push(pupil, glint);
+    const x = new T.Group(); x.position.set(0, 0, 0.009); x.visible = false; e.add(x);
+    for (const a of [0.78, -0.78]) x.add(mesh(new T.BoxGeometry(0.016, 0.0035, 0.002), M.eyeB, [0, 0, 0], [0, 0, a]));
+    shut.push(x); open.e = open.e || []; open.e.push(e);
+  }
+  return { open, shut, groups: open.e };
+}
+function makeGopher() {
+  const g = new T.Group(), fur = [], light = [];
+  const add = (m, list) => { g.add(m); if (list) list.push(m); return m; };
+  add(mesh(new T.CapsuleGeometry(0.041, 0.075, 8, 20), M.fur, [0, 0.012, 0]), fur);
+  add(mesh(sph, M.belly, [0, 0.012, 0.03], null, [0.029, 0.044, 0.016]), light);
+  add(mesh(sph, M.belly, [0, 0.05, 0.034], null, [0.022, 0.015, 0.014]), light);
+  add(mesh(sph, M.nose, [0, 0.058, 0.047], null, [0.008, 0.006, 0.006]));
+  for (const s of [-1, 1]) {
+    add(mesh(new T.BoxGeometry(0.0062, 0.011, 0.003), M.tooth, [s * 0.0034, 0.036, 0.046]));
+    add(mesh(sph, M.fur, [s * 0.031, 0.093, 0.003], null, [0.012, 0.012, 0.007]), fur);
+    add(mesh(sph, M.belly, [s * 0.031, 0.093, 0.007], null, [0.007, 0.007, 0.003]), light);
+    add(mesh(sph, M.belly, [s * 0.027, -0.004, 0.036], null, [0.013, 0.009, 0.012]), light);      // paws on the rim
+    for (const a of [0.12, -0.12]) add(mesh(new T.BoxGeometry(0.028, 0.0012, 0.0012), M.eyeB, [s * 0.034, 0.052 + a * 0.03, 0.042], [0, -s * 0.3, a]));
+  }
+  const E = eyes(g, 0.074, 0.017, 0.032);
+  // gold extras: a little crown and orbiting sparkles
+  const crown = new T.Group(); crown.position.set(0, 0.108, -0.002); g.add(crown);
+  crown.add(mesh(new T.CylinderGeometry(0.02, 0.018, 0.012, 16, 1, true), M.goldFur));
+  for (let k = 0; k < 5; k++) { const a = k / 5 * Math.PI * 2; crown.add(mesh(new T.ConeGeometry(0.005, 0.014, 6), M.goldFur, [Math.cos(a) * 0.019, 0.012, Math.sin(a) * 0.019])); }
+  const sparks = [0, 1, 2].map(() => { const s = new T.Sprite(new T.SpriteMaterial({ map: starTex, color: '#fff3a0', transparent: true, blending: T.AdditiveBlending, depthWrite: false })); s.scale.set(0.028, 0.028, 1); g.add(s); return s; });
+  return { g, fur, light, E, crown, sparks, kind: null };
+}
+function makeBunny() {
+  const g = new T.Group(), fur = [], light = [];
+  const add = m => (g.add(m), m);
+  fur.push(add(mesh(new T.CapsuleGeometry(0.04, 0.07, 8, 20), M.bunny, [0, 0.01, 0])));
+  add(mesh(sph, M.bunny, [0, 0.046, 0.034], null, [0.022, 0.016, 0.014]));
+  add(mesh(sph, M.pink, [0, 0.056, 0.048], null, [0.007, 0.005, 0.005]));
+  add(mesh(new T.BoxGeometry(0.009, 0.008, 0.002), M.tooth, [0, 0.037, 0.047]));
+  for (const s of [-1, 1]) {
+    const ear = new T.Group(); ear.position.set(s * 0.017, 0.092, -0.004); ear.rotation.set(-0.15, 0, -s * 0.22); g.add(ear);
+    ear.add(mesh(new T.CapsuleGeometry(0.011, 0.07, 6, 12), M.bunny, [0, 0.045, 0]));
+    ear.add(mesh(new T.CapsuleGeometry(0.0055, 0.056, 6, 10), M.pink, [0, 0.045, 0.0065]));
+    add(mesh(sph, M.pink, [s * 0.028, 0.05, 0.031], null, [0.008, 0.005, 0.003]));          // blush
+    add(mesh(sph, M.bunny, [s * 0.027, -0.004, 0.036], null, [0.013, 0.009, 0.012]));
+    add(mesh(new T.ConeGeometry(0.01, 0.018, 12), M.bow, [s * 0.011, 0.02, 0.041], [0, 0, s * Math.PI / 2]));
+  }
+  add(mesh(sph, M.bow, [0, 0.02, 0.042], null, [0.005, 0.005, 0.004]));
+  const E = eyes(g, 0.071, 0.016, 0.031, true);
+  return { g, fur, light, E, kind: 'bunny' };
+}
+const dizzyStars = () => [0, 1, 2].map(() => { const s = new T.Sprite(new T.SpriteMaterial({ map: starTex, color: '#ffe14d', transparent: true, depthWrite: false })); s.scale.set(0.022, 0.022, 1); s.visible = false; return s; });
+const slots = HOLES.map((H, i) => {
+  const root = new T.Group(); root.position.set(H.x, TOP, H.z); scene.add(root);
+  const gopher = makeGopher(), bunny = makeBunny(), stars = dizzyStars();
+  root.add(gopher.g, bunny.g); stars.forEach(s => root.add(s));
+  gopher.g.visible = bunny.g.visible = false;
+  return { root, gopher, bunny, stars, blinkAt: Math.random() * 3, seed: i * 1.7 };
+});
+function setGold(c, gold) {
+  if (c.kind === (gold ? 'gold' : 'gopher')) return; c.kind = gold ? 'gold' : 'gopher';
+  c.fur.forEach(m => m.material = gold ? M.goldFur : M.fur); c.light.forEach(m => m.material = gold ? M.goldBelly : M.belly);
+  c.crown.visible = gold; c.sparks.forEach(s => s.visible = gold);
+}
+const easeOutBack = x => { const c1 = 1.9, c3 = c1 + 1; return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2); };
+const clamp01 = x => Math.max(0, Math.min(1, x));
+// pose every hole's critter from the engine's state
+function poseCritters(game, t) {
+  const gt = game ? game.t : 0;
+  slots.forEach((sl, i) => {
+    const m = game && game.holes[i];
+    sl.gopher.g.visible = !!m && m.kind !== 'bunny'; sl.bunny.g.visible = !!m && m.kind === 'bunny';
+    sl.stars.forEach(s => s.visible = false);
+    if (!m) return;
+    const c = m.kind === 'bunny' ? sl.bunny : sl.gopher;
+    if (c !== sl.bunny) setGold(c, m.kind === 'gold');
+    const e = gt - m.born, g = c.g;
+    let rise = easeOutBack(clamp01(e / 0.16)), sy = 1, sxz = 1, yaw = Math.sin(t * 2.6 + sl.seed) * 0.35 * clamp01(e / 0.3);
+    if (m.state === 'up') { const life = m.upFor - e; if (life < 0.13) rise = Math.min(rise, Math.pow(clamp01(life / 0.13), 2)); }
+    const bopped = m.state === 'bopped';
+    if (bopped) {
+      const k = (gt - m.hitAt) / 0.35;
+      const sq = k < 0.12 ? k / 0.12 : Math.max(0, 1 - (k - 0.12) * 0.6);
+      sy = 1 - 0.42 * sq; sxz = 1 + 0.3 * sq; yaw = 0;
+      rise = 1 - Math.pow(clamp01((k - 0.35) / 0.65), 2);
+      sl.stars.forEach((s, j) => { const a = t * 9 + j * 2.1; s.visible = true; s.position.set(Math.cos(a) * 0.04, (DOWN * (1 - rise)) + 0.12 * sy + Math.sin(a) * 0.01, Math.sin(a) * 0.03); });
+    }
+    g.position.y = DOWN * (1 - rise); g.scale.set(sxz, sy, sxz); g.rotation.y = yaw;
+    // eyes: X'd out when bopped, a quick blink now and then
+    c.E.open.forEach(o => o.visible = !bopped); c.E.shut.forEach(x => x.visible = bopped);
+    const blink = !bopped && ((t + sl.blinkAt) % 3.1) < 0.09;
+    c.E.groups.forEach(eg => eg.scale.y = blink ? 0.15 : 1);
+    if (c.sparks && m.kind === 'gold') c.sparks.forEach((s, j) => { const a = t * 5 + j * 2.1; s.position.set(Math.cos(a) * 0.06, 0.05 + Math.sin(a * 1.3) * 0.04, Math.sin(a) * 0.045); s.material.rotation = t * 3 + j; });
+  });
+}
+
+// ================= mallet =================
+// the grip is the pivot; the padded head sits at the end of the handle and swings down onto a hole
+const mallet = new T.Group(); mallet.rotation.order = 'YXZ'; scene.add(mallet);
+const ML = 0.27;
+mallet.add(mesh(new T.CylinderGeometry(0.011, 0.013, ML, 14), M.wood, [0, 0, -ML / 2], [Math.PI / 2, 0, 0]));
+mallet.add(mesh(new T.CylinderGeometry(0.016, 0.016, 0.07, 14), M.rubber, [0, 0, -0.02], [Math.PI / 2, 0, 0]));
+const mHead = new T.Group(); mHead.position.set(0, 0, -ML); mallet.add(mHead);
+mHead.add(mesh(new T.CylinderGeometry(0.046, 0.046, 0.11, 32), M.head));
+for (const s of [-1, 1]) { mHead.add(mesh(new T.CylinderGeometry(0.047, 0.047, 0.012, 32), M.yellow, [0, s * 0.043, 0])); mHead.add(mesh(new T.CylinderGeometry(0.044, 0.044, 0.004, 32), M.rubber, [0, s * 0.056, 0])); }
+const SWING = { up: 0.16, hit: -0.5, yaw: 0.8 };
+const mv = new T.Vector3(), eul = new T.Euler(0, 0, 0, 'YXZ');
+// where the grip must be so that, tilted by pitch, the head's face lands on `target`
+function gripFor(target, pitch) { eul.set(pitch, SWING.yaw, 0); mv.set(0, -0.055, -ML).applyEuler(eul); return target.clone().sub(mv); }
+let swing = null, hover = new T.Vector3(0.17, TOP + 0.05, -0.37), swingEnd = -9, mouseAt = -9;
+const malletPos = gripFor(hover, SWING.up);
+mallet.position.copy(malletPos); mallet.rotation.set(SWING.up, SWING.yaw, 0);
+function swingAt(i, hitY) {
+  const H = HOLES[i], target = new T.Vector3(H.x, TOP + hitY, H.z);
+  swing = { t0: performance.now() / 1000, target, i, impact: false }; hover.copy(target);
+}
+function poseMallet(t, dt) {
+  let pitch = SWING.up, target = hover;
+  if (swing) {
+    const e = t - swing.t0, down = 0.055, hold = 0.05, back = 0.18;
+    target = swing.target;
+    if (e >= down && !swing.impact) { swing.impact = true; impact(swing); }
+    if (e < down) pitch = SWING.up + (SWING.hit - SWING.up) * Math.pow(e / down, 2);
+    else if (e < down + hold) pitch = SWING.hit;
+    else if (e < down + hold + back) pitch = SWING.hit + (SWING.up - SWING.hit) * (1 - Math.pow(1 - (e - down - hold) / back, 2));
+    else { swing = null; swingEnd = t; }
+    malletPos.copy(gripFor(target, SWING.hit));       // the grip stays put through the swing; only the wrist turns
+  } else malletPos.lerp(gripFor(target, SWING.hit), 1 - Math.pow(0.0005, dt));
+  mallet.position.copy(malletPos); mallet.rotation.set(pitch, SWING.yaw, 0);
+  // the mallet shows while it swings (and while a mouse hovers); otherwise it's out of the way
+  mallet.visible = !!swing || t - swingEnd < 0.25 || t - mouseAt < 1.5;
+  const sq = swing && swing.impact ? Math.max(0, 1 - (t - swing.t0 - 0.055) / 0.12) : 0;
+  mHead.scale.set(1 + sq * 0.12, 1 - sq * 0.2, 1 + sq * 0.12);
+}
+
+// ================= effects =================
+const fx = [];
+function spriteFx(texture, color, pos, opts) {
+  const s = new T.Sprite(new T.SpriteMaterial({ map: texture, color, transparent: true, blending: opts.add ? T.AdditiveBlending : T.NormalBlending, depthWrite: false, depthTest: opts.depth !== false }));
+  s.position.copy(pos); s.scale.setScalar(opts.size); s.renderOrder = 5; scene.add(s);
+  fx.push({ s, v: opts.v || new T.Vector3(), life: opts.life, max: opts.life, grow: opts.grow || 0, g: opts.g || 0, spin: (Math.random() - 0.5) * 8, size: opts.size });
+}
+function burst(pos, kind) {
+  const col = kind === 'gold' ? '#ffe14d' : kind === 'bunny' ? '#ff6a7a' : '#ffffff';
+  spriteFx(ringTex, col, pos, { add: true, size: 0.04, grow: 0.5, life: 0.28 });
+  const n = kind === 'gold' ? 22 : 10;
+  for (let k = 0; k < n; k++) {
+    const a = Math.random() * Math.PI * 2, sp = 0.5 + Math.random() * 0.9;
+    spriteFx(starTex, kind === 'gold' ? (k % 2 ? '#fff3a0' : '#ffb21a') : ['#ffe14d', '#ffffff', '#ffb347'][k % 3], pos, { add: true, size: 0.018 + Math.random() * 0.016, life: 0.5 + Math.random() * 0.3, g: 2.2, v: new T.Vector3(Math.cos(a) * sp, 0.6 + Math.random() * 0.9, Math.sin(a) * sp * 0.6) });
+  }
+}
+function dust(pos) { for (let k = 0; k < 6; k++) { const a = k / 6 * Math.PI * 2; spriteFx(dustTex, '#ffffff', pos, { size: 0.03, grow: 0.12, life: 0.45, v: new T.Vector3(Math.cos(a) * 0.25, 0.08, Math.sin(a) * 0.2) }); } }
+function popAt(text, worldPos, cls) {
+  const v = worldPos.clone().project(camera), r = stage.getBoundingClientRect();
+  const d = document.createElement('div'); d.className = 'pop ' + (cls || ''); d.textContent = text;
+  d.style.left = ((v.x + 1) / 2 * r.width) + 'px'; d.style.top = ((1 - v.y) / 2 * r.height) + 'px';
+  stage.appendChild(d); setTimeout(() => d.remove(), 1100);
+}
+function banner(text) { const d = document.createElement('div'); d.className = 'banner'; d.textContent = text; stage.appendChild(d); setTimeout(() => d.remove(), 1400); }
+let shake = 0, lightShow = { t0: -9, col: '#ffe08a' };
+
+// ================= game =================
+let G = null, demo = GB.newGame({ seed: 7 }), mode = 'attract', paused = false, startedAt = 0, lastTick = 0, lastMult = 1;
+const hint = document.getElementById('hint'), setHint = s => { hint.textContent = s; hint.style.opacity = s ? 1 : 0; };
+// a bop lands when the mallet does, so the swing and the hit line up
+function bopHole(i) {
+  if (mode !== 'play' || paused || !G || G.over) return;
+  const m = G.holes[i];
+  swingAt(i, m && m.state === 'up' ? 0.1 : 0.012);
+}
+function impact(sw) {
+  const game = mode === 'play' ? G : demo; if (!game) return;
+  const r = GB.bop(game, sw.i), H = HOLES[sw.i], at = new T.Vector3(H.x, TOP + 0.09, H.z);
+  if (mode !== 'play') return;
+  if (r && r.kind) { shake = r.kind === 'bunny' ? 0.012 : 0.006; burst(at, r.kind); }
+  else dust(new T.Vector3(H.x, TOP + 0.01, H.z));
 }
 function events(t) {
   for (const e of G.events) {
-    const h = HOLES[e.i];
-    if (e.t === 'pop') sfx.pop();
-    if (e.t === 'bop') { if (e.kind === 'bunny') { sfx.bunny(); pops.push({ x: h.x, y: h.y - 70, text: '−20', col: '#ff8a8a', t0: t }); } else { sfx.bop(e.mult); if (e.kind === 'gold') sfx.gold(); pops.push({ x: h.x, y: h.y - 70, text: '+' + e.pts, col: e.kind === 'gold' ? '#ffe14d' : '#ffffff', t0: t }); } if (navigator.vibrate) navigator.vibrate(e.kind === 'bunny' ? 60 : 20); }
+    const H = HOLES[e.i];
+    if (e.t === 'pop') sfx.pop(e.kind);
+    if (e.t === 'bop') {
+      const at = new T.Vector3(H.x, TOP + 0.16, H.z);
+      if (e.kind === 'bunny') { sfx.bunny(); popAt('−20', at, 'bad'); lightShow = { t0: t, col: '#ff3a3a' }; if (navigator.vibrate) navigator.vibrate(70); }
+      else {
+        sfx.bop(e.mult); popAt('+' + e.pts, at, e.kind === 'gold' ? 'gold' : '');
+        if (e.kind === 'gold') { sfx.gold(); lightShow = { t0: t, col: '#ffd21a' }; flashLight.intensity = 6; }
+        if (navigator.vibrate) navigator.vibrate(18);
+        if (e.mult > lastMult) { banner(`×${e.mult} COMBO!`); sfx.combo(); }
+      }
+      lastMult = e.mult;
+    }
     if (e.t === 'whiff') sfx.whiff();
-    if (e.t === 'over') setTimeout(gameOver, 500);
+    if (e.t === 'escape') { sfx.escape(); lastMult = 1; }
+    if (e.t === 'over') { sfx.end(); setTimeout(gameOver, 700); }
   }
   G.events.length = 0;
 }
-S.cv.addEventListener('pointerdown', e => {
+// pick the hole nearest the touch: both the hole itself and where a popped-up critter would be count
+const pv = new T.Vector3();
+function holeAt(clientX, clientY) {
+  const r = glc.getBoundingClientRect(); let best = -1, bd = 1e9;
+  const scr = (x, y, z) => { pv.set(x, y, z).project(camera); return [(pv.x + 1) / 2 * r.width + r.left, (1 - pv.y) / 2 * r.height + r.top]; };
+  const a = scr(HX[0], TOP, HZ[1]), b = scr(HX[1], TOP, HZ[1]), spacing = Math.hypot(a[0] - b[0], a[1] - b[1]);
+  HOLES.forEach((H, i) => { for (const y of [TOP, TOP + 0.07]) { const p = scr(H.x, y, H.z), d = Math.hypot(p[0] - clientX, p[1] - clientY); if (d < bd) { bd = d; best = i; } } });
+  return bd < spacing * 0.75 ? best : -1;
+}
+glc.addEventListener('pointerdown', e => {
   e.preventDefault(); SND.unlock();
-  if (mode !== 'play' || paused || G.over) return;
-  const p = S.toWorld(e); mallet = { x: p.x, y: p.y, t0: performance.now() / 1000 };
-  // the nearest hole to the tap (a generous target: the critter pokes up above its hole)
-  let best = -1, bd = 1e9;
-  HOLES.forEach((h, i) => { const d = Math.hypot((p.x - h.x) / h.s, (p.y - (h.y - 30 * h.s)) / h.s * 0.9); if (d < bd) { bd = d; best = i; } });
-  if (bd < 70) GB.bop(G, best); else sfx.whiff();
+  if (mode !== 'play' || paused) return;
+  const i = holeAt(e.clientX, e.clientY); if (i >= 0) bopHole(i); else sfx.whiff();
 });
-document.getElementById('akMenu').onclick = () => mode === 'play' ? menu() : AK.rules(RULES);
+glc.addEventListener('pointermove', e => { if (mode !== 'play' || e.pointerType !== 'mouse' || swing) return; const i = holeAt(e.clientX, e.clientY); if (i >= 0) { hover.set(HOLES[i].x, TOP + 0.05, HOLES[i].z); mouseAt = performance.now() / 1000; } });
 document.addEventListener('keydown', e => {
   if ((e.code === 'Space' || e.code === 'Enter') && mode === 'attract' && !document.querySelector('.tk-scrim')) { e.preventDefault(); start(); return; }
   if (e.code === 'Escape' && mode === 'play') { menu(); return; }
-  // number keys 1-9 like a phone keypad (7 8 9 on top)
   const k = { Digit7: 0, Digit8: 1, Digit9: 2, Digit4: 3, Digit5: 4, Digit6: 5, Digit1: 6, Digit2: 7, Digit3: 8, Numpad7: 0, Numpad8: 1, Numpad9: 2, Numpad4: 3, Numpad5: 4, Numpad6: 5, Numpad1: 6, Numpad2: 7, Numpad3: 8 }[e.code];
-  if (k != null && mode === 'play' && !paused) { const h = HOLES[k]; mallet = { x: h.x - 20, y: h.y - 60, t0: performance.now() / 1000 }; GB.bop(G, k); }
+  if (k != null) bopHole(k);
 });
 addEventListener('visibilitychange', () => { if (document.hidden && mode === 'play' && !paused) menu(); });
+
 function hud() {
   const top = AK.top(BEST), on = G && mode !== 'attract';
-  S.hud(on ? G.score : 0, Math.max(top, on ? G.score : 0), on ? (GB.mult(G) > 1 ? `<span class="cb">×${GB.mult(G)} COMBO</span>` : '') : `<span class="ak-tix">🎟 ${AK.tickets.get()}</span>`);
+  if (!on) return S.hud(0, top, `<span class="ak-tix">🎟 ${AK.tickets.get()}</span>`);
+  const left = Math.ceil(G.left), m = GB.mult(G);
+  S.hud(G.score, Math.max(top, G.score), `${m > 1 ? `<span class="cb">×${m}</span>` : ''}<span class="tm${left <= 5 ? ' low' : ''}">⏱ ${left}</span>`);
 }
+
+// ---------- frame ----------
+let last = performance.now(), demoNext = 0;
 function frame(now) {
   requestAnimationFrame(frame);
-  const dt = Math.min(0.05, (now - last) / 1000 || 0), t = now / 1000; last = now;
-  if (mode === 'play' && !paused) { GB.step(G, dt); events(t); hud(); if (G.left < 5.5 && Math.ceil(G.left) !== lastTick) { lastTick = Math.ceil(G.left); sfx.tick(); } }
-  render(t);
+  const dt = Math.min(0.05, (now - last) / 1000); last = now; const t = now / 1000;
+  if (!paused) {
+    if (mode === 'play' && G) {
+      GB.step(G, dt); events(t); hud();
+      if (G.left < 5.5 && Math.ceil(G.left) !== lastTick) { lastTick = Math.ceil(G.left); sfx.tick(); }
+      drawLED(G.score, Math.ceil(G.left), GB.mult(G), Math.floor(t * 4) % 2 === 0);
+    } else {
+      // attract mode: a ghost player bops the gophers and leaves the bunnies alone
+      GB.step(demo, dt); demo.events.length = 0;
+      if (demo.over) demo = GB.newGame();
+      if (!swing && t > demoNext) { const i = demo.holes.findIndex(m => m && m.state === 'up' && m.kind !== 'bunny' && demo.t - m.born > 0.25); if (i >= 0) { swingAt(i, 0.1); demoNext = t + 0.5 + Math.random() * 0.6; } }
+      drawLED(demo.score, Math.ceil(demo.left), 1, false);
+    }
+    poseCritters(mode === 'play' ? G : demo, t);
+    poseMallet(t, dt);
+    // marquee bulbs chase; they flash in colour for golds, bunnies and the last seconds
+    const es = t - lightShow.t0, hurry = mode === 'play' && G && G.left < 5.5;
+    bulbs.forEach((b, i) => {
+      let on = (i + Math.floor(t * 8)) % 4 !== 0, col = '#ffe08a';
+      if (es < 0.9) { on = Math.floor(es * 14) % 2 === 0; col = lightShow.col; } else if (hurry) { on = Math.floor(t * 6) % 2 === 0; col = '#ff5a3a'; }
+      b.material.color.set(on ? col : '#3a2410'); b.userData.halo.visible = on; b.userData.halo.material.color.set(col);
+    });
+    flashLight.intensity *= Math.pow(0.02, dt);
+    for (let i = fx.length - 1; i >= 0; i--) {
+      const f = fx[i]; f.life -= dt; if (f.life <= 0) { scene.remove(f.s); f.s.material.dispose(); fx.splice(i, 1); continue; }
+      f.v.y -= f.g * dt; f.s.position.addScaledVector(f.v, dt); f.s.material.rotation += f.spin * dt;
+      const k = f.life / f.max; f.s.material.opacity = Math.min(1, k * 2); f.s.scale.setScalar(f.size + f.grow * (1 - k));
+    }
+    shake *= Math.pow(0.001, dt);
+  }
+  const sway = Math.sin(t * 0.5) * 0.006;
+  camera.position.set(CAM.pos.x + sway + (Math.random() - 0.5) * shake, CAM.pos.y + (Math.random() - 0.5) * shake, CAM.pos.z);
+  camera.lookAt(CAM.look);
+  renderer.render(scene, camera);
 }
+
+// ---------- screens ----------
 const RULES = `<p>Gophers pop out of their holes. Tap them before they duck back down. You have 40 seconds, and they get faster.</p>
-  <ul><li>Gophers are 10 points. <b>Golden gophers</b> are 50, but they're quick.</li>
+  <ul><li>Gophers are 10 points. <b>Golden gophers</b> (with the crown) are 50, but they're quick.</li>
   <li><b>Don't bop the bunnies.</b> They cost 20 points and break your combo.</li>
   <li>Every 5 bops in a row raises your multiplier, up to ×5. Letting a gopher get away resets it.</li>
   <li>On a keyboard, the number pad works: 7 8 9 are the back row.</li></ul>
   <p>Your score turns into <b>tickets</b> at the end.</p>`;
-function start() { SND.unlock(); G = GB.newGame(); mode = 'play'; paused = false; pops.length = 0; startedAt = Date.now(); S.ov.style.display = 'none'; lastTick = 0; hud(); }
+function start() {
+  SND.unlock(); G = GB.newGame(); mode = 'play'; paused = false; startedAt = Date.now(); lastTick = 0; lastMult = 1; swing = null;
+  S.ov.style.display = 'none'; hud(); sfx.go(); setHint('Tap the gophers. Not the bunnies!'); setTimeout(() => setHint(''), 2600);
+}
 function home(hl) {
-  mode = 'attract'; hud();
-  S.ov.style.display = 'flex';
-  S.ov.innerHTML = `<div class="ak-logo">GOPHER<br>BOP</div><div class="ak-tag">Bop the gophers. Spare the bunnies.</div>
+  mode = 'attract'; hud(); setHint('');
+  S.ov.style.display = 'flex'; S.ov.style.background = 'transparent';
+  S.ov.innerHTML = `<div class="panel"><div class="ak-logo">GOPHER<br>BOP</div><div class="ak-tag">Bop the gophers. Spare the bunnies.</div>
     <button class="ak-go" id="go"><span class="ak-blink">▶</span> Play</button>${AK.table(BEST, hl, 'BEST SCORES')}
-    <div class="ak-links"><button id="how">How to play</button>${location.protocol.startsWith('http') ? '<a href="../arcade.html">← Arcade</a>' : ''}${window.GNReport ? '<button id="bug">⚑ Report bug</button>' : ''}</div>`;
+    <div class="ak-links"><button id="how">How to play</button>${location.protocol.startsWith('http') ? '<a href="../arcade.html">← Arcade</a>' : ''}${window.GNReport ? '<button id="bug">⚑ Report bug</button>' : ''}</div></div>`;
   document.getElementById('go').onclick = start; document.getElementById('how').onclick = () => AK.rules(RULES);
   if (document.getElementById('bug')) document.getElementById('bug').onclick = () => GNReport.open();
 }
 function gameOver() {
-  mode = 'over'; sfx.end();
+  mode = 'over';
   const tix = GB.tickets(G.score), total = AK.tickets.add(tix);
-  S.ov.style.display = 'flex'; S.ov.innerHTML = `<div class="ak-logo" style="font-size:40px">${G.score.toLocaleString()}</div><div class="ak-tag">points · best combo ${G.best}</div><div class="ak-tix" style="font-size:22px;padding:6px 14px">You won 🎟 ${tix} tickets</div><div class="ak-tag">${total.toLocaleString()} tickets saved</div>`;
+  S.ov.style.display = 'flex'; S.ov.innerHTML = `<div class="panel"><div class="ak-logo" style="font-size:48px">${G.score.toLocaleString()}</div><div class="ak-tag">points · best combo ${G.best}</div><div class="ak-tix" style="font-size:22px;padding:6px 14px">You won 🎟 ${tix} tickets</div><div class="ak-tag">${total.toLocaleString()} tickets saved</div></div>`;
   const facts = { golds: G.stats.golds, bunnies: G.stats.bunnies, combo: G.best, tickets: tix };
   setTimeout(() => AK.initials({ key: BEST, prefsKey: PREFS, score: G.score, done: (place, ini) => {
     if (window.GNAch) GNAch.record({ players: [{ name: ini || 'You', bot: false, score: G.score }], winners: [0], ms: Date.now() - startedAt, facts });
-    home(place);
+    G = null; demo = GB.newGame(); home(place);
   } }), 1800);
 }
 function menu() {
+  if (mode !== 'play') return AK.rules(RULES);
   paused = true;
   AK.pauseMenu({ resume: () => { paused = false; last = performance.now(); }, quit: () => { paused = false; G.over = true; gameOver(); },
     sound: () => prefs.sound, toggleSound: () => { prefs.sound = !prefs.sound; AK.store.set(PREFS, Object.assign(AK.store.get(PREFS, {}), { sound: prefs.sound })); }, rules: RULES });
 }
-home(-1); requestAnimationFrame(t => { last = t; frame(t); });
+document.getElementById('akMenu').onclick = menu;
+function resize() {
+  const r = stage.getBoundingClientRect();
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2)); renderer.setSize(r.width, r.height, false);
+  camera.aspect = r.width / r.height;
+  if (camera.aspect < 0.75) { camera.fov = 64; CAM.pos.set(0, 1.95, 0.2); CAM.look.set(0, 1.0, -0.62); }
+  else { camera.fov = 40; CAM.pos.set(0, 1.78, 0.74); CAM.look.set(0, 1.08, -0.62); }
+  camera.updateProjectionMatrix();
+}
+addEventListener('resize', resize); resize();
+home(-1);
+document.getElementById('loading').remove();
+window.__gb = { get G() { return G; }, get mode() { return mode; }, bopHole, start, camera, holeAt, HOLES, TOP };
+requestAnimationFrame(frame);
 </script>
 </body>
 </html>

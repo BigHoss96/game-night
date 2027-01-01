@@ -97,5 +97,7 @@
   {"date": "2027-01-01T05:00:03Z", "game": "gopher", "text": "New on the arcade midway: Gopher Bop. Bop the gophers, spare the bunnies, and win tickets."},
   {"date": "2027-01-01T05:00:04Z", "game": "canslam", "text": "New on the arcade midway: Can Slam. Three balls to knock every can off the shelf, and tickets for your score."},
   {"date": "2027-01-01T06:30:00Z", "game": "rollball", "text": "Roll Ball is rebuilt in 3D with real physics: a glossy lane, a curved hump, and a caged board with raised rings. Balls bounce off the rims and score where they settle."},
-  {"date": "2027-01-01T07:30:00Z", "game": "canslam", "text": "Can Slam is rebuilt in 3D: a carnival booth, physics cans that topple and roll, a new aim-and-flick throw, and heavy cans that take a harder hit."}
+  {"date": "2027-01-01T07:30:00Z", "game": "canslam", "text": "Can Slam is rebuilt in 3D: a carnival booth, physics cans that topple and roll, a new aim-and-flick throw, and heavy cans that take a harder hit."},
+  {"date": "2027-01-01T08:30:00Z", "game": "gopher", "text": "Gopher Bop is rebuilt in 3D: a lit-up cabinet with real holes, gophers, golden gophers and bunnies that pop up and get dizzy, a swinging foam mallet and an LED score panel."},
+  {"date": "2027-01-01T08:31:00Z", "game": "site", "text": "The arcade midway cabinets now show the new 3D Roll Ball, Gopher Bop and Can Slam on their screens."}
 ]

@@ -24,6 +24,7 @@ Free card and tile games that run entirely in the browser. No accounts, no serve
 | `games/hedgehog/` | Hedge Hog (testing, arcade): original maze chase — grid movement with buffered turns, four foxes with their own hunting styles, acorns, treats, levels (`engine.js`), hedge-maze renderer with swipe controls (`src.html`), tests plus autopilot games (`test.js`) |
 | `games/rollball/` `games/gopher/` `games/canslam/` | Midway games in the arcade (testing): alley roller, gopher bopping and can knockdown. Each awards tickets (`gn.tickets.v1`) shown in the arcade |
 | `site/arcade3d.js` | Bundled three.js + cannon-es (built by `scripts/vendor/build-arcade3d.mjs`) for the 3D midway games |
+| `site/shot-<id>.jpg` | Stills of the 3D midway games, shown on the arcade room cabinets (captured from the games in a headless browser) |
 | `shared/arcadekit.js` | Shared by the newer arcade games: screen layout, synth sound, initials high scores, pause menu, tickets, swipe helper |
 | `site/arcade.html` | The arcade room, reached through the doorway on the home page: cabinets with attract screens, the pinball table, a high-score board |
 | `site/` | Home page, testing area (`testing.html`) and offline support (`sw.js`) |
