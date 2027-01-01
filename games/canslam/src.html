@@ -3,14 +3,26 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
-<meta name="theme-color" content="#1a0b0b">
+<meta name="theme-color" content="#140808">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800;900&family=Audiowide&display=swap" rel="stylesheet">
 <title>Can Slam</title>
 <style>
-:root{--bg:#1a0b0b;--stage:#2a1210;--glow:#ffcf3a;--hot:#ff6a3c;--logo:#fff3e0;--ink:#fbefe4;
-  --tk-bg:#1a0b0b;--tk-panel:#f4f1ea;--tk-ink:#15171d;--tk-mute:#666b77;--tk-line:#ddd8cc;--tk-accent:#ffcf3a;--tk-accent-ink:#2a1a00}
-.bl{display:flex;gap:3px;align-items:center}.bl i{width:12px;height:12px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#e8e2d2 55%,#9a9384)}
-.rd{font-size:12px;opacity:.75}
+:root{--bg:#140808;--stage:#140808;--glow:#ffcf3a;--hot:#ff6a3c;--logo:#fff3e0;--ink:#fbefe4;
+  --tk-bg:#140808;--tk-panel:#f4f1ea;--tk-ink:#15171d;--tk-mute:#666b77;--tk-line:#ddd8cc;--tk-accent:#ffcf3a;--tk-accent-ink:#2a1a00}
+.ak-stage{margin:0 !important;border-radius:0 !important}
+#gl{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.bl{display:flex;gap:3px;align-items:center}.bl i{width:12px;height:12px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#ece4d2 55%,#a49b88)}
+.rd{font-size:12px;opacity:.8}
+.pop{position:absolute;left:0;top:0;transform:translate(-50%,-50%);font:900 32px Archivo,sans-serif;color:#fff3e0;-webkit-text-stroke:2px #3a0a0a;pointer-events:none;text-shadow:0 4px 14px rgba(0,0,0,.6);animation:pop 1.3s ease-out forwards;z-index:3;white-space:nowrap}
+.pop.big{font-size:44px;color:#ffe14d}
+@keyframes pop{0%{opacity:0;transform:translate(-50%,-30%) scale(.5)}12%{opacity:1;transform:translate(-50%,-60%) scale(1.12)}25%{transform:translate(-50%,-65%) scale(1)}100%{opacity:0;transform:translate(-50%,-150%)}}
+.hintbar{position:absolute;left:0;right:0;bottom:calc(14px + env(safe-area-inset-bottom));text-align:center;font:800 14px Archivo,sans-serif;color:rgba(255,245,230,.9);text-shadow:0 2px 6px #000;pointer-events:none;transition:opacity .5s;z-index:2}
+.banner{position:absolute;left:0;right:0;top:32%;text-align:center;z-index:3;pointer-events:none;animation:ban 1.8s ease-out forwards}
+.banner b{display:block;font:400 40px Audiowide,Archivo;color:#ffe14d;text-shadow:0 0 18px rgba(255,200,60,.7),0 3px 0 #5a1a00}
+.banner span{font:800 17px Archivo;color:#fff;text-shadow:0 2px 6px #000}
+@keyframes ban{0%{opacity:0;transform:scale(.6)}12%{opacity:1;transform:scale(1.08)}22%{transform:scale(1)}85%{opacity:1}100%{opacity:0}}
+.panel{display:flex;flex-direction:column;align-items:center;gap:12px;padding:20px 18px 14px;border-radius:20px;background:rgba(24,8,8,.74);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);box-shadow:0 0 0 1px rgba(255,220,150,.15),0 20px 50px rgba(0,0,0,.5);max-width:340px;width:100%}
+.loading{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#ffe9b8;font:800 16px Archivo,sans-serif;z-index:4;background:#140808}
 </style>
 </head>
 <body>
@@ -24,167 +36,330 @@
 <script>
 /*ENGINE*/
 </script>
-<script>
-'use strict';
-const BEST = 'canslam.best.v1', PREFS = 'canslam.prefs.v1', W = 400, H = 660;
-const UNIT = 40, SHELF_Y = 360, CAN_H = CS.CH * UNIT;
+<script type="module">
+import * as T from '../arcade3d.js';
+const { CANNON } = T;
+const CS = window.CS, L = CS.L, SH = L.shelf;
+const BEST = 'canslam.best.v1', PREFS = 'canslam.prefs.v1';
 let prefs = Object.assign({ sound: true, ini: '' }, AK.store.get(PREFS, {}));
-const S = AK.screen({ W, H, hiLabel: 'BEST' });
-const cx = S.cx;
+const S = AK.screen({ W: 1, H: 1, hiLabel: 'BEST' });
+S.cv.style.display = 'none';
+const stage = S.stage;
+stage.insertAdjacentHTML('beforeend', '<canvas id="gl"></canvas><div class="hintbar" id="hint"></div><div class="loading" id="loading">Stacking the cans…</div>');
+const glc = document.getElementById('gl');
+
+// ================= sound =================
 const SND = AK.sound(() => prefs.sound);
 const sfx = {
-  whoosh: p => SND.noise(0.25, 0.15 + p * 0.2, 1200 + p * 1500, 'bandpass'),
-  clang: n => { for (let i = 0; i < Math.min(6, n); i++) setTimeout(() => { SND.tone(500 + Math.random() * 500, 0.18, 'triangle', 0.08, 300); SND.noise(0.08, 0.3, 4000, 'highpass'); }, i * 60); },
-  thud: () => { SND.tone(90, 0.15, 'sine', 0.3, 50); SND.noise(0.1, 0.25, 500); },
-  miss: () => SND.noise(0.3, 0.2, 400),
-  clear: () => SND.tune([523, 659, 784, 1047, 784, 1047], 'square', 0.07, 0.1),
-  lose: () => SND.tune([392, 349, 330, 262], 'triangle', 0.08, 0.18),
+  whoosh: p => SND.noise(0.28, 0.12 + p * 0.2, 900 + p * 1600, 'bandpass'),
+  clang: (v, heavy) => { const f = heavy ? 240 + Math.random() * 80 : 520 + Math.random() * 600; SND.tone(f, heavy ? 0.35 : 0.22, 'triangle', Math.min(0.12, 0.03 + v * 0.025), f * 0.92); SND.tone(f * 2.76, 0.12, 'sine', Math.min(0.05, 0.01 + v * 0.01)); SND.noise(0.05, Math.min(0.35, 0.08 + v * 0.06), 5000, 'highpass'); },
+  thud: (v, cloth) => cloth ? SND.noise(0.15, Math.min(0.25, 0.05 + v * 0.04), 300) : (SND.tone(95, 0.15, 'sine', Math.min(0.3, 0.08 + v * 0.04), 50), SND.noise(0.08, 0.2, 700)),
+  cheer: () => SND.tune([523, 659, 784, 1047, 784, 1047, 1319], 'square', 0.06, 0.09),
+  lose: () => SND.tune([392, 370, 349, 330, 262], 'triangle', 0.08, 0.22),
 };
-const toScreen = (x, y) => ({ x: W / 2 + x * UNIT, y: SHELF_Y - y * UNIT });
-const toShelf = (sx, sy) => ({ x: (sx - W / 2) / UNIT, y: (SHELF_Y - sy) / UNIT });
 
-let G = null, mode = 'attract', paused = false, startedAt = 0, last = 0;
-let aim = null, throwAnim = null, flying = [], banner = null, wobble = null;
-const pops = [];
+// ================= textures =================
+function tex(w, h, draw, repeat) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h);
+  const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8;
+  if (repeat) { t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(repeat[0], repeat[1]); }
+  return t;
+}
+const rnd = a => { let s = a * 9301 + 49297; return () => (s = (s * 9301 + 49297) % 233280) / 233280; };
+const labelTex = heavy => tex(512, 256, (c, w, h) => {
+  if (heavy) {
+    const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#3a4049'); g.addColorStop(0.5, '#59606b'); g.addColorStop(1, '#2d3239'); c.fillStyle = g; c.fillRect(0, 0, w, h);
+    c.fillStyle = '#ffcf3a'; c.fillRect(0, h * 0.36, w, h * 0.28); c.fillStyle = '#1a1c20'; c.font = '900 64px Archivo, Arial'; c.textAlign = 'center'; c.textBaseline = 'middle';
+    for (const x of [w * 0.25, w * 0.75]) c.fillText('HEAVY', x, h * 0.5);
+    for (let i = 0; i < 18; i++) { c.fillStyle = '#20242a'; c.beginPath(); c.arc((i + 0.5) * w / 18, h * 0.15, 5, 0, 7); c.arc((i + 0.5) * w / 18, h * 0.85, 5, 0, 7); c.fill(); }
+    return;
+  }
+  c.fillStyle = '#f4f1ea'; c.fillRect(0, 0, w, h);
+  c.fillStyle = '#d8322a'; c.fillRect(0, h * 0.2, w, h * 0.6);
+  c.fillStyle = '#1c3f9a'; c.fillRect(0, h * 0.2, w, 10); c.fillRect(0, h * 0.8 - 10, w, 10);
+  c.font = 'italic 900 78px Archivo, Arial'; c.textAlign = 'center'; c.textBaseline = 'middle';
+  for (const x of [w * 0.25, w * 0.75]) { c.lineWidth = 8; c.strokeStyle = '#7a0f0f'; c.strokeText('SLAM', x, h * 0.52); c.fillStyle = '#fff'; c.fillText('SLAM', x, h * 0.52); }
+  c.fillStyle = '#ffcf3a'; for (const x of [0, w * 0.5]) { c.beginPath(); for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2 - Math.PI / 2, r = i % 2 ? 9 : 20; c.lineTo(x + Math.cos(a) * r, h * 0.52 + Math.sin(a) * r); } c.fill(); }
+});
+const woodTex = (tone, rep) => tex(512, 512, (c, w, h) => {
+  const r = rnd(tone.length); c.fillStyle = tone; c.fillRect(0, 0, w, h);
+  for (let p = 0; p < 6; p++) { const y0 = p * h / 6; c.fillStyle = `rgba(0,0,0,${0.05 + r() * 0.12})`; c.fillRect(0, y0, w, h / 6); c.fillStyle = 'rgba(0,0,0,.35)'; c.fillRect(0, y0, w, 2);
+    for (let i = 0; i < 26; i++) { c.strokeStyle = `rgba(40,20,5,${0.08 + r() * 0.12})`; c.lineWidth = 1 + r() * 1.5; const y = y0 + r() * h / 6; c.beginPath(); c.moveTo(0, y); for (let x = 0; x <= w; x += 32) c.lineTo(x, y + Math.sin(x * 0.02 + i) * 2); c.stroke(); } }
+}, rep);
+const curtainTex = tex(512, 256, (c, w, h) => { for (let x = 0; x < w; x++) { const k = 0.55 + 0.45 * Math.sin(x / w * Math.PI * 14); c.fillStyle = `rgb(${Math.round(90 + 70 * k)},${Math.round(8 + 10 * k)},${Math.round(16 + 14 * k)})`; c.fillRect(x, 0, 1, h); } }, [3, 1]);
+const awningTex = tex(512, 128, (c, w, h) => {
+  c.clearRect(0, 0, w, h); const n = 8, sw = w / n;
+  for (let i = 0; i < n; i++) { c.fillStyle = i % 2 ? '#f4efe4' : '#d8322a'; c.fillRect(i * sw, 0, sw, h * 0.7); c.beginPath(); c.arc(i * sw + sw / 2, h * 0.7, sw / 2, 0, Math.PI); c.fill(); }
+  c.fillStyle = 'rgba(0,0,0,.18)'; c.fillRect(0, 0, w, 6);
+});
+const signTex = tex(1024, 256, (c, w, h) => {
+  const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#2a0a3a'); g.addColorStop(1, '#12041c'); c.fillStyle = g; c.fillRect(0, 0, w, h);
+  c.font = 'italic 900 150px Archivo, Arial'; c.textAlign = 'center'; c.textBaseline = 'middle';
+  c.lineWidth = 14; c.strokeStyle = '#ffcf3a'; c.shadowColor = '#ff9a1f'; c.shadowBlur = 40; c.strokeText('CAN SLAM', w / 2, h / 2 + 8);
+  c.shadowBlur = 0; c.fillStyle = '#fff6dc'; c.fillText('CAN SLAM', w / 2, h / 2 + 8);
+});
+const softballTex = tex(512, 256, (c, w, h) => {
+  c.fillStyle = '#f3ecdc'; c.fillRect(0, 0, w, h);
+  for (let i = 0; i < 400; i++) { c.fillStyle = `rgba(150,120,80,${Math.random() * 0.06})`; c.fillRect(Math.random() * w, Math.random() * h, 3, 3); }
+  // the figure-eight seam: two curves, stitched in red
+  for (const off of [0, w / 2]) {
+    c.strokeStyle = '#b8b0a0'; c.lineWidth = 3; c.beginPath();
+    for (let x = 0; x <= w / 2; x += 4) { const y = h / 2 + Math.sin(x / (w / 2) * Math.PI * 2) * h * 0.28 * (off ? -1 : 1); x ? c.lineTo(off + x, y) : c.moveTo(off + x, y); } c.stroke();
+    c.strokeStyle = '#d8322a'; c.lineWidth = 2.5;
+    for (let x = 4; x <= w / 2; x += 10) { const y = h / 2 + Math.sin(x / (w / 2) * Math.PI * 2) * h * 0.28 * (off ? -1 : 1); c.beginPath(); c.moveTo(off + x - 4, y - 5); c.lineTo(off + x + 4, y + 5); c.moveTo(off + x - 4, y + 5); c.lineTo(off + x + 4, y - 5); c.stroke(); }
+  }
+});
+const haloTex = tex(128, 128, (c, w) => { const g = c.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.2, 'rgba(255,230,180,.6)'); g.addColorStop(1, 'rgba(255,200,120,0)'); c.fillStyle = g; c.fillRect(0, 0, w, w); });
 
-function booth(t) {
-  // back curtain
-  for (let i = 0; i < 10; i++) { cx.fillStyle = i % 2 ? '#7a1a1a' : '#8e2222'; cx.fillRect(i * 40, 80, 40, SHELF_Y); }
-  const sh = cx.createLinearGradient(0, 80, 0, SHELF_Y); sh.addColorStop(0, 'rgba(0,0,0,.45)'); sh.addColorStop(1, 'rgba(0,0,0,0)'); cx.fillStyle = sh; cx.fillRect(0, 80, W, SHELF_Y - 80);
-  // striped awning with scalloped edge
-  for (let i = 0; i < 10; i++) { cx.fillStyle = i % 2 ? '#f4efe4' : '#d8322a'; cx.fillRect(i * 40, 0, 40, 70); cx.beginPath(); cx.arc(i * 40 + 20, 70, 20, 0, Math.PI); cx.fill(); }
-  // bulbs
-  for (let i = 0; i < 12; i++) { const x = 18 + i * 33.5, on = (Math.floor(t * 4) + i) % 2; cx.beginPath(); cx.arc(x, 100, 5, 0, 7); cx.fillStyle = on ? '#ffe27a' : '#6a4a1a'; cx.fill(); if (on) { cx.fillStyle = 'rgba(255,220,120,.25)'; cx.beginPath(); cx.arc(x, 100, 12, 0, 7); cx.fill(); } }
-  cx.font = '24px Audiowide, Archivo'; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.lineWidth = 5; cx.strokeStyle = '#4a0f0f'; cx.strokeText('CAN SLAM', W / 2, 34); cx.fillStyle = '#ffe14d'; cx.fillText('CAN SLAM', W / 2, 34);
-  // shelf
-  cx.fillStyle = '#6b3f1c'; cx.fillRect(20, SHELF_Y, W - 40, 16); cx.fillStyle = '#8e5a2c'; cx.fillRect(20, SHELF_Y, W - 40, 5);
-  cx.fillStyle = '#3a200c'; cx.fillRect(40, SHELF_Y + 16, 10, 60); cx.fillRect(W - 50, SHELF_Y + 16, 10, 60);
-  // counter in front
-  const cg = cx.createLinearGradient(0, SHELF_Y + 80, 0, H); cg.addColorStop(0, '#4a2810'); cg.addColorStop(1, '#2a1608');
-  cx.fillStyle = cg; cx.fillRect(0, SHELF_Y + 80, W, H); cx.fillStyle = '#a86e36'; cx.fillRect(0, SHELF_Y + 80, W, 8);
-}
-function drawCan(x, y, rot, heavy, shake) {
-  // x, y = bottom centre in screen px
-  cx.save(); cx.translate(x + (shake || 0), y - CAN_H / 2); cx.rotate(rot || 0);
-  const w = UNIT * 0.92, h = CAN_H, body = cx.createLinearGradient(-w / 2, 0, w / 2, 0);
-  if (heavy) { body.addColorStop(0, '#5c636e'); body.addColorStop(0.35, '#c7ccd4'); body.addColorStop(1, '#4a5059'); }
-  else { body.addColorStop(0, '#8d9096'); body.addColorStop(0.35, '#f2f3f5'); body.addColorStop(1, '#7a7d84'); }
-  cx.fillStyle = body; cx.fillRect(-w / 2, -h / 2, w, h);
-  if (!heavy) { cx.fillStyle = '#d8322a'; cx.fillRect(-w / 2, -h / 2 + h * 0.22, w, h * 0.5); cx.fillStyle = '#fff'; cx.font = '900 11px Archivo'; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.fillText('SLAM', 0, -h / 2 + h * 0.47); }
-  else { cx.fillStyle = '#2d3138'; cx.font = '900 10px Archivo'; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.fillText('HEAVY', 0, 0); }
-  cx.fillStyle = 'rgba(0,0,0,.25)'; cx.fillRect(-w / 2, -h / 2, w, 3); cx.fillRect(-w / 2, h / 2 - 3, w, 3);
-  cx.restore();
-}
-function drawBall(x, y, r) {
-  cx.fillStyle = 'rgba(0,0,0,.3)'; cx.beginPath(); cx.ellipse(x + 3, y + r * 0.8, r, r * 0.35, 0, 0, 7); cx.fill();
-  const g2 = cx.createRadialGradient(x - r * 0.35, y - r * 0.4, r * 0.1, x, y, r); g2.addColorStop(0, '#fff'); g2.addColorStop(0.55, '#e8e2d2'); g2.addColorStop(1, '#9a9384');
-  cx.fillStyle = g2; cx.beginPath(); cx.arc(x, y, r, 0, 7); cx.fill();
-  cx.strokeStyle = '#d8322a'; cx.lineWidth = 1.6; cx.beginPath(); cx.arc(x - r * 0.9, y, r * 0.8, -0.9, 0.9); cx.stroke(); cx.beginPath(); cx.arc(x + r * 0.9, y, r * 0.8, Math.PI - 0.9, Math.PI + 0.9); cx.stroke();
-}
-function render(t, dt) {
-  S.begin();
-  booth(t);
-  if (G) {
-    const flyIds = new Set(flying.map(f => f.id));
-    for (const c of G.cans) { if (!c.up && !flyIds.has(c.id)) continue; if (flyIds.has(c.id)) continue; const p = toScreen(c.x, CS.canY(c)); drawCan(p.x, p.y, 0, c.heavy, wobble && wobble.id === c.id ? Math.sin(t * 60) * 3 * Math.max(0, 1 - (t - wobble.t0) / 0.5) : 0); }
-    // knocked cans tumbling away
-    for (let i = flying.length - 1; i >= 0; i--) {
-      const f = flying[i]; f.vy -= 14 * dt; f.x += f.vx * dt; f.y += f.vy * dt; f.rot += f.spin * dt; f.life -= dt;
-      if (f.life <= 0 || f.y < -12) { flying.splice(i, 1); continue; }
-      const p = toScreen(f.x, f.y); drawCan(p.x, p.y, f.rot, f.heavy);
-    }
-    // balls left on the counter
-    for (let i = 0; i < G.balls - (throwAnim ? 0 : 1); i++) drawBall(40 + i * 30, H - 40, 11);
-  }
-  // the ball in flight: from the player toward the aim point, shrinking with distance
-  if (throwAnim) {
-    const e = (t - throwAnim.t0) / 0.32, a = { x: W / 2, y: H - 70 }, b = toScreen(throwAnim.tx, throwAnim.ty);
-    if (e < 1) { const x = a.x + (b.x - a.x) * e, y = a.y + (b.y - a.y) * e - Math.sin(e * Math.PI) * 50; drawBall(x, y, 22 - e * 12); }
-    else { impact(throwAnim.res, t); throwAnim = null; }
-  } else if (G && mode === 'play' && !G.over && !banner) {
-    drawBall(W / 2, H - 70, 22);
-  }
-  // crosshair while aiming
-  if (aim) { const p = aim; cx.strokeStyle = '#ffe14d'; cx.lineWidth = 2.5; cx.beginPath(); cx.arc(p.x, p.y, 14, 0, 7); cx.moveTo(p.x - 22, p.y); cx.lineTo(p.x - 8, p.y); cx.moveTo(p.x + 8, p.y); cx.lineTo(p.x + 22, p.y); cx.moveTo(p.x, p.y - 22); cx.lineTo(p.x, p.y - 8); cx.moveTo(p.x, p.y + 8); cx.lineTo(p.x, p.y + 22); cx.stroke(); }
-  for (let i = pops.length - 1; i >= 0; i--) { const p = pops[i], e = t - p.t0; if (e > 1.1) { pops.splice(i, 1); continue; } cx.globalAlpha = Math.min(1, (1.1 - e) / 0.4); cx.font = '900 24px Archivo'; cx.textAlign = 'center'; cx.lineWidth = 4; cx.strokeStyle = '#2a0a0a'; cx.strokeText(p.text, p.x, p.y - e * 30); cx.fillStyle = '#fff3e0'; cx.fillText(p.text, p.x, p.y - e * 30); cx.globalAlpha = 1; }
-  if (banner) { const e = t - banner.t0; cx.fillStyle = 'rgba(0,0,0,.55)'; cx.fillRect(0, 180, W, 110); cx.textAlign = 'center'; cx.font = '30px Audiowide, Archivo'; cx.fillStyle = '#ffe14d'; cx.fillText(banner.text, W / 2, 225); cx.font = '800 17px Archivo'; cx.fillStyle = '#fff'; cx.fillText(banner.sub, W / 2, 260); if (e > banner.d) { const next = banner.next; banner = null; next && next(); } }
-}
-function impact(res, t) {
-  const p = toScreen(res.tx, res.ty);
-  if (!res.hit) { sfx.miss(); pops.push({ x: p.x, y: p.y, text: 'Miss', t0: t }); }
-  else if (res.wobble != null) { sfx.thud(); wobble = { id: res.wobble, t0: t }; pops.push({ x: p.x, y: p.y - 20, text: 'Harder!', t0: t }); }
-  else {
-    sfx.clang(res.knocked.length);
-    for (const k of res.knocked) { const c = G.cans[k.id]; flying.push({ id: k.id, x: c.x, y: CS.canY(c), vx: k.vx, vy: k.vy, rot: 0, spin: k.spin, life: 2.2, heavy: c.heavy }); }
-    pops.push({ x: p.x, y: p.y - 30, text: '+' + res.knocked.length * 10, t0: t });
-  }
-  hud();
-  if (res.cleared) { sfx.clear(); setTimeout(() => { banner = { text: 'CLEARED!', sub: `Bonus +${res.bonus} · round ${G.round + 1} next`, t0: performance.now() / 1000, d: 1.6, next: () => { CS.nextRound(G); hud(); } }; }, 500); }
-  else if (G.over) { sfx.lose(); setTimeout(gameOver, 1200); }
-}
+// ================= scene =================
+const renderer = new T.WebGLRenderer({ canvas: glc, antialias: true, powerPreference: 'high-performance' });
+renderer.outputColorSpace = T.SRGBColorSpace; renderer.toneMapping = T.ACESFilmicToneMapping; renderer.toneMappingExposure = 0.95;
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFShadowMap;
+const scene = new T.Scene(); scene.background = new T.Color('#140808'); scene.fog = new T.Fog('#140808', 4, 9);
+const pmrem = new T.PMREMGenerator(renderer); scene.environment = pmrem.fromScene(new T.RoomEnvironment(), 0.04).texture; scene.environmentIntensity = 0.35;
+const camera = new T.PerspectiveCamera(50, 1, 0.02, 20);
+const CAM = { pos: new T.Vector3(0, 1.33, -0.15), look: new T.Vector3(0, 1.07, -2.3) };
+camera.position.copy(CAM.pos); camera.lookAt(CAM.look);
+scene.add(new T.HemisphereLight('#ffdcb8', '#2a0a10', 0.3));
+const spot = new T.SpotLight('#fff0d8', 22, 0, Math.PI / 7, 0.5, 1.5); spot.position.set(0.3, 2.6, -1.1); spot.target.position.set(0, SH.top + 0.15, SH.z); spot.castShadow = true; spot.shadow.mapSize.set(1024, 1024); spot.shadow.bias = -0.0005; scene.add(spot, spot.target);
+const fill = new T.PointLight('#ffb070', 3, 4, 1.6); fill.position.set(0, 1.9, -0.6); scene.add(fill);
 
-// ---------- input: aim with your finger (the crosshair sits above it), flick up to throw harder ----------
+const M = {
+  metal: new T.MeshStandardMaterial({ color: '#d7dbe2', metalness: 1, roughness: 0.25 }),
+  label: new T.MeshPhysicalMaterial({ map: labelTex(false), metalness: 0.3, roughness: 0.35, clearcoat: 0.7 }),
+  heavy: new T.MeshStandardMaterial({ map: labelTex(true), metalness: 0.7, roughness: 0.4 }),
+  shelf: new T.MeshStandardMaterial({ map: woodTex('#8a5a2e', [2, 1]), roughness: 0.6 }),
+  counter: new T.MeshPhysicalMaterial({ map: woodTex('#6e4322', [3, 1]), roughness: 0.45, clearcoat: 0.5 }),
+  trim: new T.MeshPhysicalMaterial({ color: '#b01e1e', roughness: 0.4, clearcoat: 0.6 }),
+  curtain: new T.MeshStandardMaterial({ map: curtainTex, roughness: 0.95 }),
+  floor: new T.MeshStandardMaterial({ map: woodTex('#4a2c16', [6, 6]), roughness: 0.8 }),
+  ball: new T.MeshPhysicalMaterial({ map: softballTex, roughness: 0.55, clearcoat: 0.2 }),
+  gold: new T.MeshStandardMaterial({ color: '#d9a52a', metalness: 0.8, roughness: 0.3 }),
+};
+const mesh = (geo, mat, pos, rot, shadow) => { const m = new T.Mesh(geo, mat); if (pos) m.position.set(pos[0], pos[1], pos[2]); if (rot) m.rotation.set(rot[0], rot[1], rot[2]); m.receiveShadow = shadow !== false; m.castShadow = shadow === 'cast'; return m; };
+
+// booth
+scene.add(mesh(new T.PlaneGeometry(8, 8), M.floor, [0, 0, -1.5], [-Math.PI / 2, 0, 0]));
+scene.add(mesh(new T.PlaneGeometry(3, 3), M.curtain, [0, 1.4, SH.z - 0.56], null, false));
+for (const s of [-1, 1]) scene.add(mesh(new T.PlaneGeometry(3.4, 3), M.curtain, [s * 1.3, 1.4, SH.z + 0.9], [0, -s * Math.PI / 2, 0], false));
+// the shelf on two posts, with a red front edge
+scene.add(mesh(new T.BoxGeometry(SH.w, 0.04, SH.d), M.shelf, [0, SH.top - 0.02, SH.z]));
+scene.add(mesh(new T.BoxGeometry(SH.w + 0.02, 0.05, 0.02), M.trim, [0, SH.top - 0.03, SH.z + SH.d / 2]));
+for (const s of [-1, 1]) scene.add(mesh(new T.CylinderGeometry(0.03, 0.035, SH.top, 12), M.shelf, [s * (SH.w / 2 - 0.08), SH.top / 2, SH.z]));
+// sign on the back curtain with a ring of bulbs
+const bulbs = [];
+const sign = new T.Group(); sign.position.set(0, 1.62, SH.z - 0.52); sign.scale.setScalar(0.72); scene.add(sign);
+sign.add(mesh(new T.BoxGeometry(1.2, 0.34, 0.04), M.trim, [0, 0, -0.03]));
+sign.add(mesh(new T.PlaneGeometry(1.1, 0.27), new T.MeshBasicMaterial({ map: signTex, toneMapped: false }), [0, 0, 0], null, false));
+const bulbGeo = new T.SphereGeometry(0.016, 12, 8);
+const addBulb = (parent, x, y, z, col) => { const m = new T.Mesh(bulbGeo, new T.MeshBasicMaterial({ color: col, toneMapped: false })); m.position.set(x, y, z); parent.add(m); const h = new T.Sprite(new T.SpriteMaterial({ map: haloTex, color: col, transparent: true, blending: T.AdditiveBlending, depthWrite: false })); h.scale.set(0.09, 0.09, 1); h.position.set(x, y, z + 0.005); parent.add(h); m.userData = { halo: h, col }; bulbs.push(m); };
+for (let i = 0; i < 14; i++) addBulb(sign, -0.56 + i * 0.086, 0.15, 0.02, '#ffe08a'), addBulb(sign, -0.56 + i * 0.086, -0.15, 0.02, '#ffe08a');
+// striped awning across the front of the booth, and a string of coloured lights under it
+const awn = mesh(new T.PlaneGeometry(2.8, 0.5), new T.MeshStandardMaterial({ map: awningTex, transparent: true, alphaTest: 0.5, side: T.DoubleSide, roughness: 0.8 }), [0, 1.92, -1.2], [-0.35, 0, 0], false); scene.add(awn);
+const stringCols = ['#ff5a5a', '#ffd23a', '#5ad1ff', '#7dff9a', '#ff8ae8'];
+for (let i = 0; i < 15; i++) { const x = -0.84 + i * 0.12, y = 1.74 - Math.sin(i / 14 * Math.PI) * 0.08; addBulb(scene, x, y, -1.35, stringCols[i % 5]); }
+// prizes on side shelves: little plush bears
+function bear(col) {
+  const g = new T.Group(), fur = new T.MeshStandardMaterial({ color: col, roughness: 0.95 }), snout = new T.MeshStandardMaterial({ color: '#f4e6d0', roughness: 0.9 }), eye = new T.MeshStandardMaterial({ color: '#111', roughness: 0.3 });
+  g.add(mesh(new T.SphereGeometry(0.09, 20, 14), fur, [0, 0.09, 0])); g.add(mesh(new T.SphereGeometry(0.07, 20, 14), fur, [0, 0.22, 0]));
+  for (const s of [-1, 1]) { g.add(mesh(new T.SphereGeometry(0.028, 12, 8), fur, [s * 0.055, 0.28, 0])); g.add(mesh(new T.SphereGeometry(0.012, 8, 6), eye, [s * 0.024, 0.235, 0.062])); g.add(mesh(new T.SphereGeometry(0.03, 12, 8), fur, [s * 0.08, 0.12, 0.04])); }
+  g.add(mesh(new T.SphereGeometry(0.03, 12, 8), snout, [0, 0.205, 0.06])); g.add(mesh(new T.SphereGeometry(0.01, 8, 6), eye, [0, 0.215, 0.088]));
+  return g;
+}
+for (const s of [-1, 1]) {
+  scene.add(mesh(new T.BoxGeometry(0.5, 0.03, 0.9), M.shelf, [s * 0.95, 1.25, -1.9]));
+  ['#e85a8a', '#5a9ae8', '#e8c25a', '#8ae85a'].forEach((col, i) => { const b = bear(col); b.position.set(s * (0.88 + (i % 2) * 0.1), 1.265, -2.25 + i * 0.2); b.rotation.y = -s * 0.9; scene.add(b); });
+}
+// the counter in front of you, and your balls waiting on it
+const counter = new T.Group(); counter.position.set(0, -0.1, -1.3); scene.add(counter);
+counter.add(mesh(new T.BoxGeometry(2.4, 0.06, 0.32), M.counter, [0, 1.0, 0]));
+counter.add(mesh(new T.BoxGeometry(2.4, 1.0, 0.04), M.trim, [0, 0.5, 0.14]));
+const ballGeo = new T.SphereGeometry(L.ballR, 36, 24);
+const counterBalls = [0, 1, 2].map(i => { const b = mesh(ballGeo, M.ball, [-0.26 + i * 0.1, 1.03 + L.ballR, -0.02], [i, i * 2, 0], 'cast'); counter.add(b); return b; });
+
+// cans
+const canGeo = new T.CylinderGeometry(L.canR, L.canR, L.canH, 32, 1);
+const canMeshes = [];
+function buildCans(sim) {
+  canMeshes.forEach(m => scene.remove(m)); canMeshes.length = 0;
+  for (const c of sim.cans) { const m = new T.Mesh(canGeo, [c.heavy ? M.heavy : M.label, M.metal, M.metal]); m.castShadow = true; m.receiveShadow = true; m.userData.spin = -Math.PI / 2 + (Math.random() - 0.5) * 0.5; /* label faces the player */ scene.add(m); canMeshes.push(m); }
+}
+const qY = new T.Quaternion();
+function syncCans(sim, drop) {
+  sim.cans.forEach((c, i) => { const p = c.body.position, q = c.body.quaternion, m = canMeshes[i]; m.position.set(p.x, p.y + (drop ? drop * (1 + c.row * 0.4) : 0), p.z); m.quaternion.set(q.x, q.y, q.z, q.w); qY.setFromAxisAngle(new T.Vector3(0, 1, 0), m.userData.spin); m.quaternion.multiply(qY); });
+}
+const ball = mesh(ballGeo, M.ball, [0, -1, 0], null, 'cast'); scene.add(ball);
+// aiming reticle, floating at the depth of the stack
+const ret = new T.Group(); scene.add(ret); ret.visible = false;
+ret.add(new T.Mesh(new T.RingGeometry(0.028, 0.036, 40), new T.MeshBasicMaterial({ color: '#ffe14d', toneMapped: false, transparent: true, opacity: 0.95, depthTest: false })));
+ret.add(new T.Mesh(new T.CircleGeometry(0.006, 16), new T.MeshBasicMaterial({ color: '#ffe14d', toneMapped: false, depthTest: false })));
+for (let k = 0; k < 4; k++) { const tick = new T.Mesh(new T.PlaneGeometry(0.018, 0.004), new T.MeshBasicMaterial({ color: '#ffe14d', toneMapped: false, depthTest: false })); const a = k * Math.PI / 2; tick.position.set(Math.cos(a) * 0.05, Math.sin(a) * 0.05, 0); tick.rotation.z = a; ret.add(tick); }
+ret.renderOrder = 10; ret.children.forEach(c => c.renderOrder = 10);
+
+// ================= game =================
+const sim = CS.create(CANNON);
+let G = null, mode = 'attract', paused = false, startedAt = 0, phase = 'aim', dropT = 0;
+buildCans(sim); syncCans(sim);
+function restack(round) { sim.stack(round); buildCans(sim); dropT = performance.now() / 1000; syncCans(sim, 0.6); }
+
+// ---------- input: aim with your finger (the reticle sits above it), flick up as you let go to throw harder ----------
+const ray = new T.Raycaster(), plane = new T.Plane(new T.Vector3(0, 0, 1), -SH.z), hit = new T.Vector3(), ndc = new T.Vector2();
+const OFFSET = 80;
+function aimAt(clientX, clientY) {
+  const r = glc.getBoundingClientRect();
+  ndc.set(((clientX - r.left) / r.width) * 2 - 1, -(((clientY - OFFSET) - r.top) / r.height) * 2 + 1);
+  ray.setFromCamera(ndc, camera); ray.ray.intersectPlane(plane, hit);
+  hit.x = Math.max(-0.6, Math.min(0.6, hit.x)); hit.y = Math.max(SH.top - 0.1, Math.min(SH.top + 0.7, hit.y));
+  ret.position.set(hit.x, hit.y, SH.z + SH.d / 2 + 0.02); ret.visible = true;
+}
 let track = null;
-const OFFSET = 70;
-S.cv.addEventListener('pointerdown', e => {
+const hint = document.getElementById('hint'), setHint = t => { hint.textContent = t; hint.style.opacity = t ? 1 : 0; };
+glc.addEventListener('pointerdown', e => {
   e.preventDefault(); SND.unlock();
-  if (mode !== 'play' || throwAnim || banner || G.over) return;
-  const p = S.toWorld(e); S.cv.setPointerCapture(e.pointerId);
-  track = { id: e.pointerId, pts: [{ x: p.x, y: p.y, t: performance.now() }] }; aim = { x: p.x, y: Math.max(110, p.y - OFFSET) };
+  if (mode !== 'play' || phase !== 'aim' || paused) return;
+  glc.setPointerCapture(e.pointerId);
+  track = { id: e.pointerId, pts: [{ y: e.clientY, t: e.timeStamp }], h: glc.getBoundingClientRect().height };
+  aimAt(e.clientX, e.clientY);
 });
-S.cv.addEventListener('pointermove', e => { if (!track || e.pointerId !== track.id) return; const p = S.toWorld(e); track.pts.push({ x: p.x, y: p.y, t: performance.now() }); if (track.pts.length > 10) track.pts.shift(); aim = { x: p.x, y: Math.max(110, p.y - OFFSET) }; });
-S.cv.addEventListener('pointerup', e => {
+glc.addEventListener('pointermove', e => {
   if (!track || e.pointerId !== track.id) return;
-  const P = track.pts, now = performance.now(), recent = P.filter(q => now - q.t < 120), a = recent[0] || P[P.length - 1], b = P[P.length - 1];
-  const vy = (a.y - b.y) / Math.max(0.016, (b.t - a.t) / 1000);
-  const power = Math.max(0.4, Math.min(1, 0.4 + vy / 1800));
-  // harder throws wander a little more
-  const target = toShelf(aim.x, aim.y), spread = 0.1 + power * 0.22;
-  const tx = target.x + (Math.random() - 0.5) * spread, ty = target.y + (Math.random() - 0.5) * spread;
-  track = null; aim = null;
-  const res = CS.toss(G, tx, ty, power);
-  if (res) { throwAnim = { tx, ty, res, t0: now / 1000 }; sfx.whoosh(power); }
+  const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
+  for (const ev of (evs.length ? evs : [e])) track.pts.push({ y: ev.clientY, t: ev.timeStamp });
+  while (track.pts.length > 24) track.pts.shift();
+  aimAt(e.clientX, e.clientY);
 });
-S.cv.addEventListener('pointercancel', () => { track = null; aim = null; });
-document.getElementById('akMenu').onclick = () => mode === 'play' ? menu() : AK.rules(RULES);
-document.addEventListener('keydown', e => { if ((e.code === 'Space' || e.code === 'Enter') && mode === 'attract' && !document.querySelector('.tk-scrim')) { e.preventDefault(); start(); } if (e.code === 'Escape' && mode === 'play') menu(); });
+glc.addEventListener('pointerup', e => {
+  if (!track || e.pointerId !== track.id) return;
+  track.pts.push({ y: e.clientY, t: e.timeStamp });
+  const P = track.pts, b = P[P.length - 1]; let i = P.findIndex(q => e.timeStamp - q.t <= 200); if (i < 0) i = 0;
+  while (i > 0 && Math.abs(P[i].y - b.y) < 6) i--;
+  const a = P[i], up = Math.max(0, (a.y - b.y) / track.h / Math.max(0.03, (b.t - a.t) / 1000));
+  track = null;
+  throwAt([hit.x, hit.y, SH.z], Math.min(1, 0.3 + up * 0.28));
+});
+glc.addEventListener('pointercancel', () => { track = null; ret.visible = false; });
+function throwAt(target, power) {
+  if (mode !== 'play' || phase !== 'aim') return;
+  ret.visible = false; phase = 'flying';
+  // harder throws wander a little more
+  const spread = 0.006 + power * 0.016;
+  const t2 = [target[0] + (Math.random() - 0.5) * spread, target[1] + (Math.random() - 0.5) * spread, target[2]];
+  sim.toss(t2, power); sfx.whoosh(power); setHint('');
+  counterBalls.forEach((b, k) => b.visible = k < G.balls - 1);
+}
+
+// ---------- effects ----------
+function popAt(text, worldPos, big) {
+  const v = worldPos.clone().project(camera), r = stage.getBoundingClientRect();
+  const d = document.createElement('div'); d.className = 'pop' + (big ? ' big' : ''); d.textContent = text;
+  d.style.left = ((v.x + 1) / 2 * r.width) + 'px'; d.style.top = ((1 - v.y) / 2 * r.height) + 'px';
+  stage.appendChild(d); setTimeout(() => d.remove(), 1400);
+}
+function banner(title, sub) { const d = document.createElement('div'); d.className = 'banner'; d.innerHTML = `<b>${title}</b><span>${sub}</span>`; stage.appendChild(d); setTimeout(() => d.remove(), 1900); }
+const confetti = [], confGeo = new T.PlaneGeometry(0.018, 0.028);
+function burst(pos, n) {
+  for (let i = 0; i < n; i++) {
+    const m = new T.Mesh(confGeo, new T.MeshBasicMaterial({ color: stringCols[i % 5], side: T.DoubleSide, toneMapped: false })); m.position.copy(pos); scene.add(m);
+    confetti.push({ m, v: new T.Vector3((Math.random() - 0.5) * 2.4, 1.2 + Math.random() * 2, (Math.random() - 0.2) * 1.5), s: new T.Vector3(Math.random() * 10, Math.random() * 10, 0), life: 2.2 });
+  }
+}
+let show = { t0: -9, kind: '' };
+
+// ---------- frame ----------
+let last = performance.now(), attractAt = 0;
+function frame(now) {
+  requestAnimationFrame(frame);
+  const dt = Math.min(0.05, (now - last) / 1000); last = now; const t = now / 1000;
+  if (!paused) {
+    if (phase === 'flying') {
+      sim.step(dt);
+      for (const ev of sim.events.splice(0)) if (mode === 'play') { if (ev.t === 'clang') sfx.clang(ev.v, ev.heavy); else sfx.thud(ev.v, ev.cloth); }
+      if (sim.state === 'settled') settled();
+    }
+    const drop = Math.max(0, 1 - (t - dropT) / 0.5);
+    syncCans(sim, drop > 0 ? 0.6 * drop * drop : 0);
+    if (sim.ball && (phase === 'flying' || phase === 'wait')) { const p = sim.ball.position, q = sim.ball.quaternion; ball.position.set(p.x, p.y, p.z); ball.quaternion.set(q.x, q.y, q.z, q.w); ball.visible = true; }
+    else ball.visible = false;
+    if (ret.visible) { ret.lookAt(camera.position); const k = 1 + Math.sin(t * 8) * 0.06; ret.scale.setScalar(k); }
+    const es = t - show.t0;
+    bulbs.forEach((b, i) => { let on = (i + Math.floor(t * 5)) % 3 !== 0; if (show.kind === 'clear' && es < 2) on = Math.floor(es * 12 + i * 0.3) % 2 === 0; b.material.color.set(on ? b.userData.col : '#3a2410'); b.userData.halo.visible = on; });
+    for (let i = confetti.length - 1; i >= 0; i--) { const c = confetti[i]; c.life -= dt; c.v.y -= 2.6 * dt; c.v.multiplyScalar(0.985); c.m.position.addScaledVector(c.v, dt); c.m.rotation.x += c.s.x * dt; c.m.rotation.y += c.s.y * dt; if (c.life <= 0) { scene.remove(c.m); c.m.material.dispose(); confetti.splice(i, 1); } }
+    // a gentle camera sway so the booth feels alive
+    camera.position.set(CAM.pos.x + Math.sin(t * 0.4) * 0.01, CAM.pos.y + Math.sin(t * 0.6) * 0.006, CAM.pos.z); camera.lookAt(CAM.look);
+    // attract mode: an invisible player takes a shot now and then
+    if (mode === 'attract' && phase === 'aim' && t - attractAt > 3) { attractAt = t; const c = sim.standing()[0]; if (c) { phase = 'flying'; const p = c.body.position; sim.toss([p.x + (Math.random() - 0.5) * 0.05, p.y, SH.z], 0.6 + Math.random() * 0.4); } else restack(1 + Math.floor(Math.random() * 3)); }
+  }
+  renderer.render(scene, camera);
+}
+function settled() {
+  phase = 'wait';
+  if (mode !== 'play') { setTimeout(() => { if (mode !== 'play') { if (sim.standing().length === 0 || Math.random() < 0.5) restack(1 + Math.floor(Math.random() * 4)); phase = 'aim'; } }, 900); return; }
+  const r = CS.afterThrow(G, sim);
+  const center = new T.Vector3(0, SH.top + 0.25, SH.z);
+  if (r.knocked) popAt('+' + r.knocked * 10, center, r.knocked >= 5); else popAt('Miss', center, false);
+  hud();
+  if (r.cleared) {
+    show = { t0: performance.now() / 1000, kind: 'clear' }; sfx.cheer(); burst(new T.Vector3(0, SH.top + 0.3, SH.z + 0.2), 90);
+    setTimeout(() => banner('CLEARED!', `Bonus +${r.bonus} · round ${G.round + 1} next`), 350);
+    setTimeout(() => { CS.nextRound(G, sim); buildCans(sim); dropT = performance.now() / 1000; phase = 'aim'; counterBalls.forEach((b, k) => b.visible = k < G.balls); hud(); }, 2300);
+  } else if (r.over) { sfx.lose(); setTimeout(gameOver, 1200); }
+  else setTimeout(() => { phase = 'aim'; }, 350);
+}
+
+// ---------- screens ----------
 function hud() {
-  const top = AK.top(BEST), on = G && mode !== 'attract';
+  const on = G && mode !== 'attract', top = AK.top(BEST);
   S.hud(on ? G.score : 0, Math.max(top, on ? G.score : 0), on ? `<span class="rd">ROUND ${G.round}</span><span class="bl">${'<i></i>'.repeat(G.balls)}</span>` : `<span class="ak-tix">🎟 ${AK.tickets.get()}</span>`);
 }
-function frame(now) { requestAnimationFrame(frame); const dt = Math.min(0.05, (now - last) / 1000 || 0); last = now; render(now / 1000, paused ? 0 : dt); }
-const RULES = `<p>Knock every can off the shelf with three balls. Clear the shelf and the next round stacks them higher.</p>
-  <ul><li><b>Aim:</b> touch the screen and move your finger. The crosshair sits just above your finger so you can see it.</li>
-  <li><b>Throw:</b> let go. Flick upward as you let go to throw harder. Harder throws knock down more cans but wander a bit more.</li>
-  <li>Hit the bottom of a stack and the cans on top come down with it.</li>
-  <li>Grey <b>heavy</b> cans only move if you throw hard.</li></ul>
+const RULES = `<p>Knock every can down with three balls. Clear the shelf and the next round stacks them higher.</p>
+  <ul><li><b>Aim:</b> touch the screen and move your finger. The yellow sight floats just above your finger, at the cans.</li>
+  <li><b>Throw:</b> let go. Flick upward as you let go to throw harder. Hard throws fly flat and hit harder but wander a little more.</li>
+  <li>Cans are real: hit low and the ones on top come down too. A can counts when it's off the shelf or lying on its side.</li>
+  <li>Grey <b>heavy</b> cans sit in the base and take a solid hit.</li></ul>
   <p>10 points a can. Clearing the shelf scores 50, plus 50 for every ball you didn't need. Your score turns into <b>tickets</b>.</p>`;
-function start() { SND.unlock(); G = CS.newGame(); mode = 'play'; paused = false; flying = []; pops.length = 0; banner = null; startedAt = Date.now(); S.ov.style.display = 'none'; hud(); }
+function start() {
+  SND.unlock(); G = CS.newGame(); mode = 'play'; startedAt = Date.now(); S.ov.style.display = 'none';
+  restack(1); phase = 'aim'; counterBalls.forEach(b => b.visible = true); hud();
+  setHint('Aim with your finger · flick up as you let go to throw');
+}
 function home(hl) {
-  mode = 'attract'; G = G || CS.newGame(); hud();
-  S.ov.style.display = 'flex';
-  S.ov.innerHTML = `<div class="ak-logo">CAN<br>SLAM</div><div class="ak-tag">Three balls. Clear the shelf.</div>
+  mode = 'attract'; hud(); setHint('');
+  S.ov.style.display = 'flex'; S.ov.style.background = 'transparent';
+  S.ov.innerHTML = `<div class="panel"><div class="ak-logo">CAN<br>SLAM</div><div class="ak-tag">Three balls. Knock them all down.</div>
     <button class="ak-go" id="go"><span class="ak-blink">▶</span> Play</button>${AK.table(BEST, hl, 'BEST SCORES')}
-    <div class="ak-links"><button id="how">How to play</button>${location.protocol.startsWith('http') ? '<a href="../arcade.html">← Arcade</a>' : ''}${window.GNReport ? '<button id="bug">⚑ Report bug</button>' : ''}</div>`;
+    <div class="ak-links"><button id="how">How to play</button>${location.protocol.startsWith('http') ? '<a href="../arcade.html">← Arcade</a>' : ''}${window.GNReport ? '<button id="bug">⚑ Report bug</button>' : ''}</div></div>`;
   document.getElementById('go').onclick = start; document.getElementById('how').onclick = () => AK.rules(RULES);
   if (document.getElementById('bug')) document.getElementById('bug').onclick = () => GNReport.open();
 }
 function gameOver() {
   mode = 'over';
   const tix = CS.tickets(G.score, G.stats.rounds), total = AK.tickets.add(tix);
-  S.ov.style.display = 'flex'; S.ov.innerHTML = `<div class="ak-logo" style="font-size:40px">${G.score.toLocaleString()}</div><div class="ak-tag">points · ${G.stats.rounds} shelf${G.stats.rounds === 1 ? '' : 's'} cleared</div><div class="ak-tix" style="font-size:22px;padding:6px 14px">You won 🎟 ${tix} tickets</div><div class="ak-tag">${total.toLocaleString()} tickets saved</div>`;
+  S.ov.style.display = 'flex'; S.ov.innerHTML = `<div class="panel"><div class="ak-logo" style="font-size:48px">${G.score.toLocaleString()}</div><div class="ak-tag">points · ${G.stats.rounds} shel${G.stats.rounds === 1 ? 'f' : 'ves'} cleared</div><div class="ak-tix" style="font-size:22px;padding:6px 14px">You won 🎟 ${tix} tickets</div><div class="ak-tag">${total.toLocaleString()} tickets saved</div></div>`;
   const facts = { rounds: G.stats.rounds, oneBall: G.stats.oneBall, cans: G.stats.cans, tickets: tix };
   setTimeout(() => AK.initials({ key: BEST, prefsKey: PREFS, score: G.score, line: G.stats.rounds + ' cleared', done: (place, ini) => {
     if (window.GNAch) GNAch.record({ players: [{ name: ini || 'You', bot: false, score: G.score }], winners: [0], ms: Date.now() - startedAt, facts });
-    G = null; home(place);
+    G = null; phase = 'aim'; restack(1); home(place);
   } }), 1800);
 }
 function menu() {
+  if (mode !== 'play') return AK.rules(RULES);
   paused = true;
-  AK.pauseMenu({ resume: () => { paused = false; }, quit: () => { paused = false; G.over = true; gameOver(); },
+  AK.pauseMenu({ resume: () => { paused = false; last = performance.now(); }, quit: () => { paused = false; G.over = true; phase = 'wait'; gameOver(); },
     sound: () => prefs.sound, toggleSound: () => { prefs.sound = !prefs.sound; AK.store.set(PREFS, Object.assign(AK.store.get(PREFS, {}), { sound: prefs.sound })); }, rules: RULES });
 }
-home(-1); requestAnimationFrame(t => { last = t; frame(t); });
+document.getElementById('akMenu').onclick = menu;
+document.addEventListener('keydown', e => { if ((e.code === 'Space' || e.code === 'Enter') && mode === 'attract' && !document.querySelector('.tk-scrim')) { e.preventDefault(); start(); } if (e.code === 'Escape' && mode === 'play') menu(); });
+addEventListener('visibilitychange', () => { if (document.hidden && mode === 'play' && !paused) menu(); });
+function resize() {
+  const r = stage.getBoundingClientRect();
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2)); renderer.setSize(r.width, r.height, false);
+  camera.aspect = r.width / r.height; camera.fov = camera.aspect < 0.62 ? 44 : 34; camera.updateProjectionMatrix();
+}
+addEventListener('resize', resize); resize();
+home(-1);
+document.getElementById('loading').remove();
+window.__cs = { sim, get G() { return G; }, get phase() { return phase; }, throwAt, start, camera };
+requestAnimationFrame(frame);
 </script>
 </body>
 </html>
