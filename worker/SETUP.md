@@ -45,12 +45,14 @@ The food court page asks this same worker (`POST /food`) for places to eat. Unti
 A search near you is one lookup. A typed town is two (find the town, then the food). Each meal, distance or "open now" change is one more.
 
 ## Updating the worker
-**Automatic (recommended, no pasting):** connect the worker to GitHub once, and every push to `main` updates it.
-1. Cloudflare → Workers & Pages → `game-night-bugs` → **Settings → Builds → Connect**.
-2. Pick GitHub, then `BigHoss96/game-night`. Branch `main`, build command empty, deploy command `npx wrangler deploy`,
-   **root directory `worker`**. Turn off builds for other branches.
-3. The first deploy runs on the next push. `worker/wrangler.toml` holds the settings; `keep_vars` in it protects the
-   variables set in the dashboard, so don't remove that line.
+**Automatic (no pasting):** `.github/workflows/worker.yml` deploys the worker whenever its code changes on `main`.
+It needs one thing, once:
+1. dash.cloudflare.com/profile/api-tokens → **Create Token** → **Edit Cloudflare Workers** → **Use template**.
+   Account resources: the account that has `game-night-bugs`. Zone resources: All zones from that account. Create it and copy the token.
+2. github.com/BigHoss96/game-night/settings/secrets/actions/new → name `CLOUDFLARE_API_TOKEN`, paste the token → **Add secret**.
+3. GitHub → Actions → **Deploy worker** → **Run workflow**.
+
+`worker/wrangler.toml` holds the settings. `keep_vars` in it protects the variables set in the dashboard, so don't remove that line.
 
 **By hand:** Cloudflare → your worker → **Edit code** → delete everything → paste `worker/bug-report-worker.js` → **Deploy**.
 

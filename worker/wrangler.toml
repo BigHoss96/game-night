@@ -1,4 +1,4 @@
-# Lets Cloudflare deploy this worker from GitHub (Workers Builds, root directory: worker).
+# Used by .github/workflows/worker.yml to deploy this worker.
 # The name must match the worker in the Cloudflare dashboard.
 name = "game-night-bugs"
 main = "bug-report-worker.js"
