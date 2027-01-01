@@ -141,4 +141,23 @@ fs.writeFileSync(path.join(out, 'version.json'), JSON.stringify({
   version, built, changes: changelog.slice().sort((a, b) => (a.date < b.date ? 1 : -1)).slice(0, 80),
 }, null, 1));
 fs.writeFileSync(path.join(out, '.nojekyll'), '');
+
+// ---- brand ----
+// The same code builds two sites. The default is the beta, "Game Night", on GitHub Pages.
+// BRAND=cc builds "Cardboard & Copper" for cardboardandcopper.com (hosted on Cloudflare).
+// Until launch, the Cardboard & Copper build asks search engines not to index it (set LAUNCHED=1 to lift that).
+if (process.env.BRAND === 'cc') {
+  const NAME = 'Cardboard & Copper';
+  const swap = s => s
+    .replace('<h1>Game <span>Night</span></h1>', '<h1>Cardboard <span>&amp; Copper</span></h1>')
+    .replace(/Game Night/g, NAME);
+  const walk = d => { for (const f of fs.readdirSync(d, { withFileTypes: true })) {
+    const p = path.join(d, f.name);
+    if (f.isDirectory()) walk(p);
+    else if (/\.(html|js|webmanifest)$/.test(f.name)) { const s = fs.readFileSync(p, 'utf8'), t = swap(s); if (t !== s) fs.writeFileSync(p, t); }
+  } };
+  walk(out);
+  if (!process.env.LAUNCHED) fs.writeFileSync(path.join(out, '_headers'), '/*\n  X-Robots-Tag: noindex\n');
+  console.log('Brand: ' + NAME + (process.env.LAUNCHED ? '' : ' (preview, not indexed)'));
+}
 console.log('Built _site/ with', GAMES.map(g => g.id + (g.testing ? ' (testing)' : '')).join(', '));
