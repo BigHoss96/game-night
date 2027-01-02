@@ -85,6 +85,30 @@
     "clean"
    ],
    "prompt": "The first reference picture sets the painting style. The second reference picture sets ONLY the room layout and camera, not the style. Paint one continuous walk-in game store as a wide first-person view from just inside the front door at standing eye level, in the painterly style of the first picture. One floor of dark retro patterned carpet, teal and wood-paneled walls. Every area is separate and fully visible, each with one blank rectangular copper-framed sign board above it, flat and large enough to read from a distance:\n- Back wall, left: wide open doorway into a dark arcade with glowing cabinets in teal and magenta light.\n- Back wall, right: wide open doorway into a wood-paneled parlor with a green pool table and dartboard.\n- Left side: newspaper stand with a curved copper awning.\n- Far left foreground: food counter with stools and a popcorn machine.\n- Right side: lounge with orange armchairs, a round table with dice and cards, and shelves of plain colored game boxes.\n- Far right foreground: one closed wooden closet door, fully visible, not cut off by the edge of the picture, with a blank sign above it.\n- Center foreground: a freestanding wooden display with a copper frame facing the viewer, with exactly two wide, tall, empty shelves, one above the other, and a blank panel along its base.\n- Bottom: the top of a checkout counter with a cash register toward the right."
+  },
+  {
+   "out": "art/b/building-2.webp",
+   "aspect": "9:16",
+   "refs": [
+    "art/b/building-1.webp",
+    "art/looks/b-illustrated.webp"
+   ],
+   "use": [
+    "clean"
+   ],
+   "prompt": "Repaint the first picture. Keep its exact composition: the same building, the same floors at the same heights, the same rooms, furniture and sign positions. Change only the painting quality, so it matches the second picture's hand: rich visible brushwork, textured wood grain, glowing warm pools of lamp light, deep teal shadows in the corners, patterned retro carpet on the floors, soft light spilling from lamps and screens, aged copper with teal patina. It should feel cozy, lived-in and dimensional instead of flat. Small changes: make the arcade's blank sign as large as the parlor's sign; the cash register and all arcade machine marquees are plain with no lettering."
+  },
+  {
+   "out": "art/b/store-2.webp",
+   "aspect": "16:9",
+   "refs": [
+    "art/store/wide-draft1.webp",
+    "art/looks/b-illustrated.webp"
+   ],
+   "use": [
+    "clean"
+   ],
+   "prompt": "Repaint the first picture as an illustration in the second picture's painting style. Keep the first picture's exact camera, layout, proportions and the position and size of every object: food counter with popcorn machine and stools at far left with its sign, newspaper stand with copper awning and its own sign, arcade doorway with sign, parlor doorway with sign, lounge with armchairs, table and game shelves with its sign, checkout counter with cash register along the bottom. The center display stays the same size, narrow enough that both doorways are clearly visible behind it, and has exactly two tall empty shelves, one above the other, with a blank panel along its base.\nOne addition: the closed closet door at the far right is fully visible inside the picture, not cut off by the edge, with a blank copper-framed sign above it; shift the lounge slightly left to make room.\nPainting style from the second picture: rich painterly digital illustration, confident dark outlines, visible brushwork, teal and wood-paneled walls, dark retro patterned carpet, warm amber light against cool teal shadows, orange leather armchairs, aged copper with patina, the arcade glowing teal, magenta and blue. Every sign board is flat, blank and copper-framed."
   }
  ]
 }
