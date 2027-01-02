@@ -1,4 +1,4 @@
-// Adds the Cardboard & Copper pages on top of the normal site build. Called by scripts/build-site.js when BRAND=cc.
+// Turns the normal site build into Cardboard & Copper. Called by scripts/build-site.js when BRAND=cc.
 // Nothing in v1/ is ever part of the beta.
 const fs = require('fs');
 const path = require('path');
@@ -15,21 +15,20 @@ module.exports = ({ root, out, built, reportTags }) => {
   if (!list || !tally) throw new Error('v1/build.js: could not find the game list in site/index.html');
   fs.writeFileSync(to('catalog.js'), `(function(){\n${list[0]}\n${tally[0]}\nwindow.CC_GAMES = GAMES.concat(TALLY);\n})();\n`);
 
-  for (const d of ['img', 'fonts']) fs.cpSync(v1(d), to(d), { recursive: true });
-  for (const f of ['store.js', 'store.css', 'room.css']) fs.copyFileSync(v1(f), to(f));
-  for (const [f, as] of [['store.html', 'index.html'], ['room.html', 'room.html'], ['counter.html', 'counter.html']])
-    fs.writeFileSync(to(as), fs.readFileSync(v1(f), 'utf8').replace(/<\/title>/i, m => m + '\n' + reportTags('site', '')));
-  fs.rmSync(to('classic.html'), { force: true });   // the beta's old home page
+  fs.cpSync(v1('fonts'), to('fonts'), { recursive: true });
+  for (const f of ['home.css', 'home.js', 'shelf.js']) fs.copyFileSync(v1(f), to(f));
+  fs.writeFileSync(to('index.html'), fs.readFileSync(v1('home.html'), 'utf8').replace(/<\/title>/i, m => m + '\n' + reportTags('site', '')));
 
-  // pages shared with the beta lead back to the store
-  // games link to arcade.html; here the arcade is one of the store's rooms
-  fs.writeFileSync(to('arcade.html'), '<!DOCTYPE html><meta charset="utf-8"><title>Arcade</title><script>location.replace("room.html?r=arcade")</script><a href="room.html?r=arcade">Go to the arcade</a>\n');
-  swap('foodcourt.html', '<a href="testing.html" aria-label="Back to the testing area"', '<a href="room.html?r=food" aria-label="Back to the Food Court"');
+  // old pages that are now tabs
+  const go = (f, hash, name) => fs.writeFileSync(to(f), `<!DOCTYPE html><meta charset="utf-8"><title>${name}</title><script>location.replace("index.html#${hash}")</script><a href="index.html#${hash}">${name}</a>\n`);
+  go('arcade.html', 'arcade', 'Arcade'); go('testing.html', 'more', 'Workshop');
+  fs.rmSync(to('classic.html'), { force: true });
+  swap('foodcourt.html', '<a href="testing.html" aria-label="Back to the testing area"', '<a href="index.html#more" aria-label="Back"');
 
-  // offline copy: its own cache, renewed by every build, with the store's files in it
-  const extra = ['catalog.js', 'store.js', 'store.css', 'room.css', 'room.html', 'counter.html', ...fs.readdirSync(v1('img')).map(f => 'img/' + f), 'fonts/body.woff2', 'fonts/stencil.woff2'];
+  // offline copy: its own cache, renewed by every build
+  const extra = ['catalog.js', 'home.css', 'home.js', 'shelf.js', ...fs.readdirSync(v1('fonts')).filter(f => f.endsWith('.woff2')).map(f => 'fonts/' + f)];
   const sw = fs.readFileSync(to('sw.js'), 'utf8');
   const next = sw.replace(/const CACHE = '[^']+'/, `const CACHE = 'copper-${built.replace(/\D/g, '')}'`).replace("const CORE = ['./', ", m => m + extra.map(f => `'./${f}', `).join(''));
-  if (next === sw || !next.includes('./catalog.js') || !next.includes('copper-')) throw new Error('v1/build.js: sw.js changed shape');
+  if (!next.includes("'./catalog.js'") || !next.includes("'copper-")) throw new Error('v1/build.js: sw.js changed shape');
   fs.writeFileSync(to('sw.js'), next);
 };

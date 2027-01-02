@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#24170f">
+<meta name="description" content="Card, dice, board and arcade games to play in your browser. No account needed.">
+<title>Cardboard &amp; Copper</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/site-192.png">
+<link rel="apple-touch-icon" href="icons/site-180.png">
+<link rel="stylesheet" href="home.css">
+</head>
+<body>
+<div class="app">
+<main style="min-height:0">
+<section class="tab on" id="shelf" role="tabpanel" aria-label="Shelf">
+  <div class="top"><h1 class="name">Cardboard <i>&amp; Copper</i></h1>
+    <button class="dice" id="pick" aria-label="Surprise me: pick a random game"><svg viewBox="0 0 24 24" width="30" fill="#2b1d10" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="5" fill="#fffdf6" stroke="#2b1d10" stroke-width="1.6"/><circle cx="7.3" cy="7.3" r="1.9"/><circle cx="16.7" cy="7.3" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="7.3" cy="16.7" r="1.9"/><circle cx="16.7" cy="16.7" r="1.9"/></svg></button>
+    <button class="me" id="me" aria-label="Your profile"></button></div>
+  <div class="quick" id="quick" aria-label="Your games"></div>
+  <button class="cups" id="cups"></button>
+  <div class="case" id="case"></div>
+</section>
+<section class="tab" id="puzzles" role="tabpanel" aria-label="Puzzles"><div class="paper"><h2>The Daily Copper</h2><div class="under">The first edition is at the printer</div><div class="secs" id="secs"></div></div></section>
+<section class="tab" id="arcade" role="tabpanel" aria-label="Arcade"><h2>Arcade</h2><div class="cabs" id="cabs"></div></section>
+<section class="tab" id="parlor" role="tabpanel" aria-label="Parlor"><svg class="lamp" viewBox="0 0 250 92" aria-hidden="true"><path d="M125 0v22" stroke="#c99a42" stroke-width="4"/><g stroke="#3a2410" stroke-width="2"><path d="M88 22h74l58 50H30z" fill="#2f8f6a"/><path d="M106 22h38l22 50H84z" fill="#f0b23c"/><path d="M118 22h14l6 50h-26z" fill="#c8402e"/><path d="M30 72h190l6 14H24z" fill="#c8402e"/><path d="M62 72h22l-2 14H58zM112 72h26l2 14h-30zM166 72h22l4 14h-24z" fill="#f0b23c"/><path d="M59 47h132" fill="none"/></g><rect x="84" y="17" width="82" height="7" rx="3" fill="#c99a42"/><ellipse cx="125" cy="87" rx="94" ry="4" fill="#fff0b8"/></svg><h2>The Parlor</h2><div class="rooms" id="rooms"></div></section>
+<section class="tab" id="more" role="tabpanel" aria-label="More"><h2>More</h2><div class="list" id="list"></div></section>
+</main>
+<nav role="tablist" id="nav" aria-label="Sections"></nav>
+</div>
+<dialog id="card"></dialog>
+<script src="catalog.js"></script>
+<script src="shelf.js"></script>
+<script src="home.js"></script>
+</body>
+</html>
