@@ -242,19 +242,6 @@
    "prompt": "The picture provided is the store. Now paint a new picture of the inside of one of its rooms, in exactly the same painting style: the food court: a curved diner counter with orange stools, a popcorn machine, a brass service bell on the counter, pendant lamps, a small open kitchen window glowing warmly behind, teal and cream checkered tiles. Wide horizontal composition."
   },
   {
-   "out": "art/b/room-closet-tall.webp",
-   "aspect": "9:16",
-   "refs": [
-    "art/b/store-2.webp"
-   ],
-   "use": [
-    "room",
-    "style",
-    "clean"
-   ],
-   "prompt": "The picture provided is the store. Now paint a new picture of the inside of one of its rooms, in exactly the same painting style: a cluttered workshop storage closet: wooden shelves with cardboard boxes, half-built board games, plain wooden game pieces, rolls of tape, tools on a pegboard, a workbench with a desk lamp, one bare hanging bulb. Tall vertical composition made for a phone."
-  },
-  {
    "out": "art/b/room-closet-wide.webp",
    "aspect": "16:9",
    "refs": [
@@ -316,6 +303,43 @@
     "clean"
    ],
    "prompt": "The outside of this store on a quiet street at night, wide horizontal view, perfectly straight on. A cozy old brick corner shop with a wood and copper shopfront: closed double glass doors exactly in the center of the picture with warm light inside, large display windows on both sides glowing teal, magenta and amber with soft shapes of arcade cabinets and shelves, a copper awning, string lights, wet sidewalk with reflections, one wide blank copper-framed sign board centered above the doors."
+  },
+  {
+   "out": "art/b/room-closet-tall.webp",
+   "aspect": "9:16",
+   "refs": [
+    "art/b/store-2.webp"
+   ],
+   "use": [
+    "room",
+    "style",
+    "clean"
+   ],
+   "prompt": "The picture provided is the store. Now paint a new picture of the inside of one of its rooms, in exactly the same painting style: a cluttered workshop storage closet: wooden shelves with cardboard boxes, half-built board games, plain wooden game pieces, rolls of tape, a pegboard with paint brushes, a workbench with a desk lamp. Tall vertical composition made for a phone."
+  },
+  {
+   "out": "art/b/building-3.webp",
+   "aspect": "9:16",
+   "refs": [
+    "art/b/building-2.webp",
+    "art/looks/b-illustrated.webp"
+   ],
+   "use": [
+    "clean"
+   ],
+   "prompt": "Repaint the first picture, the same cutaway building with the same rooms in the same order and the same painting style, but with different floor heights and bigger signs:\n- The ground floor lobby becomes much taller, about one third of the building's total height. The roof, sky and the upper floors become shorter to make room.\n- In the lobby, the center wooden display with a copper frame becomes very large: almost half the building's width and nearly the full height of the lobby, with exactly two tall, deep, empty shelf openings of equal height, one above the other, and a blank header sign board on top of it. The closet door stays at its left, the checkout counter with the register at its right.\n- Every blank sign board is larger and nothing hangs in front of it: each is about one third of the building's width for the arcade, parlor and lounge, and about one quarter of the building's width for the newsstand, food court, closet and checkout.\n- The sky at the very top is a plain smooth deep blue.\nUse the second picture as the guide for richer brushwork, glowing lamp light and deep teal shadows."
+  },
+  {
+   "out": "art/b/front-tall-2.webp",
+   "aspect": "9:16",
+   "refs": [
+    "art/b/building-3.webp",
+    "art/b/front-tall.webp"
+   ],
+   "use": [
+    "clean"
+   ],
+   "prompt": "The first picture is a building with its front wall removed. Paint the same building with its front wall in place. Keep the first picture's exact outline, floor heights, roof, sky, side walls, sidewalk, camera and size, so the two pictures line up perfectly when one is laid over the other. Use the second picture as the design for the facade: dark red brick, copper trim at each floor line, glowing windows with teal and magenta light on the top floor, one wide blank sign board above a copper awning, and a wood and copper shopfront with closed double doors exactly in the center. The shopfront, awning and sign fill the tall ground floor."
   }
  ]
 }
