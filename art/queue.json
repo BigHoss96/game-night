@@ -1,0 +1,41 @@
+{
+ "models": [
+  "gemini-3-pro-image",
+  "gemini-3-pro-image-preview",
+  "gemini-3.1-flash-image",
+  "gemini-3.1-flash-image-preview"
+ ],
+ "shared": {
+  "scene": "First-person view from just inside the front door of a cozy late-1990s neighborhood video rental store that has been turned into a game store, seen at standing eye level, straight on and symmetrical. Tall vertical composition with every area clearly separated and none cropped:\n- Upper left, along the back wall: a wide open doorway into a dark arcade room glowing with cabinet light.\n- Upper right, along the back wall: a wide open doorway into a warm old-fashioned parlor with the corner of a pool table and a dartboard visible.\n- Middle left: a newspaper and magazine stand with a small copper awning.\n- Middle right: a lounge nook with a round table, two comfortable chairs, plain dice and face-down cards on the table, and shelves of plain colored game boxes behind.\n- Lower left: a small food court counter with two stools, a napkin holder and a popcorn machine.\n- Lower right: one closed plain wooden closet door.\n- Center foreground, the largest object: a freestanding video-store endcap display with three shelves that are empty, built from corrugated cardboard with a copper frame, facing the viewer.\n- Across the very bottom: the top of a checkout counter with an old cash register at the far right end.\nAbove each area hangs one blank sign board, flat, facing the viewer, completely empty.",
+  "rules": "Materials across the whole store: kraft corrugated cardboard, aged copper with a little teal patina, warm wood, patterned retro carpet. Warm inviting light, deep but readable shadows, polished and highly detailed, one consistent hand. Absolutely no writing of any kind: no letters, numbers, logos, brand names or posters with text. Every sign is blank. No people, no recognizable characters, no real products."
+ },
+ "pictures": [
+  {
+   "out": "art/looks/a-realistic.webp",
+   "aspect": "9:16",
+   "prompt": "Style: a cinematic, photorealistic 3D render, like a beautifully lit film set at dusk. Real materials, soft bounce light, gentle glow from neon tubes in teal and amber.",
+   "use": [
+    "scene",
+    "rules"
+   ]
+  },
+  {
+   "out": "art/looks/b-illustrated.webp",
+   "aspect": "9:16",
+   "prompt": "Style: a rich painterly digital illustration, like the background art of a premium animated film. Confident shapes, visible brushwork, warm amber light against cool teal shadows.",
+   "use": [
+    "scene",
+    "rules"
+   ]
+  },
+  {
+   "out": "art/looks/c-diorama.webp",
+   "aspect": "9:16",
+   "prompt": "Style: a photograph of an exquisite handmade miniature diorama. Everything is built from cut and folded corrugated cardboard, paper and real copper sheet and wire, with tiny working lights and a shallow depth of field that still keeps every area readable.",
+   "use": [
+    "scene",
+    "rules"
+   ]
+  }
+ ]
+}
