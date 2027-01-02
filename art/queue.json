@@ -36,6 +36,28 @@
     "scene",
     "rules"
    ]
+  },
+  {
+   "out": "art/store/tall-draft1.webp",
+   "aspect": "9:16",
+   "refs": [
+    "art/looks/c-diorama.webp"
+   ],
+   "use": [
+    "rules"
+   ],
+   "prompt": "Edit this picture. Keep the same handmade miniature diorama style, materials, lighting, camera and the position of every area and sign. Make these changes only:\n1. The center cardboard endcap display now has exactly TWO tall, deep, empty shelf openings of equal height instead of four, and is a little wider. Its blank header sign stays directly above it.\n2. Join everything into one continuous room: remove the hard horizontal seams between the upper, middle and lower thirds. One floor of patterned carpet runs from the front counter back to the two doorways, and the walls continue naturally.\n3. The arcade doorway glows with a little teal and magenta neon light so it stands out.\nEvery sign stays blank, flat and facing the viewer."
+  },
+  {
+   "out": "art/store/wide-draft1.webp",
+   "aspect": "16:9",
+   "refs": [
+    "art/looks/c-diorama.webp"
+   ],
+   "use": [
+    "rules"
+   ],
+   "prompt": "Using this picture as the exact reference for style, materials, lighting and objects, show the same handmade miniature diorama store as one continuous room in a wide horizontal composition, seen at standing eye level from just inside the front door, straight on. Every area is separate and fully visible, with one blank copper-framed sign above each:\n- Back wall, left: open doorway into a dark arcade room with glowing cabinets and a little teal and magenta neon.\n- Back wall, right: open doorway into a parlor with a pool table and dartboard.\n- Left side, standing in front of the wall: the newspaper stand with the copper awning.\n- Right side: the lounge with two armchairs, a round table with dice and cards, and shelves of plain game boxes.\n- Far left foreground: the food counter with stools and the popcorn machine.\n- Far right foreground: one closed cardboard closet door.\n- Center foreground, largest object: the freestanding cardboard endcap display with a copper frame, facing the viewer, with exactly two tall, deep, empty shelf openings of equal height.\n- Across the very bottom: the top of the checkout counter with the copper cash register at the right."
   }
  ]
 }
