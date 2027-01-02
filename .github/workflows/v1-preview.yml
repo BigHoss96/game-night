@@ -1,0 +1,29 @@
+# V1 only: puts the v1 branch on an unlisted pages.dev address so it can be tried on a phone.
+# Never touches the beta or cardboardandcopper.com. Needs CLOUDFLARE_API_TOKEN with "Cloudflare Pages: Edit".
+name: V1 preview
+on:
+  push:
+    branches: [v1]
+    paths-ignore: ['art/**', '.github/workflows/art.yml']
+permissions:
+  contents: read
+concurrency: { group: v1-preview, cancel-in-progress: true }
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      PROJECT: cardboard-copper-preview
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm test
+      - run: npm run build
+        env: { BRAND: cc }
+      - name: Deploy the preview
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then echo "::error::CLOUDFLARE_API_TOKEN is not set"; exit 1; fi
+          test -f _site/_headers && grep -q noindex _site/_headers
+          npx --yes wrangler@4 pages project create "$PROJECT" --production-branch v1 || echo "Project already exists, or could not be created"
+          npx --yes wrangler@4 pages deploy _site --project-name "$PROJECT" --branch v1 --commit-dirty=true

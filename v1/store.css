@@ -1,0 +1,26 @@
+/* Cardboard & Copper: shared look */
+@font-face{font-family:"Body";src:url(fonts/body.woff2) format("woff2");font-weight:200 800;font-display:swap}
+@font-face{font-family:"Crate";src:url(fonts/stencil.woff2) format("woff2");font-weight:700;font-display:swap}
+:root{--ink:#2a1a0e;--kraft:#b8946a;--kraft2:#d3b186;--dark:#1d120b;--copper:#b8693c;--copper2:#e39a68;--patina:#2f8f86;--cream:#f8ecd6;
+  --copperedge:linear-gradient(135deg,#8a4a28,#e7a678 30%,#b0623a 55%,#f0b98d 78%,#8a4a28)}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{max-width:100%;overflow-x:hidden;overflow-x:clip}
+body{font-family:"Body",system-ui,sans-serif;color:var(--cream);background:var(--dark)}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+a{color:inherit}
+:focus-visible{outline:3px solid #8ff0e4;outline-offset:3px}
+.logo{font-family:"Crate","Body",serif;font-weight:700;line-height:1;letter-spacing:.01em;text-decoration:none;color:var(--kraft2);white-space:nowrap}
+.logo i{font-style:normal;background:linear-gradient(100deg,#c9713f,#ffc79f 35%,#c36c3c 60%,#f7b48a);-webkit-background-clip:text;background-clip:text;color:transparent}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 18px;border-radius:8px;font-weight:800;font-size:16px;text-decoration:none;background:#ead4b3;color:var(--ink);box-shadow:0 3px 0 #94724a}
+.btn.go{background:var(--patina);color:#fff;box-shadow:0 3px 0 #17544e}
+.btn:active{transform:translateY(2px);box-shadow:none}
+.btn.sure{background:#a63621;color:#fff;box-shadow:0 3px 0 #641c0f}
+/* the game card */
+dialog.gcard{margin:auto;width:min(420px,calc(100vw - 28px));max-height:calc(100dvh - 28px);border:0;border-radius:14px;overflow:auto;background:var(--cream);color:var(--ink);box-shadow:0 24px 60px rgba(0,0,0,.6)}
+dialog.gcard::backdrop{background:rgba(18,10,5,.72)}
+.gart{height:min(190px,28vh)}
+.gtxt{padding:14px 16px 18px}.gtop{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.gtxt h2{font-size:28px;font-weight:800;letter-spacing:-.02em;line-height:1.05}
+.heart{width:48px;height:48px;font-size:32px;line-height:1;color:#a8381f;flex:none}
+.gtag{font-weight:800;color:#8d4a26;margin-bottom:8px}.gtxt p{line-height:1.4}.gmeta{font-size:14px;color:#6b5138;margin-top:8px}
+.gbtns{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}.gbtns .go{flex:1 1 130px}

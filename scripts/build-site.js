@@ -2,7 +2,7 @@
 const fs = require('fs');
 const path = require('path');
 const root = path.join(__dirname, '..');
-const out = path.join(root, '_site');
+const out = path.join(root, process.env.OUT_DIR || '_site');
 const read = p => fs.readFileSync(path.join(root, p), 'utf8');
 const { execSync } = require('child_process');
 const reportCfg = JSON.parse(read('report.config.json'));
@@ -148,6 +148,7 @@ fs.writeFileSync(path.join(out, '.nojekyll'), '');
 // Until launch, the Cardboard & Copper build asks search engines not to index it (set LAUNCHED=1 to lift that).
 if (process.env.BRAND === 'cc') {
   const NAME = 'Cardboard & Copper';
+  require('../v1/build.js')({ root, out, built, reportTags });   // the store, its rooms and the checkout counter
   const swap = s => s
     .replace('<h1>Game <span>Night</span></h1>', '<h1>Cardboard <span>&amp; Copper</span></h1>')
     .replace(/Game Night/g, NAME);

@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1d120b">
+<title>Checkout Counter · Cardboard &amp; Copper</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/site-192.png">
+<link rel="stylesheet" href="store.css"><link rel="stylesheet" href="room.css">
+</head>
+<body>
+<header class="hero" style="background-position:76% 92%"><a class="back" href="index.html">‹&nbsp; Store</a><div><h1>Checkout Counter</h1><p id="hi">Scores, suggestions and settings</p></div></header>
+<main class="panels">
+  <section class="panel"><h2>High scores</h2><div id="scores"></div></section>
+  <section class="panel"><h2>Tell us something</h2><p>Found a bug, or want a game we don't have?</p><div class="row"><button class="btn go" id="bug">Report a bug</button><button class="btn" id="ask">Request something</button></div><p id="nope" hidden style="margin-top:10px;font-weight:800">Reports aren't connected on this copy of the site.</p><p style="margin-top:12px"><a href="issues.html">See known issues</a></p></section>
+  <section class="panel"><h2>What's new</h2><ol id="news"><li>Loading…</li></ol></section>
+  <section class="panel"><h2>Settings</h2><label><b>Your name</b><input id="name" maxlength="16" autocomplete="nickname"></label><div class="row"><a class="btn" href="index.html#entrance">Watch the entrance again</a></div><p style="margin-top:12px"><a href="privacy.html">Privacy and terms</a></p></section>
+</main>
+<script src="catalog.js"></script>
+<script src="store.js"></script>
+<script>
+'use strict';
+const $ = s => document.querySelector(s), esc = CC.esc;
+const hi = () => { const n = CC.read(CC.NAME, ''); $('#hi').textContent = n ? `Good to see you, ${n}` : 'Scores, suggestions and settings'; };
+$('#name').value = CC.read(CC.NAME, ''); hi();
+$('#name').oninput = e => { CC.write(CC.NAME, e.target.value.trim()); hi(); };
+// A game's best list is an array of scores or { score } entries, or a single number or { score }
+const bestOf = v => { const n = (Array.isArray(v) ? v : [v]).map(x => x && typeof x === 'object' ? x.score ?? x.s : x).map(Number).filter(x => x > 0); return n.length ? Math.max(...n) : 0; };
+const rows = CC.games.map(g => [g.name, bestOf(CC.read(g.id + '.best.v1', null))]).filter(r => r[1]);
+$('#scores').innerHTML = rows.length ? `<dl>${rows.map(r => `<dt>${esc(r[0])}</dt><dd>${r[1].toLocaleString()}</dd>`).join('')}</dl><p style="margin-top:10px;font-size:14px">Your best on this device.</p>` : "<p>No scores yet. Play something in the arcade and your best will show up here.</p>";
+const report = o => window.GNReport ? GNReport.open(o) : ($('#nope').hidden = false);
+$('#bug').onclick = () => report(); $('#ask').onclick = () => report({ kind: 'request' });
+fetch('version.json', { cache: 'no-store' }).then(r => r.json()).then(v => {
+  $('#news').innerHTML = v.changes.slice(0, 5).map(c => `<li><b>${esc((window.GN && GN.games && GN.games[c.game]) || 'Site')}</b>${esc(c.text)}</li>`).join('');
+}).catch(() => { $('#news').innerHTML = "<li>Couldn't load the latest changes. Check your connection.</li>"; });
+</script>
+</body>
+</html>
