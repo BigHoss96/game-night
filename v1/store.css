@@ -24,3 +24,6 @@ dialog.gcard::backdrop{background:rgba(18,10,5,.72)}
 .heart{width:48px;height:48px;font-size:32px;line-height:1;color:#a8381f;flex:none}
 .gtag{font-weight:800;color:#8d4a26;margin-bottom:8px}.gtxt p{line-height:1.4}.gmeta{font-size:14px;color:#6b5138;margin-top:8px}
 .gbtns{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}.gbtns .go{flex:1 1 130px}
+/* browsers that can, blend from the walk into the room page */
+@view-transition{navigation:auto}
+::view-transition-old(root),::view-transition-new(root){animation-duration:.18s}

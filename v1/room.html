@@ -10,29 +10,36 @@
 <link rel="stylesheet" href="store.css"><link rel="stylesheet" href="room.css">
 </head>
 <body>
-<header class="hero" id="hero"><a class="back" href="index.html">‹&nbsp; Store</a><div><h1 id="name"></h1><p id="sub"></p></div></header>
+<div class="bg" id="bg"></div>
+<div class="bar"><a class="back" href="index.html">‹&nbsp; Back</a></div>
 <main id="main"></main>
 <script src="catalog.js"></script>
 <script src="store.js"></script>
 <script>
 'use strict';
 const want = new URLSearchParams(location.search).get('r'), id = CC.ROOMS[want] ? want : 'lounge', R = CC.ROOMS[id];
-if (id === 'arcade') location.replace('arcade.html');
-const SPOT = { newsstand: '13% 42%', lounge: '98% 72%', parlor: '76% 26%', food: '0% 55%', closet: '100% 60%', arcade: '28% 30%' };
 document.title = R.name + ' · Cardboard & Copper';
-document.getElementById('hero').style.backgroundPosition = SPOT[id];
-document.getElementById('name').textContent = R.name; document.getElementById('sub').textContent = R.sub;
+CC.arrive(id);
 const main = document.getElementById('main'), esc = CC.esc;
 const SOON = {
   newsstand: `<section class="soon"><h2>The first edition is at the printer</h2><p>A new puzzle every day, plus extras to play any time.</p><ul><li>Five-letter word guessing</li><li>Sudoku</li><li>Crosswords, big and small</li><li>Word ladders, word searches, ciphers and more</li></ul></section>`,
   parlor: `<section class="soon"><h2>Coming soon</h2><p>We're still leveling the tables.</p><ul><li>Billiards</li><li>Darts</li><li>Poker</li></ul></section>`,
   food: `<section class="soon"><h2>Go out</h2><p>Pick a meal, ring the bell, and get a real place nearby.</p><a class="btn go" href="foodcourt.html">Find a place</a></section><section class="soon"><h2>Cook at home</h2><p>Coming soon: help choosing what to make tonight.</p></section>`,
 };
+const cols = () => innerWidth < 600 ? 3 : innerWidth < 900 ? 4 : 5;
+let shown = cols();
+addEventListener('resize', () => { if (cols() !== shown) { shown = cols(); render(); } });
 function render() {
-  if (SOON[id]) { main.innerHTML = SOON[id]; return; }
-  const list = CC.inRoom(CC.games, id), favs = CC.favs();
-  main.innerHTML = `<div class="grid">${list.map(g => `<button class="game" data-id="${g.id}"><span class="pic" style="background-image:url(icons/cover-${g.id}.svg),${g.bg}"></span><span class="t"><b>${esc(g.name)}</b><small>${esc(g.tag)}</small></span>${CC.hasSave(g) && !g.play ? '<span class="badge">In progress</span>' : ''}${favs.includes(g.id) ? '<span class="fav" aria-label="Favorite">♥</span>' : ''}</button>`).join('')}</div>
-    <p class="fine">Tap a game, then the heart, to keep it on the front display.</p>`;
+  const sign = `<div class="sign"><h1>${R.name}</h1><p>${R.sub}</p></div>`;
+  if (SOON[id]) { main.innerHTML = sign + SOON[id]; main.querySelectorAll('.soon').forEach((e, i) => e.style.setProperty('--i', i + 1)); return; }
+  const list = CC.inRoom(CC.games, id), favs = CC.favs(), n = cols();
+  let rows = '';
+  for (let i = 0; i < list.length; i += n) {
+    const r = list.slice(i, i + n);
+    rows += `<div class="unit" style="--n:${n};--i:${Math.min(i / n + 1, 4)}"><div class="row">${r.map(g => `<button class="game" data-id="${g.id}" aria-label="${esc(g.name)}" style="background-image:url(icons/cover-${g.id}.svg),${g.bg}">${CC.hasSave(g) && !g.play ? '<span class="badge">In progress</span>' : ''}${favs.includes(g.id) ? '<span class="fav">♥</span>' : ''}</button>`).join('')}</div><div class="plank" aria-hidden="true">${r.map(g => `<span>${esc(g.name)}</span>`).join('')}</div></div>`;
+  }
+  const tix = id === 'arcade' ? Number(CC.read('gn.tickets.v1', 0)) || 0 : 0;
+  main.innerHTML = sign + rows + `<p class="fine">${tix ? `You've won ${tix.toLocaleString()} tickets. ` : ''}Tap a game, then the heart, to keep it on the front display.</p>`;
   main.querySelectorAll('.game').forEach(b => b.onclick = () => CC.openGame(b.dataset.id, render));
 }
 render();

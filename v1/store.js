@@ -61,5 +61,11 @@
     d.onclose = () => d.remove();
     document.body.appendChild(d); d.showModal();
   }
-  root.CC = Object.assign(api, { read, write, favs, esc, games, byId, hasSave, playUrl, openGame });
+  // Inside a room: put its picture up, and remember which room we left so the store can walk us back out
+  function arrive(id) {
+    const bg = document.getElementById('bg');
+    bg.style.setProperty('--tall', `url(img/room-${id}-tall.webp)`); bg.style.setProperty('--wide', `url(img/room-${id}-wide.webp)`);
+    addEventListener('pagehide', () => { try { sessionStorage.setItem('cc.from', id); } catch (e) {} });
+  }
+  root.CC = Object.assign(api, { arrive, read, write, favs, esc, games, byId, hasSave, playUrl, openGame });
 })(typeof window !== 'undefined' ? window : globalThis);

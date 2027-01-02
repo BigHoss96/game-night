@@ -22,12 +22,12 @@ module.exports = ({ root, out, built, reportTags }) => {
   fs.rmSync(to('classic.html'), { force: true });   // the beta's old home page
 
   // pages shared with the beta lead back to the store
-  swap('arcade.html', 'Back to the game shelf', 'Back to the store');
-  swap('arcade.html', '<span class="lbl">GAMES</span>', '<span class="lbl">STORE</span>');
+  // games link to arcade.html; here the arcade is one of the store's rooms
+  fs.writeFileSync(to('arcade.html'), '<!DOCTYPE html><meta charset="utf-8"><title>Arcade</title><script>location.replace("room.html?r=arcade")</script><a href="room.html?r=arcade">Go to the arcade</a>\n');
   swap('foodcourt.html', '<a href="testing.html" aria-label="Back to the testing area"', '<a href="room.html?r=food" aria-label="Back to the Food Court"');
 
   // offline copy: its own cache, renewed by every build, with the store's files in it
-  const extra = ['catalog.js', 'store.js', 'store.css', 'room.css', 'room.html', 'counter.html', 'img/store-tall.webp', 'img/store-wide.webp', 'fonts/body.woff2', 'fonts/stencil.woff2'];
+  const extra = ['catalog.js', 'store.js', 'store.css', 'room.css', 'room.html', 'counter.html', ...fs.readdirSync(v1('img')).map(f => 'img/' + f), 'fonts/body.woff2', 'fonts/stencil.woff2'];
   const sw = fs.readFileSync(to('sw.js'), 'utf8');
   const next = sw.replace(/const CACHE = '[^']+'/, `const CACHE = 'copper-${built.replace(/\D/g, '')}'`).replace("const CORE = ['./', ", m => m + extra.map(f => `'./${f}', `).join(''));
   if (next === sw || !next.includes('./catalog.js') || !next.includes('copper-')) throw new Error('v1/build.js: sw.js changed shape');

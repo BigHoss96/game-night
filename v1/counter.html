@@ -10,17 +10,20 @@
 <link rel="stylesheet" href="store.css"><link rel="stylesheet" href="room.css">
 </head>
 <body>
-<header class="hero" style="background-position:76% 92%"><a class="back" href="index.html">‹&nbsp; Store</a><div><h1>Checkout Counter</h1><p id="hi">Scores, suggestions and settings</p></div></header>
+<div class="bg" id="bg"></div>
+<div class="bar"><a class="back" href="index.html">‹&nbsp; Back</a></div>
 <main class="panels">
-  <section class="panel"><h2>High scores</h2><div id="scores"></div></section>
-  <section class="panel"><h2>Tell us something</h2><p>Found a bug, or want a game we don't have?</p><div class="row"><button class="btn go" id="bug">Report a bug</button><button class="btn" id="ask">Request something</button></div><p id="nope" hidden style="margin-top:10px;font-weight:800">Reports aren't connected on this copy of the site.</p><p style="margin-top:12px"><a href="issues.html">See known issues</a></p></section>
-  <section class="panel"><h2>What's new</h2><ol id="news"><li>Loading…</li></ol></section>
-  <section class="panel"><h2>Settings</h2><label><b>Your name</b><input id="name" maxlength="16" autocomplete="nickname"></label><div class="row"><a class="btn" href="index.html#entrance">Watch the entrance again</a></div><p style="margin-top:12px"><a href="privacy.html">Privacy and terms</a></p></section>
+  <div class="sign"><h1>Checkout Counter</h1><p id="hi">Scores, suggestions and settings</p></div>
+  <section class="panel" style="--i:1"><h2>High scores</h2><div id="scores"></div></section>
+  <section class="panel" style="--i:2"><h2>Tell us something</h2><p>Found a bug, or want a game we don't have?</p><div class="btns"><button class="btn go" id="bug">Report a bug</button><button class="btn" id="ask">Request something</button></div><p id="nope" hidden style="margin-top:10px;font-weight:800">Reports aren't connected on this copy of the site.</p><p style="margin-top:12px"><a href="issues.html">See known issues</a></p></section>
+  <section class="panel" style="--i:3"><h2>What's new</h2><ol id="news"><li>Loading…</li></ol></section>
+  <section class="panel" style="--i:3"><h2>Settings</h2><label><b>Your name</b><input id="name" maxlength="16" autocomplete="nickname"></label><div class="btns"><a class="btn" href="index.html#entrance">Watch the entrance again</a></div><p style="margin-top:12px"><a href="privacy.html">Privacy and terms</a></p></section>
 </main>
 <script src="catalog.js"></script>
 <script src="store.js"></script>
 <script>
 'use strict';
+CC.arrive('counter');
 const $ = s => document.querySelector(s), esc = CC.esc;
 const hi = () => { const n = CC.read(CC.NAME, ''); $('#hi').textContent = n ? `Good to see you, ${n}` : 'Scores, suggestions and settings'; };
 $('#name').value = CC.read(CC.NAME, ''); hi();

@@ -11,55 +11,60 @@
 <link rel="apple-touch-icon" href="icons/site-180.png">
 <link rel="stylesheet" href="store.css">
 <style>
-body{height:100dvh;overflow:hidden;display:flex;flex-direction:column;position:relative}
-body:before{content:'';position:fixed;inset:-40px;background:url(img/store-tall.webp) center/cover;filter:blur(26px) brightness(.45);z-index:-1}
-header{flex:1;min-height:0;container-type:size;display:grid;place-items:center;margin-top:env(safe-area-inset-top)}
+body{height:100dvh;overflow:hidden;display:flex;flex-direction:column;position:relative;background:#16110f}
+header{flex:1;min-height:0;position:relative;z-index:1;container-type:size;display:grid;place-items:center;margin-top:env(safe-area-inset-top)}
 h1{font-size:clamp(23px,7.2vw,38px);display:flex}
-/* tall phones have room above the store: stack the name and let it fill the space */
-@container (min-height:96px) and (max-width:700px){h1{flex-direction:column;align-items:center;font-size:min(13vw,40cqh)}}
+.hold{flex:none;display:flex;justify-content:center;position:relative}
 /* the scene always shows the whole picture; everything on it is placed in % of the picture */
-.hold{flex:none;display:flex;justify-content:center}
-.scene{--r:.5581;position:relative;flex:none;width:min(100vw,calc((100dvh - 48px - env(safe-area-inset-top))*var(--r)));aspect-ratio:var(--r);container-type:inline-size;background:url(img/store-tall.webp) center/100% 100%;transform-origin:50% 62%;
-  box-shadow:0 0 50px rgba(0,0,0,.5)}
-.area{position:absolute;left:var(--x);top:var(--y);width:var(--w);height:var(--h);text-decoration:none;border-radius:6px;transition:background .2s}
-.area:after{content:'';position:absolute;inset:0;border-radius:6px;background:radial-gradient(closest-side,rgba(255,206,140,.34),transparent);opacity:0;transition:opacity .2s}
-.area:hover:after,.area:focus-visible:after,.area.on:after{opacity:1}
-.lbl{position:absolute;left:var(--x);top:var(--y);width:var(--w);height:var(--h);display:grid;place-items:center;text-align:center;pointer-events:none;
-  font-weight:800;font-size:var(--f);line-height:1;letter-spacing:.01em;color:#33200f;transform:rotate(var(--a,0deg)) skewY(var(--k,0deg));text-shadow:0 1px 0 rgba(255,236,205,.45)}
-.tag{background:#dcb98a;box-shadow:0 0 0 2px #a85f36,0 3px 6px rgba(0,0,0,.45);border-radius:2px}
-.shelf{position:absolute;left:var(--x);top:var(--y);width:var(--w);height:var(--h);display:grid;grid-template-columns:repeat(var(--n),1fr);align-items:stretch;gap:1.5%}
-.box{position:relative;display:block;margin-top:5%;border-radius:2px;overflow:hidden;background-size:cover;background-position:center;box-shadow:inset 0 0 0 1px rgba(255,255,255,.25),2px 0 4px rgba(0,0,0,.5),0 2px 3px rgba(0,0,0,.6);text-decoration:none;transition:transform .15s}
-.box:hover{transform:translateY(-4%)}
-.box b{position:absolute;left:0;right:0;bottom:0;padding:22% 2px 4px;background:linear-gradient(transparent,rgba(0,0,0,.85) 55%);color:#fff;font-size:clamp(8.5px,2.6cqw,13px);line-height:1.05;font-weight:800;text-align:center}
+.scene{--r:.5254;position:relative;flex:none;width:min(100vw,calc((100dvh - var(--top) - env(safe-area-inset-top))*var(--r)));aspect-ratio:var(--r);container-type:inline-size;background:center/100% 100%;transform-origin:0 0}
+.wide{--top:48px}.tall{--top:50px}
+/* upright: a building at night, with the name standing on its roof */
+body.up{background:radial-gradient(1px 1px at 12% 5%,#fff9,transparent 2px),radial-gradient(1px 1px at 84% 3%,#fff9,transparent 2px),radial-gradient(1.5px 1.5px at 93% 9%,#fff8,transparent 2px),radial-gradient(1px 1px at 5% 12%,#fff7,transparent 2px),linear-gradient(#0a1430,#18305f 22%,#1a2038 50%,#14121c)}
+body.up header{place-items:end center;overflow:visible}
+body.up h1{position:relative;margin-bottom:9px;padding:5px 14px 7px;font-size:min(6.9vw,calc(100cqh - 30px),44px);background:#2a1710;border:3px solid;border-image:var(--copperedge) 1;box-shadow:0 0 24px rgba(255,170,95,.35)}
+body.up h1:before,body.up h1:after{content:'';position:absolute;top:100%;width:4px;height:14px;background:#7a4327}body.up h1:before{left:18%}body.up h1:after{right:18%}
+@container (min-height:112px){body.up h1{flex-direction:column;align-items:center;font-size:min(11vw,calc(50cqh - 22px),64px);line-height:.98;padding:8px 22px 10px}}
+.area{position:absolute;left:var(--x);top:var(--y);width:var(--w);height:var(--h);text-decoration:none;border-radius:4px}
+.area:after{content:'';position:absolute;inset:0;border-radius:4px;background:radial-gradient(closest-side,rgba(255,214,150,.30),transparent);box-shadow:inset 0 0 0 2px rgba(255,205,150,.75);opacity:0;transition:opacity .15s}
+.area:focus-visible:after{opacity:1}@media (hover:hover){.area:hover:after{opacity:1}}
+/* while walking, the signs and the name fall away behind you */
+.lbl,header{transition:opacity .35s}.going .lbl,.going header{opacity:0}.going .lbl{transition-delay:.45s}.going .area:after{opacity:0}
+.up .scene{-webkit-mask:linear-gradient(90deg,transparent,#000 2.5% 97.5%,transparent);mask:linear-gradient(90deg,transparent,#000 2.5% 97.5%,transparent)}.up .scene.open-front{-webkit-mask:none;mask:none}
+.lbl{position:absolute;left:var(--x);top:var(--y);width:var(--w);height:var(--h);display:grid;place-items:center;text-align:center;white-space:nowrap;pointer-events:none;
+  font-weight:800;font-size:var(--f);line-height:1;letter-spacing:.005em;color:#2b180a;transform:rotate(var(--a,0deg)) skewY(var(--k,0deg));text-shadow:0 1px 0 rgba(255,226,180,.4)}
+.lbl.tag{background:#7d4a26;box-shadow:0 0 0 2px #c27a4c,0 0 0 4px #5d3018,0 4px 8px rgba(0,0,0,.5);border-radius:2px}
+.wide .lbl{color:#ffe7c2;text-shadow:0 1px 2px #2a1206,0 0 1px #2a1206}
+.shelf{position:absolute;left:var(--x);top:var(--y);width:var(--w);height:var(--h);display:grid;grid-template-columns:repeat(var(--n),1fr);gap:2%}
+.box{display:block;text-decoration:none}
+.box span{position:relative;display:block;height:var(--art);border-radius:2px;overflow:hidden;background-size:cover;background-position:center;box-shadow:inset 0 0 0 1px rgba(255,255,255,.25),2px 0 4px rgba(0,0,0,.5),0 2px 3px rgba(0,0,0,.6);transition:transform .15s}
+@media (hover:hover){.box:hover span{transform:translateY(-4%)}}
+.box b{position:absolute;left:0;right:0;bottom:0;padding:14% 2px 3px;background:linear-gradient(transparent,rgba(0,0,0,.85) 55%);color:#fff;font-size:clamp(9px,2.7cqw,13px);line-height:1;font-weight:800;text-align:center}
+.wide .box b{font-size:clamp(7px,1.05cqw,15px);padding-bottom:5px}
 .box i{position:absolute;right:3px;top:2px;font-style:normal;font-size:12px;color:#ff8d76;text-shadow:0 1px 2px #000}
-.tall .wideonly{display:none}
-@keyframes glow{0%,100%{opacity:.35}50%{opacity:.75}}
-.glow{position:absolute;left:var(--x);top:var(--y);width:var(--w);height:var(--h);pointer-events:none;background:radial-gradient(closest-side,rgba(255,214,150,.30),transparent);animation:glow 4.5s ease-in-out infinite;mix-blend-mode:screen}
-/* entrance */
-.enter{position:fixed;inset:0;z-index:20;overflow:hidden;perspective:1400px;display:grid;place-items:center}
-.leaf{position:absolute;top:0;bottom:0;width:50%;background:repeating-linear-gradient(90deg,rgba(70,38,14,.10) 0 2px,transparent 2px 9px),linear-gradient(160deg,#b98f62,#9c7448 55%,#835d38);border:clamp(7px,1.6vw,14px) solid;border-image:var(--copperedge) 1;
-  -webkit-mask:linear-gradient(#000 0 0),linear-gradient(#000 0 0) 50% 34%/calc(100% - 76px) 52% no-repeat;-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0),linear-gradient(#000 0 0) 50% 34%/calc(100% - 76px) 52% no-repeat;mask-composite:exclude;transition:transform 1.9s cubic-bezier(.5,0,.25,1)}
-.leaf.l{left:0;transform-origin:0 50%}.leaf.r{right:0;transform-origin:100% 50%}
-.leaf:before{content:'';position:absolute;top:72%;width:12px;height:110px;border-radius:8px;background:var(--copperedge);box-shadow:0 4px 8px rgba(0,0,0,.5)}
-.leaf:after{content:'';position:absolute;left:24px;right:24px;top:calc(16.32% - 8px);height:calc(52% + 16px);border:6px solid;border-image:var(--copperedge) 1}
-.leaf.l:before{right:14px}.leaf.r:before{left:14px}
-.welcome{position:relative;width:min(360px,calc(100vw - 48px));max-height:calc(100dvh - 24px);overflow:auto;padding:22px 20px 18px;background:#e2c296;color:var(--ink);border:5px solid;border-image:var(--copperedge) 1;box-shadow:0 18px 40px rgba(0,0,0,.5);text-align:center;transition:opacity .3s,transform .3s}
-.welcome .logo{display:block;font-size:min(34px,9vw);color:#3b2411;white-space:normal}.welcome .logo i{display:block;background:linear-gradient(100deg,#8a4422,#c8713f 40%,#8f4a26);-webkit-background-clip:text;background-clip:text}
-.welcome p{margin:10px 0 14px;line-height:1.35}
-.welcome label{display:block;text-align:left;font-weight:800;font-size:14px;margin-top:10px}
-.welcome input{width:100%;height:46px;margin-top:4px;border:2px solid #8d6338;border-radius:6px;background:#fff8ea;color:var(--ink);font:inherit;font-size:16px;padding:0 10px}
-.welcome small{display:block;text-align:left;font-size:12.5px;line-height:1.35;color:#573c22;margin-top:6px}
-.welcome .btn{width:100%;margin-top:14px}.welcome .plain{display:block;width:100%;min-height:44px;margin-top:6px;font-weight:800;text-decoration:underline}
-.enter.open .welcome{opacity:0;transform:scale(.94);pointer-events:none}
-.enter.open .leaf.l{transform:rotateY(-102deg)}.enter.open .leaf.r{transform:rotateY(102deg)}
-.skip{display:none;position:absolute;right:14px;bottom:calc(env(safe-area-inset-bottom) + 14px);min-height:44px;padding:0 16px;border-radius:22px;background:rgba(20,11,5,.8);font-weight:800;z-index:3}
-.enter.open .skip{display:block}
-.scene.wait{transform:scale(.72);filter:brightness(.5) blur(1px)}
-.scene.walk{animation:walk 3.6s cubic-bezier(.3,0,.2,1)}
-@keyframes walk{0%{transform:scale(.72);filter:brightness(.55)}100%{transform:none;filter:none}}
-.scene.into{transition:transform .38s ease-in,opacity .38s ease-in;opacity:0}
-@media (prefers-reduced-motion:reduce){.glow,.scene.wait{transform:scale(.72);filter:brightness(.5) blur(1px)}
-.scene.walk{animation:none}.leaf{transition:none}.enter{transition:opacity .3s}.enter.open{opacity:0}.scene.into,.box{transition:none}}
+@keyframes glow{0%,100%{opacity:.25}50%{opacity:.8}}
+.glow{position:absolute;left:var(--x);top:var(--y);width:var(--w);height:var(--h);pointer-events:none;background:radial-gradient(closest-side,var(--c,rgba(255,206,130,.34)),transparent);animation:glow 4.5s ease-in-out infinite;mix-blend-mode:screen}
+/* the room you are walking into, painted over everything while you walk */
+.roomview{position:fixed;inset:0;z-index:30;background:#16110f center/cover;opacity:0;will-change:transform,opacity}
+/* entrance: the closed front of the building (upright) or the shopfront (sideways) */
+.front{position:absolute;inset:0;z-index:5}
+.leaf{position:absolute;top:3.6%;bottom:1.9%;width:44.4%;background-image:url(img/building-front.webp);background-size:calc(100%/.444) calc(100%/.945);transition:transform 2s cubic-bezier(.55,0,.25,1),filter 2s;backface-visibility:hidden}
+.leaf.l{left:5.6%;background-position:10.07% 65.45%;transform-origin:0 50%}.leaf.r{right:5.6%;background-position:89.93% 65.45%;transform-origin:100% 50%}
+.front.open .leaf.l{transform:perspective(1400px) rotateY(-100deg);filter:brightness(.5)}.front.open .leaf.r{transform:perspective(1400px) rotateY(100deg);filter:brightness(.5)}
+.shop{position:fixed;inset:0;z-index:20;background:#0c1222;transform-origin:50% 62%}
+.shop div{position:absolute;left:50%;top:50%;width:max(100vw,179.2dvh);aspect-ratio:1.7917;transform:translate(-50%,-50%);background:url(img/store-front.webp) center/100% 100%;container-type:inline-size}
+.shop .logo{position:absolute;left:34%;right:34%;top:12.6%;height:14.6%;display:grid;grid-auto-flow:column;place-content:center;align-items:center;font-size:2.5cqw;color:#2e1508}.shop .logo i{background:none;color:#2e1508}
+.fsign{position:absolute;left:15%;right:15%;top:65%;height:5.2%;display:grid;place-items:center;font-size:6.1cqw;transition:opacity .25s}.fsign.logo,.fsign .logo{color:#2e1508}.fsign .logo i{background:none;color:#2e1508}
+.open .fsign{opacity:0}
+.welcome{position:fixed;z-index:25;width:min(340px,calc(100vw - 40px));left:50%;top:calc(env(safe-area-inset-top) + 50% - 50dvh + 14px);top:calc(env(safe-area-inset-top) + 14px);margin-left:max(-170px,calc(-50vw + 20px));max-height:calc(100dvh - 28px);overflow:auto;padding:16px 18px 12px;background:#e2c296;color:var(--ink);border:4px solid;border-image:var(--copperedge) 1;box-shadow:0 18px 40px rgba(0,0,0,.6);transition:opacity .3s,transform .3s}
+body:not(.up) .welcome{left:5vw;margin-left:0;top:50%;transform:translateY(-50%)}
+.welcome h2{font-size:25px;letter-spacing:-.02em;line-height:1.1;text-align:center}
+.welcome label{display:block;font-weight:800;font-size:14px;margin-top:8px}
+.welcome input{width:100%;height:44px;margin-top:3px;border:2px solid #8d6338;border-radius:6px;background:#fff8ea;color:var(--ink);font:inherit;font-size:16px;padding:0 10px}
+.welcome small{display:block;font-size:12.5px;line-height:1.3;color:#573c22;margin-top:5px}
+.welcome .btn{width:100%;margin-top:10px}.welcome .plain{display:block;width:100%;min-height:44px;margin-top:2px;font-weight:800;text-decoration:underline}
+.welcome.gone{opacity:0;pointer-events:none}
+.skip{position:fixed;z-index:40;right:14px;bottom:calc(env(safe-area-inset-bottom) + 14px);min-height:44px;padding:0 18px;border-radius:22px;background:rgba(20,11,5,.85);font-weight:800}
+@media (prefers-reduced-motion:reduce){.glow{animation:none}.box span{transition:none}.leaf{transition:opacity .3s}.front.open .leaf{transform:none!important;opacity:0}}
 </style>
 </head>
 <body>
@@ -69,80 +74,139 @@ h1{font-size:clamp(23px,7.2vw,38px);display:flex}
 <script src="store.js"></script>
 <script>
 'use strict';
-// Where everything sits, in pixels of an 860x1541 (tall) or 1600x893 (wide) copy of the store picture.
+// Two different places, chosen by which way the screen is turned:
+//   tall (upright phone or tablet): a building cut open, one area per floor
+//   wide (computer, or turned sideways): standing inside the store
+// Positions are in pixels of an 860x1637 (tall) or 1600x893 (wide) copy of the picture.
 // area = what you tap, sign = where its name goes: [x, y, w, h], then font size in % of picture width, rotation, skew.
 const LAYOUT = {
-  tall: { W: 860, H: 1541, img: 'img/store-tall.webp', at: {
-    arcade: [[22, 16, 384, 424], [113, 24, 224, 86], 4.9, 2.6], parlor: [[458, 16, 384, 424], [527, 26, 222, 86], 4.1, -2.4],
-    newsstand: [[50, 444, 330, 448], [90, 450, 226, 74], 4.1, .2], lounge: [[434, 444, 420, 448], [542, 459, 222, 70], 4, .4],
-    food: [[0, 904, 264, 480], [32, 912, 184, 64], 3.5, -2.2], closet: [[628, 904, 232, 366], [660, 912, 180, 64], 2.75, 2.6],
-    counter: [[0, 1400, 860, 141], [200, 1432, 440, 44], 4.3, 0] },
-    title: [322, 909, 224, 66, 3.5], shelves: [[294, 1014, 300, 148], [294, 1182, 300, 138]], glow: [[40, 540, 330, 130], [480, 540, 360, 110], [60, 200, 310, 180]] },
-  wide: { W: 1600, H: 893, img: 'img/store-wide.webp', at: {
-    arcade: [[380, 24, 240, 520], [467, 36, 234, 86], 2.7, 1], parlor: [[1010, 24, 212, 400], [902, 40, 230, 82], 2.4, -1],
-    newsstand: [[210, 158, 224, 530], [225, 171, 100, 90], 1, 0, -3], lounge: [[1130, 160, 384, 600], [1328, 172, 124, 104], 1.55, 0, 2.5],
-    food: [[0, 200, 208, 660], [37, 214, 132, 98], 1.6, 0, -5], closet: [[1520, 270, 80, 490], [1478, 278, 114, 46], 1.05, 0],
-    counter: [[290, 768, 1310, 125], [560, 782, 480, 42], 2.1, 0] },
-    title: [652, 688, 328, 38, 1.7], shelves: [[668, 338, 302, 156], [668, 514, 302, 146]], glow: [[200, 260, 240, 160], [1290, 270, 220, 160], [410, 210, 330, 130]] },
+  tall: { W: 860, H: 1637, img: 'img/building.webp', n: 2, at: {
+    arcade: [[72, 54, 716, 226], [340, 105, 180, 60], 4.2, 0], parlor: [[72, 302, 716, 222], [332, 343, 197, 90], 3.75, 0],
+    lounge: [[72, 544, 716, 222], [332, 567, 197, 90], 3.5, 0], newsstand: [[72, 788, 350, 232], [262, 799, 159, 86], 2.95, 0],
+    food: [[440, 788, 348, 232], [536, 799, 156, 86], 3.5, 0], closet: [[74, 1276, 210, 290], [98, 1279, 176, 94], 2.9, 0],
+    counter: [[580, 1290, 208, 276], [590, 1295, 178, 98], 3.5, 0] },
+    title: [318, 1078, 226, 80, 4], shelves: [[304, 1198, 254, 121, 100], [304, 1321, 254, 119, 94], [304, 1442, 254, 119, 83]],
+    glow: [[130, 575, 70, 130], [570, 310, 130, 120], [90, 60, 680, 210, 'rgba(120,90,255,.30)'], [480, 820, 290, 120]] },
+  wide: { W: 1600, H: 893, img: 'img/store.webp', n: 3, at: {
+    arcade: [[380, 24, 240, 520], [467, 36, 234, 86], 2.7, .5], parlor: [[1010, 24, 212, 400], [902, 40, 230, 82], 2.4, -.5],
+    newsstand: [[210, 158, 224, 530], [222, 171, 102, 90], 1.02, 0, -3], lounge: [[1130, 160, 384, 600], [1328, 172, 124, 104], 1.55, 0, 2.5],
+    food: [[0, 200, 208, 660], [37, 214, 132, 98], 1.6, 0, -5], closet: [[1484, 200, 116, 560], [1484, 226, 110, 62], .98, 0, 0],
+    counter: [[270, 768, 1330, 125], [540, 786, 480, 42], 2.1, 0] },
+    title: [645, 696, 342, 38, 1.7], shelves: [[668, 342, 300, 152, 152], [668, 518, 300, 142, 142]], glow: [[40, 320, 170, 140], [1300, 290, 210, 160], [410, 170, 330, 190, 'rgba(120,90,255,.3)']] },
 };
-const ORDER = ['newsstand', 'arcade', 'lounge', 'parlor', 'food', 'counter', 'closet'];
-const URLS = { counter: 'counter.html', arcade: 'arcade.html' };
+const ORDER = ['arcade', 'parlor', 'lounge', 'newsstand', 'food', 'counter', 'closet'];
 const scene = document.getElementById('scene');
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-let shape = '';
+let shape = '', walking = false;
+const urlOf = id => id === 'counter' ? 'counter.html' : 'room.html?r=' + id;
+const roomImg = id => `img/room-${id}-${shape}.webp`;
 function pos(b, L) { return `--x:${(b[0] / L.W * 100).toFixed(2)}%;--y:${(b[1] / L.H * 100).toFixed(2)}%;--w:${(b[2] / L.W * 100).toFixed(2)}%;--h:${(b[3] / L.H * 100).toFixed(2)}%`; }
 function render() {
   const L = LAYOUT[shape], ids = CC.games.map(g => g.id);
   const recent = window.GNPlayed ? GNPlayed.ledges(GNPlayed.load(), ids, [], Date.now()).recent : [];
-  const sceneW = Math.min(innerWidth, (innerHeight - 48) * L.W / L.H), n = L.shelves[0][2] / L.W * sceneW < 132 ? 2 : 3;   // keep boxes big enough to tap
-  const D = CC.display(ids, CC.favs(), recent, n * 2);
+  const n = shape === 'wide' && Math.min(innerWidth, (innerHeight - 48) * L.W / L.H) < 760 ? 2 : L.n;   // keep boxes big enough to tap
+  const D = CC.display(ids, CC.favs(), recent, n * L.shelves.length);
+  document.body.classList.toggle('up', shape === 'tall');
   scene.className = 'scene ' + shape;
   scene.style.cssText = `--r:${L.W / L.H};background-image:url(${L.img})`;
-  const box = x => { const g = CC.byId(x.id), on = CC.hasSave(g); return `<a class="box" href="${CC.playUrl(g)}" data-id="${g.id}" aria-label="${on ? 'Continue' : 'Play'} ${CC.esc(g.name)}" style="background-image:url(icons/cover-${g.id}.svg),${g.bg.replace(/"/g, '')}"><b>${CC.esc(g.name)}</b>${x.why === 'favorite' ? '<i>♥</i>' : ''}</a>`; };
-  scene.innerHTML = L.glow.map((g, i) => `<span class="glow" style="${pos(g, L)};animation-delay:${-i * 1.6}s"></span>`).join('') +
-    `<div class="lbl" style="${pos(L.title, L)};--f:${L.title[4]}cqw">${D.title}</div>` +
-    L.shelves.map((s, i) => `<div class="shelf" style="${pos(s, L)};--n:${n}">${D.games.slice(i * n, i * n + n).map(box).join('')}</div>`).join('') +
+  const front = scene.querySelector('.front');
+  const box = x => { const g = CC.byId(x.id), on = CC.hasSave(g); return `<a class="box" href="${CC.playUrl(g)}" data-id="${g.id}" aria-label="${on ? 'Continue' : 'Play'} ${CC.esc(g.name)}"><span style="background-image:url(icons/cover-${g.id}.svg),${g.bg}"><b>${CC.esc(g.name)}</b>${x.why === 'favorite' ? '<i>♥</i>' : ''}</span></a>`; };
+  scene.innerHTML = L.glow.map((g, i) => `<span class="glow" style="${pos(g, L)};${g[4] ? '--c:' + g[4] + ';' : ''}animation-delay:${-i * 1.3}s"></span>`).join('') +
     ORDER.map(id => { const [a, s, f, rot, k] = L.at[id], name = id === 'counter' ? 'Checkout Counter' : CC.ROOMS[id].name;
-      return `<a class="area" id="a-${id}" href="${URLS[id] || 'room.html?r=' + id}" style="${pos(a, L)}" aria-label="${name}"></a><div class="lbl${id === 'closet' && shape === 'wide' ? ' tag' : ''}" aria-hidden="true" style="${pos(s, L)};--f:${f}cqw;--a:${rot}deg;--k:${k || 0}deg">${id === 'closet' ? 'In<br>Development' : name}</div>`; }).join('');
-  scene.querySelectorAll('.area').forEach(a => a.onclick = e => {   // step toward the area, then open it
-    if (reduce || e.metaKey || e.ctrlKey) return;
-    e.preventDefault();
-    const b = L.at[a.id.slice(2)][0];
-    scene.style.transformOrigin = `${(b[0] + b[2] / 2) / L.W * 100}% ${(b[1] + b[3] / 2) / L.H * 100}%`;
-    a.classList.add('on'); scene.classList.add('into'); scene.style.transform = 'scale(1.7)';
-    setTimeout(() => location.href = a.href, 360);
-  });
+      const sign = id === 'closet' ? 'In<br>Development' : id === 'counter' && shape === 'tall' ? 'Checkout' : id === 'food' ? 'Food<br>Court' : id === 'lounge' && shape === 'wide' ? 'The<br>Lounge' : name;
+      return `<a class="area" id="a-${id}" href="${urlOf(id)}" style="${pos(a, L)}" aria-label="${name}"></a><div class="lbl${id === 'closet' && shape === 'wide' ? ' tag' : ''}" aria-hidden="true" style="${pos(s, L)};--f:${f}cqw;--a:${rot}deg;--k:${k || 0}deg">${sign}</div>`; }).join('') +
+    `<div class="lbl" style="${pos(L.title, L)};--f:${L.title[4]}cqw">${D.title}</div>` +
+    L.shelves.map((s, i) => `<div class="shelf" style="${pos(s, L)};--n:${n};--art:${s[4] / s[3] * 100}%">${D.games.slice(i * n, i * n + n).map(box).join('')}</div>`).join('');
+  if (front) scene.appendChild(front);
+  scene.querySelectorAll('.area').forEach(a => a.onclick = e => { if (reduce || e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); walkTo(a.id.slice(2)); });
 }
-function size() { const s = innerWidth / innerHeight > 1 ? 'wide' : 'tall'; if (s !== shape) { shape = s; const k = ['wait', 'walk'].filter(c => scene.classList.contains(c)); render(); scene.classList.add(...k); } }
+
+// ---------- walking ----------
+// Camera moves are a list of small steps, so each footfall can dip the view a little.
+const ease = p => p < .5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
+// A view is a zoom (s) plus one point of the picture (px, py) and where on screen it sits (x, y).
+function views(id) {
+  const L = LAYOUT[shape], b = L.at[id][0], r = { left: scene.offsetLeft + scene.offsetParent.offsetLeft, top: scene.offsetTop + scene.offsetParent.offsetTop }, u = scene.offsetWidth / L.W;
+  const px = (b[0] + b[2] / 2) * u, py = (b[1] + b[3] / 2) * u;
+  return [{ s: 1, x: px, y: py, px, py }, { s: Math.min(5, Math.max(innerWidth / (b[2] * u), innerHeight / (b[3] * u)) * .92), x: innerWidth / 2 - r.left, y: innerHeight / 2 - r.top, px, py }];
+}
+function path(from, to, feet, n = 36) {
+  const bob = innerHeight * .011;
+  return Array.from({ length: n + 1 }, (_, i) => { const p = i / n, e = ease(p), dip = Math.abs(Math.sin(p * Math.PI * feet)) * bob * Math.sin(p * Math.PI);
+    const s = from.s * Math.pow(to.s / from.s, e), x = from.x + (to.x - from.x) * e, y = from.y + (to.y - from.y) * e + dip;
+    return { transform: `translate(${x - from.px * s}px,${y - from.py * s}px) scale(${s})` }; });
+}
+const INSIDE = 1.1;
+function roomView(id) { const v = document.createElement('div'); v.className = 'roomview'; v.style.backgroundImage = `url(${roomImg(id)})`; document.body.appendChild(v); return v; }
+function walkTo(id) {
+  if (walking) return; walking = true;
+  const a = document.getElementById('a-' + id), [home, near] = views(id), v = roomView(id), go = () => { location.href = a.href; };
+  document.body.classList.add('going');
+  scene.animate(path(home, near, 4), { duration: 1250, fill: 'forwards' });
+  const start = () => {   // through the doorway, then a few more steps inside
+    v.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 420, delay: 830, fill: 'both' });
+    const n = 24, bob = innerHeight * .006;
+    v.animate(Array.from({ length: n + 1 }, (_, i) => { const p = i / n; return { transform: `translateY(${-Math.abs(Math.sin(p * Math.PI * 3)) * bob * (1 - p)}px) scale(${1 + (INSIDE - 1) * (1 - Math.pow(1 - p, 2))})` }; }), { duration: 1150, delay: 830, fill: 'both' }).onfinish = go;
+  };
+  const im = new Image(); im.src = roomImg(id);
+  let begun = false; const once = () => { if (!begun) { begun = true; start(); } };
+  (im.decode ? im.decode() : Promise.resolve()).then(once, once); setTimeout(once, 1500);
+  addEventListener('pointerdown', go, { once: true });   // tap again to hurry up
+}
+function walkBack(id) {
+  if (reduce || !LAYOUT[shape].at[id]) return;
+  const v = roomView(id);
+  v.animate([{ opacity: 1, transform: `scale(${INSIDE})` }, { opacity: 0, transform: 'scale(1)' }], { duration: 480, fill: 'both', easing: 'ease-in' }).onfinish = () => v.remove();
+  const [home, near] = views(id);
+  scene.animate(path(near, home, 4), { duration: 1050, fill: 'backwards' });
+}
+const cameFrom = () => { let id = null; try { id = sessionStorage.getItem('cc.from'); sessionStorage.removeItem('cc.from'); } catch (e) {} return id; };
+
+function size() { const s = innerWidth > innerHeight ? 'wide' : 'tall'; if (s !== shape) { shape = s; render(); } }
 addEventListener('resize', size); size();
-addEventListener('pageshow', e => { if (e.persisted) render(); });   // coming back with the Back button
+addEventListener('pageshow', e => { if (!e.persisted) return;   // came back with the browser's Back button
+  walking = false; document.body.classList.remove('going'); scene.getAnimations().forEach(a => a.cancel()); document.querySelectorAll('.roomview').forEach(v => v.remove()); render(); const id = cameFrom(); if (id) walkBack(id); });
 
 // ---------- the entrance: shown once, or again from the checkout counter ----------
-const again = location.hash === '#entrance';
+const again = location.hash === '#entrance', from = cameFrom();
 if (again) history.replaceState(null, '', location.pathname);
-if (again || !CC.read(CC.DOOR, 0)) {
-  const el = document.createElement('div'); el.className = 'enter';
-  el.innerHTML = `<div class="leaf l"></div><div class="leaf r"></div>` + (again ? '' : `<form class="welcome" aria-label="Welcome" novalidate><div class="logo">Cardboard <i>&amp; Copper</i></div><p>Come on in. What should we call you?</p>
-    <label>Name<input name="name" maxlength="16" autocomplete="nickname"></label>
-    <label>Email (optional)<input name="email" type="email" autocomplete="email" inputmode="email"></label>
-    <small>For site news only, and only if you're 13 or older. <b>Preview: sign-up isn't connected yet, so your email won't be saved.</b></small>
-    <button class="btn go">Come in</button><button type="button" class="plain">Just browsing</button></form>`) + `<button class="skip">Skip</button>`;
-  document.body.appendChild(el); scene.classList.add('wait');
-  const main = document.querySelector('main'); main.inert = true;
+if (again || !CC.read(CC.DOOR, 0)) entrance(); else if (from) walkBack(from);
+function entrance() {
+  const up = shape === 'tall', main = document.querySelector('main'), f = document.createElement('form'), skip = document.createElement('button');
+  const el = document.createElement('div');
+  const name = '<span class="logo">Cardboard <i>&amp; Copper</i></span>';
+  if (up) { el.className = 'front'; el.innerHTML = `<div class="leaf l"></div><div class="leaf r"></div><div class="fsign">${name}</div>`; scene.appendChild(el); }
+  else { el.className = 'shop'; el.innerHTML = `<div>${name.replace('Cardboard ', 'Cardboard&nbsp;')}</div>`; document.body.appendChild(el); }
+  skip.className = 'skip'; skip.textContent = 'Skip';
+  main.inert = true;
   let timer;
-  const done = () => { clearTimeout(timer); el.remove(); main.inert = false; scene.classList.remove('walk'); };
-  const go = name => {
-    if (name) CC.write(CC.NAME, name);
+  const done = () => { clearTimeout(timer); el.remove(); f.remove(); skip.remove(); main.inert = false; };
+  const go = who => {
+    if (who) CC.write(CC.NAME, who);
     CC.write(CC.DOOR, Date.now());
     if (document.activeElement) document.activeElement.blur();
-    el.classList.add('open'); scene.classList.remove('wait'); scene.classList.add('walk');
-    timer = setTimeout(done, reduce ? 300 : 3600);
+    f.classList.add('gone'); document.body.appendChild(skip); skip.onclick = () => { scene.getAnimations().forEach(a => a.cancel()); done(); };
+    if (reduce) { el.classList.add('open'); if (!up) el.style.opacity = 0; timer = setTimeout(done, 320); return; }
+    if (up) { el.classList.add('open'); timer = setTimeout(done, 2100); return; }   // the front of the building swings open
+    // sideways: walk up to the doors and through them
+    const n = 40, bob = innerHeight * .012;
+    el.animate(Array.from({ length: n + 1 }, (_, i) => { const p = i / n; return { transform: `translateY(${Math.abs(Math.sin(p * Math.PI * 6)) * bob}px) scale(${Math.pow(5, ease(p))})`, opacity: p < .78 ? 1 : 1 - (p - .78) / .22 }; }), { duration: 2900, fill: 'forwards' });
+    const mid = { px: scene.offsetWidth / 2, py: scene.offsetHeight * .6, x: scene.offsetWidth / 2, y: scene.offsetHeight * .6 };
+    scene.animate(path({ ...mid, s: .8 }, { ...mid, s: 1 }, 4), { duration: 1700, delay: 2200, fill: 'backwards' });
+    timer = setTimeout(done, 3900);
   };
-  el.querySelector('.skip').onclick = done;
-  const f = el.querySelector('form');
-  if (f) { f.onsubmit = e => { e.preventDefault(); go(f.elements.name.value.trim()); }; f.querySelector('.plain').onclick = () => go(''); }
-  else setTimeout(() => go(''), 500);
+  if (again) { setTimeout(() => go(''), 700); return; }
+  f.className = 'welcome'; f.noValidate = true; f.setAttribute('aria-label', 'Welcome');
+  f.innerHTML = `<h2>Come on in</h2><label>Your name<input name="name" maxlength="16" autocomplete="nickname"></label>
+    <label>Email (optional)<input name="email" type="email" autocomplete="email" inputmode="email"></label>
+    <small>For site news, 13 and older only. <b>Preview: sign-up isn't connected yet, so your email won't be saved.</b></small>
+    <button class="btn go">Walk in</button><button type="button" class="plain">Just browsing</button>`;
+  document.body.appendChild(f);
+  f.onsubmit = e => { e.preventDefault(); go(f.elements.name.value.trim()); };
+  f.querySelector('.plain').onclick = () => go('');
 }
+// have the rooms ready before anyone walks to them
+addEventListener('load', () => setTimeout(() => { if (!(navigator.connection && navigator.connection.saveData)) ORDER.forEach(id => { new Image().src = roomImg(id); }); }, 1200));
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
 </script>
 </body>

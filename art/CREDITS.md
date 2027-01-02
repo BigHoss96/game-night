@@ -1,5 +1,4 @@
 # Where the art comes from
-- `art/looks/*`, `art/store/*`: generated with Google Gemini (gemini-3-pro-image), Jan 1, 2027. Prompts are in `art/queue.json`.
-- `v1/img/store-tall.webp`: `art/looks/c-diorama.webp`, edited so the front display has two shelves.
-- `v1/img/store-wide.webp`: `art/store/wide-draft1.webp`, edited the same way, with a half-lettered neon sign covered.
+- Everything in `art/looks`, `art/store` and `art/b`: generated with Google Gemini (gemini-3-pro-image), Jan 1, 2027. Prompts are in `art/queue.json`.
+- Everything in `v1/img`: made from `art/b` by `python3 art/compose.py`, which combines two drawings into the building, enlarges its signs, and sizes the files for the web. Re-run it after changing a picture.
 - `v1/fonts`: Stardos Stencil and Bricolage Grotesque, SIL Open Font License (license files alongside).
