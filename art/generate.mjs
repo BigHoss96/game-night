@@ -7,7 +7,7 @@ import sharp from 'sharp';
 
 const KEY = (process.env.GEMINI_API_KEY || '').trim();
 const API = 'https://generativelanguage.googleapis.com/v1beta/';
-const MAX_PER_RUN = 8;   // spending guard: one push can never make more than this many pictures
+const MAX_PER_RUN = 16;   // spending guard: one push can never make more than this many pictures
 const headers = { 'x-goog-api-key': KEY, 'content-type': 'application/json' };
 if (!KEY) { console.log('::error::GEMINI_API_KEY is not set'); process.exit(1); }
 

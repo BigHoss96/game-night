@@ -9,7 +9,8 @@
   "scene": "First-person view from just inside the front door of a cozy late-1990s neighborhood video rental store that has been turned into a game store, seen at standing eye level, straight on and symmetrical. Tall vertical composition with every area clearly separated and none cropped:\n- Upper left, along the back wall: a wide open doorway into a dark arcade room glowing with cabinet light.\n- Upper right, along the back wall: a wide open doorway into a warm old-fashioned parlor with the corner of a pool table and a dartboard visible.\n- Middle left: a newspaper and magazine stand with a small copper awning.\n- Middle right: a lounge nook with a round table, two comfortable chairs, plain dice and face-down cards on the table, and shelves of plain colored game boxes behind.\n- Lower left: a small food court counter with two stools, a napkin holder and a popcorn machine.\n- Lower right: one closed plain wooden closet door.\n- Center foreground, the largest object: a freestanding video-store endcap display with three shelves that are empty, built from corrugated cardboard with a copper frame, facing the viewer.\n- Across the very bottom: the top of a checkout counter with an old cash register at the far right end.\nAbove each area hangs one blank sign board, flat, facing the viewer, completely empty.",
   "rules": "Materials across the whole store: kraft corrugated cardboard, aged copper with a little teal patina, warm wood, patterned retro carpet. Warm inviting light, deep but readable shadows, polished and highly detailed, one consistent hand. Absolutely no writing of any kind: no letters, numbers, logos, brand names or posters with text. Every sign is blank. No people, no recognizable characters, no real products.",
   "style": "Style: match the reference picture's hand exactly: a rich painterly digital illustration like premium animated-film background art, confident dark outlines, visible brushwork, warm amber light against cool teal shadows, warm wood, kraft cardboard, and aged copper with teal patina.",
-  "clean": "Absolutely no writing of any kind anywhere: no letters, numbers, logos, brand names or scribbles that look like words. Arcade screens show only simple abstract glowing shapes and arcade marquees are plain colored light. Every sign board is completely blank. No people, no recognizable characters, no real products."
+  "clean": "Absolutely no writing of any kind anywhere: no letters, numbers, logos, brand names or scribbles that look like words. Arcade screens show only simple abstract glowing shapes and arcade marquees are plain colored light. Every sign board is completely blank. No people, no recognizable characters, no real products.",
+  "room": "First-person view just after walking through the doorway, standing eye level, straight on, one continuous room with depth. All the important things are in the UPPER HALF of the picture; the lower half is mostly open carpeted floor leading toward them, calmer and darker. No sign boards at all."
  },
  "pictures": [
   {
@@ -109,6 +110,212 @@
     "clean"
    ],
    "prompt": "Repaint the first picture as an illustration in the second picture's painting style. Keep the first picture's exact camera, layout, proportions and the position and size of every object: food counter with popcorn machine and stools at far left with its sign, newspaper stand with copper awning and its own sign, arcade doorway with sign, parlor doorway with sign, lounge with armchairs, table and game shelves with its sign, checkout counter with cash register along the bottom. The center display stays the same size, narrow enough that both doorways are clearly visible behind it, and has exactly two tall empty shelves, one above the other, with a blank panel along its base.\nOne addition: the closed closet door at the far right is fully visible inside the picture, not cut off by the edge, with a blank copper-framed sign above it; shift the lounge slightly left to make room.\nPainting style from the second picture: rich painterly digital illustration, confident dark outlines, visible brushwork, teal and wood-paneled walls, dark retro patterned carpet, warm amber light against cool teal shadows, orange leather armchairs, aged copper with patina, the arcade glowing teal, magenta and blue. Every sign board is flat, blank and copper-framed."
+  },
+  {
+   "out": "art/b/room-arcade-tall.webp",
+   "aspect": "9:16",
+   "refs": [
+    "art/b/store-2.webp"
+   ],
+   "use": [
+    "room",
+    "style",
+    "clean"
+   ],
+   "prompt": "The picture provided is the store. Now paint a new picture of the inside of one of its rooms, in exactly the same painting style: the arcade: a dark room lined on both sides and along the back with glowing arcade cabinets, a pinball machine, and at the back a striped carnival booth with an alley-roller lane. Teal, magenta and blue neon tubes on the ceiling, dark blue carpet with small glowing shapes. Tall vertical composition made for a phone."
+  },
+  {
+   "out": "art/b/room-arcade-wide.webp",
+   "aspect": "16:9",
+   "refs": [
+    "art/b/store-2.webp"
+   ],
+   "use": [
+    "room",
+    "style",
+    "clean"
+   ],
+   "prompt": "The picture provided is the store. Now paint a new picture of the inside of one of its rooms, in exactly the same painting style: the arcade: a dark room lined on both sides and along the back with glowing arcade cabinets, a pinball machine, and at the back a striped carnival booth with an alley-roller lane. Teal, magenta and blue neon tubes on the ceiling, dark blue carpet with small glowing shapes. Wide horizontal composition."
+  },
+  {
+   "out": "art/b/room-lounge-tall.webp",
+   "aspect": "9:16",
+   "refs": [
+    "art/b/store-2.webp"
+   ],
+   "use": [
+    "room",
+    "style",
+    "clean"
+   ],
+   "prompt": "The picture provided is the store. Now paint a new picture of the inside of one of its rooms, in exactly the same painting style: the lounge: orange leather armchairs around a round wooden table with dice and playing cards, tall wooden shelves packed with plain colored game boxes on the walls, a standing lamp, teal walls with wood paneling. Tall vertical composition made for a phone."
+  },
+  {
+   "out": "art/b/room-lounge-wide.webp",
+   "aspect": "16:9",
+   "refs": [
+    "art/b/store-2.webp"
+   ],
+   "use": [
+    "room",
+    "style",
+    "clean"
+   ],
+   "prompt": "The picture provided is the store. Now paint a new picture of the inside of one of its rooms, in exactly the same painting style: the lounge: orange leather armchairs around a round wooden table with dice and playing cards, tall wooden shelves packed with plain colored game boxes on the walls, a standing lamp, teal walls with wood paneling. Wide horizontal composition."
+  },
+  {
+   "out": "art/b/room-parlor-tall.webp",
+   "aspect": "9:16",
+   "refs": [
+    "art/b/store-2.webp"
+   ],
+   "use": [
+    "room",
+    "style",
+    "clean"
+   ],
+   "prompt": "The picture provided is the store. Now paint a new picture of the inside of one of its rooms, in exactly the same painting style: the parlor: a green pool table under a hanging stained-glass lamp, a dartboard in a wooden cabinet, a round green-felt poker table with chairs, a rack of cues, warm wood paneling. Tall vertical composition made for a phone."
+  },
+  {
+   "out": "art/b/room-parlor-wide.webp",
+   "aspect": "16:9",
+   "refs": [
+    "art/b/store-2.webp"
+   ],
+   "use": [
+    "room",
+    "style",
+    "clean"
+   ],
+   "prompt": "The picture provided is the store. Now paint a new picture of the inside of one of its rooms, in exactly the same painting style: the parlor: a green pool table under a hanging stained-glass lamp, a dartboard in a wooden cabinet, a round green-felt poker table with chairs, a rack of cues, warm wood paneling. Wide horizontal composition."
+  },
+  {
+   "out": "art/b/room-newsstand-tall.webp",
+   "aspect": "9:16",
+   "refs": [
+    "art/b/store-2.webp"
+   ],
+   "use": [
+    "room",
+    "style",
+    "clean"
+   ],
+   "prompt": "The picture provided is the store. Now paint a new picture of the inside of one of its rooms, in exactly the same painting style: the newsstand: a large wooden news kiosk with a curved copper awning, racks and stacks of newspapers and magazines with no readable text, a small desk with pencils and a lamp, teal walls. Tall vertical composition made for a phone."
+  },
+  {
+   "out": "art/b/room-newsstand-wide.webp",
+   "aspect": "16:9",
+   "refs": [
+    "art/b/store-2.webp"
+   ],
+   "use": [
+    "room",
+    "style",
+    "clean"
+   ],
+   "prompt": "The picture provided is the store. Now paint a new picture of the inside of one of its rooms, in exactly the same painting style: the newsstand: a large wooden news kiosk with a curved copper awning, racks and stacks of newspapers and magazines with no readable text, a small desk with pencils and a lamp, teal walls. Wide horizontal composition."
+  },
+  {
+   "out": "art/b/room-food-tall.webp",
+   "aspect": "9:16",
+   "refs": [
+    "art/b/store-2.webp"
+   ],
+   "use": [
+    "room",
+    "style",
+    "clean"
+   ],
+   "prompt": "The picture provided is the store. Now paint a new picture of the inside of one of its rooms, in exactly the same painting style: the food court: a curved diner counter with orange stools, a popcorn machine, a brass service bell on the counter, pendant lamps, a small open kitchen window glowing warmly behind, teal and cream checkered tiles. Tall vertical composition made for a phone."
+  },
+  {
+   "out": "art/b/room-food-wide.webp",
+   "aspect": "16:9",
+   "refs": [
+    "art/b/store-2.webp"
+   ],
+   "use": [
+    "room",
+    "style",
+    "clean"
+   ],
+   "prompt": "The picture provided is the store. Now paint a new picture of the inside of one of its rooms, in exactly the same painting style: the food court: a curved diner counter with orange stools, a popcorn machine, a brass service bell on the counter, pendant lamps, a small open kitchen window glowing warmly behind, teal and cream checkered tiles. Wide horizontal composition."
+  },
+  {
+   "out": "art/b/room-closet-tall.webp",
+   "aspect": "9:16",
+   "refs": [
+    "art/b/store-2.webp"
+   ],
+   "use": [
+    "room",
+    "style",
+    "clean"
+   ],
+   "prompt": "The picture provided is the store. Now paint a new picture of the inside of one of its rooms, in exactly the same painting style: a cluttered workshop storage closet: wooden shelves with cardboard boxes, half-built board games, plain wooden game pieces, rolls of tape, tools on a pegboard, a workbench with a desk lamp, one bare hanging bulb. Tall vertical composition made for a phone."
+  },
+  {
+   "out": "art/b/room-closet-wide.webp",
+   "aspect": "16:9",
+   "refs": [
+    "art/b/store-2.webp"
+   ],
+   "use": [
+    "room",
+    "style",
+    "clean"
+   ],
+   "prompt": "The picture provided is the store. Now paint a new picture of the inside of one of its rooms, in exactly the same painting style: a cluttered workshop storage closet: wooden shelves with cardboard boxes, half-built board games, plain wooden game pieces, rolls of tape, tools on a pegboard, a workbench with a desk lamp, one bare hanging bulb. Wide horizontal composition."
+  },
+  {
+   "out": "art/b/room-counter-tall.webp",
+   "aspect": "9:16",
+   "refs": [
+    "art/b/store-2.webp"
+   ],
+   "use": [
+    "room",
+    "style",
+    "clean"
+   ],
+   "prompt": "The picture provided is the store. Now paint a new picture of the inside of one of its rooms, in exactly the same painting style: behind the store's checkout area: a long wooden checkout counter with an old cash register in the center, a cork board with blank pinned paper notes, a shelf of plain copper and brass trophies, a jar of pencils, a small lamp, teal wall. Tall vertical composition made for a phone."
+  },
+  {
+   "out": "art/b/room-counter-wide.webp",
+   "aspect": "16:9",
+   "refs": [
+    "art/b/store-2.webp"
+   ],
+   "use": [
+    "room",
+    "style",
+    "clean"
+   ],
+   "prompt": "The picture provided is the store. Now paint a new picture of the inside of one of its rooms, in exactly the same painting style: behind the store's checkout area: a long wooden checkout counter with an old cash register in the center, a cork board with blank pinned paper notes, a shelf of plain copper and brass trophies, a jar of pencils, a small lamp, teal wall. Wide horizontal composition."
+  },
+  {
+   "out": "art/b/front-tall.webp",
+   "aspect": "9:16",
+   "refs": [
+    "art/b/building-2.webp"
+   ],
+   "use": [
+    "clean"
+   ],
+   "prompt": "The same building seen from outside with its front wall in place. Keep the exact same outline, roof, cornice, water tank, string lights, side walls, neighboring bricks, sidewalk, camera and size as this picture, so the two pictures line up perfectly when one is laid over the other. Replace the open rooms with a closed front facade: dark red brick, copper trim between floors, evenly spaced tall windows on the upper floors glowing warmly with soft silhouettes, teal and magenta glow in the top floor windows, and on the ground floor a wood and copper shopfront with two closed double doors exactly in the center, glass panes, warm light inside, and a copper awning above them. One wide blank sign board above the awning. Same painting style."
+  },
+  {
+   "out": "art/b/front-wide.webp",
+   "aspect": "16:9",
+   "refs": [
+    "art/b/store-2.webp",
+    "art/b/building-2.webp"
+   ],
+   "use": [
+    "style",
+    "clean"
+   ],
+   "prompt": "The outside of this store on a quiet street at night, wide horizontal view, perfectly straight on. A cozy old brick corner shop with a wood and copper shopfront: closed double glass doors exactly in the center of the picture with warm light inside, large display windows on both sides glowing teal, magenta and amber with soft shapes of arcade cabinets and shelves, a copper awning, string lights, wet sidewalk with reflections, one wide blank copper-framed sign board centered above the doors."
   }
  ]
 }
